@@ -67,6 +67,9 @@ dependencies {
     implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0")
     // Preferencias tipadas (los secretos irán en otro DataStore cifrado con Tink).
     implementation("androidx.datastore:datastore-preferences:1.3.0")
+    // Secretos: DataStore cifrado con Tink; keyset protegido por Android Keystore.
+    implementation("androidx.datastore:datastore-tink:1.3.0")
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
     // Red: eBay, OpenCode Zen y Cloudflare (tool calling y respuestas tipadas).
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     // 1.9.x es la línea que acompaña a Kotlin 2.2.
@@ -74,4 +77,5 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test:2.2.21")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
 }

@@ -20,6 +20,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,35 +55,68 @@ import com.yasui.ui.theme.color
 @Composable
 fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    SettingsContent(
-        state = state,
-        onThemeMode = vm::setThemeMode,
-        onSeed = vm::setSeed,
-        onDynamic = vm::setDynamic,
-        onLanguage = vm::setLanguage,
-    )
+    SettingsContent(state = state, actions = vm)
+}
+
+// Lo que la pantalla puede pedir. El ViewModel lo implementa; una preview o
+// un test de UI pueden pasar otra cosa.
+interface SettingsActions {
+    fun setThemeMode(mode: ThemeMode)
+    fun setSeed(seed: Seed)
+    fun setDynamic(on: Boolean)
+    fun setLanguage(tag: String)
+    fun onEbayClientId(v: String)
+    fun onEbayClientSecret(v: String)
+    fun testEbay()
+    fun saveEbay()
+    fun onOpenCodeKey(v: String)
+    fun testOpenCode()
+    fun saveOpenCode()
+    fun openModels(refresh: Boolean = false)
+    fun closeModels()
+    fun pickModel(id: String)
+    fun onCountry(v: String)
+    fun onZip(v: String)
+    fun saveCourier()
+    fun messageShown()
 }
 
 // Filas estilo Mihon (icono plano, sin círculo), igual que Nimbo.
-// Las credenciales (eBay, OpenCode Zen, Cloudflare, courier) entran en la etapa 1.
 @Composable
-fun SettingsContent(
-    state: SettingsUiState,
-    onThemeMode: (ThemeMode) -> Unit,
-    onSeed: (Seed) -> Unit,
-    onDynamic: (Boolean) -> Unit,
-    onLanguage: (String) -> Unit,
-) {
+fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
     // Diálogos abiertos: estado efímero de la pantalla, sobrevive a rotar.
     var themeDlg by rememberSaveable { mutableStateOf(false) }
     var langDlg by rememberSaveable { mutableStateOf(false) }
     var aboutDlg by rememberSaveable { mutableStateOf(false) }
     val a = state.appearance
+    val f = state.forms
     val cs = MaterialTheme.colorScheme
+    val snack = remember { SnackbarHostState() }
+    val savedText = f.message?.let { stringResource(it.text) }
+    LaunchedEffect(f.message) {
+        if (savedText != null) {
+            snack.showSnackbar(savedText)
+            actions.messageShown()
+        }
+    }
 
-    YasuiScaffold(title = stringResource(R.string.tab_more)) {
+    YasuiScaffold(title = stringResource(R.string.tab_more), snack = snack) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
+                Group(stringResource(R.string.settings_ebay)) {
+                    EbaySection(f.ebay, actions::onEbayClientId, actions::onEbayClientSecret, actions::testEbay, actions::saveEbay)
+                }
+                Group(stringResource(R.string.settings_opencode)) {
+                    OpenCodeSection(f.openCode, actions::onOpenCodeKey, actions::testOpenCode, actions::saveOpenCode)
+                    PrefRow(
+                        icon = Icons.Filled.SmartToy, title = stringResource(R.string.settings_model),
+                        sub = f.modelId ?: stringResource(R.string.model_none),
+                        onClick = { actions.openModels() }
+                    )
+                }
+                Group(stringResource(R.string.settings_courier)) {
+                    CourierSection(f.courier, actions::onCountry, actions::onZip, actions::saveCourier)
+                }
                 Group(stringResource(R.string.settings_appearance)) {
                     PrefRow(
                         icon = Icons.Filled.Palette, title = stringResource(R.string.settings_theme),
@@ -89,7 +126,7 @@ fun SettingsContent(
                     PrefRow(
                         icon = Icons.Filled.Palette, title = stringResource(R.string.settings_dynamic),
                         sub = stringResource(R.string.settings_dynamic_sub),
-                        trailing = { Switch(a.dynamic, onDynamic) }
+                        trailing = { Switch(a.dynamic, { actions.setDynamic(it) }) }
                     )
                     if (state.language != null) PrefRow(
                         icon = Icons.Filled.Language, title = stringResource(R.string.settings_language),
@@ -107,7 +144,7 @@ fun SettingsContent(
                             )
                             Row(Modifier.padding(top = 12.dp)) {
                                 Seed.entries.forEach { s ->
-                                    SeedSwatch(s, selected = a.seed == s, onClick = { onSeed(s) }, Modifier.weight(1f))
+                                    SeedSwatch(s, selected = a.seed == s, onClick = { actions.setSeed(s) }, Modifier.weight(1f))
                                 }
                             }
                         }
@@ -131,17 +168,32 @@ fun SettingsContent(
         options = ThemeMode.entries.map { it.name to stringResource(it.label) },
         initial = a.themeMode.name,
         onDismiss = { themeDlg = false },
-        onConfirm = { themeDlg = false; onThemeMode(ThemeMode.valueOf(it)) }
+        onConfirm = { themeDlg = false; actions.setThemeMode(ThemeMode.valueOf(it)) }
     )
     if (langDlg) RadioDialog(
         title = stringResource(R.string.settings_language),
         options = listOf("" to stringResource(R.string.theme_system)) + Languages,
         initial = state.language.orEmpty(),
         onDismiss = { langDlg = false },
-        onConfirm = { langDlg = false; onLanguage(it) }
+        onConfirm = { langDlg = false; actions.setLanguage(it) }
     )
     if (aboutDlg) AboutDialog(version = state.version, onDismiss = { aboutDlg = false })
+    if (f.models != ModelsState.Closed) ModelPickerSheet(
+        state = f.models,
+        selectedId = f.modelId,
+        onPick = { actions.pickModel(it) },
+        onRefresh = { actions.openModels(refresh = true) },
+        onDismiss = actions::closeModels,
+    )
 }
+
+private val SettingsMessage.text: Int
+    get() = when (this) {
+        SettingsMessage.EBAY_SAVED -> R.string.saved_ebay
+        SettingsMessage.OPENCODE_SAVED -> R.string.saved_opencode
+        SettingsMessage.COURIER_SAVED -> R.string.saved_courier
+        SettingsMessage.MODEL_SAVED -> R.string.saved_model
+    }
 
 // Cada idioma con su propio nombre. "" = el del sistema.
 private val Languages = listOf("en" to "English", "es" to "Español")

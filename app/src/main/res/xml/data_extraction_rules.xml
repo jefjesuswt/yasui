@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+: sin copia en la nube ni transferencia entre dispositivos.
-     Las claves de eBay, OpenCode y Cloudflare no salen del teléfono. -->
+     Las claves de eBay y OpenCode no salen del teléfono. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

@@ -1,0 +1,190 @@
+package com.yasui.ui.settings
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.yasui.R
+import com.yasui.data.net.ApiError
+
+@Composable
+fun EbaySection(form: EbayForm, onClientId: (String) -> Unit, onSecret: (String) -> Unit, onTest: () -> Unit, onSave: () -> Unit) {
+    FormColumn(help = stringResource(R.string.ebay_help)) {
+        PlainField(form.clientId, onClientId, stringResource(R.string.ebay_client_id))
+        SecretField(form.clientSecret, onSecret, stringResource(R.string.ebay_client_secret))
+        CheckLine(form.check, okText = stringResource(R.string.check_ok_ebay))
+        FormButtons(
+            canTest = form.complete && form.check != Check.Running,
+            canSave = form.dirty,
+            onTest = onTest,
+            onSave = onSave,
+        )
+    }
+}
+
+@Composable
+fun OpenCodeSection(form: OpenCodeForm, onKey: (String) -> Unit, onTest: () -> Unit, onSave: () -> Unit) {
+    FormColumn(help = stringResource(R.string.opencode_help)) {
+        SecretField(form.key, onKey, stringResource(R.string.opencode_key))
+        CheckLine(form.check, okText = stringResource(R.string.check_ok_opencode))
+        FormButtons(
+            canTest = form.key.isNotBlank() && form.check != Check.Running,
+            canSave = form.dirty,
+            onTest = onTest,
+            onSave = onSave,
+        )
+    }
+}
+
+@Composable
+fun CourierSection(form: CourierForm, onCountry: (String) -> Unit, onZip: (String) -> Unit, onSave: () -> Unit) {
+    val showError = form.zip.isNotEmpty() && !form.valid
+    FormColumn(help = stringResource(R.string.courier_help)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = form.country,
+                onValueChange = onCountry,
+                label = { Text(stringResource(R.string.courier_country)) },
+                singleLine = true,
+                modifier = Modifier.width(112.dp),
+            )
+            OutlinedTextField(
+                value = form.zip,
+                onValueChange = onZip,
+                label = { Text(stringResource(R.string.courier_zip)) },
+                singleLine = true,
+                isError = showError,
+                supportingText = if (showError) {
+                    { Text(stringResource(R.string.courier_zip_invalid)) }
+                } else null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Button(onClick = onSave, enabled = form.dirty && form.valid) { Text(stringResource(R.string.save)) }
+        }
+    }
+}
+
+@Composable
+private fun FormColumn(help: String, content: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        content()
+    }
+}
+
+@Composable
+private fun PlainField(value: String, onChange: (String) -> Unit, label: String) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+// Oculto por defecto; el ojo lo muestra para revisar lo pegado.
+@Composable
+private fun SecretField(value: String, onChange: (String) -> Unit, label: String) {
+    var visible by rememberSaveable { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = {
+            IconButton(onClick = { visible = !visible }) {
+                Icon(
+                    if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    stringResource(if (visible) R.string.hide_secret else R.string.show_secret),
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+// Resultado de "Probar conexión": progreso, éxito o el error concreto.
+@Composable
+private fun CheckLine(check: Check, okText: String) {
+    val cs = MaterialTheme.colorScheme
+    AnimatedVisibility(visible = check != Check.Idle) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+            when (check) {
+                Check.Running -> {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.check_running), style = MaterialTheme.typography.bodyMedium)
+                }
+                Check.Ok -> {
+                    Icon(Icons.Filled.CheckCircle, null, tint = cs.primary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(okText, style = MaterialTheme.typography.bodyMedium, color = cs.primary)
+                }
+                is Check.Failed -> {
+                    Icon(Icons.Filled.ErrorOutline, null, tint = cs.error, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(errorText(check.error), style = MaterialTheme.typography.bodyMedium, color = cs.error)
+                }
+                Check.Idle -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormButtons(canTest: Boolean, canSave: Boolean, onTest: () -> Unit, onSave: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        OutlinedButton(onClick = onTest, enabled = canTest) { Text(stringResource(R.string.test_connection)) }
+        Button(onClick = onSave, enabled = canSave) { Text(stringResource(R.string.save)) }
+    }
+}
+
+@Composable
+fun errorText(e: ApiError): String = when (e) {
+    ApiError.InvalidCredentials -> stringResource(R.string.err_invalid)
+    is ApiError.RateLimited -> e.retryAfterSeconds?.let { stringResource(R.string.err_rate_after, it) }
+        ?: stringResource(R.string.err_rate)
+    is ApiError.Network -> stringResource(R.string.err_network)
+    is ApiError.Http -> stringResource(R.string.err_http, e.code)
+    is ApiError.Parse -> stringResource(R.string.err_parse)
+}

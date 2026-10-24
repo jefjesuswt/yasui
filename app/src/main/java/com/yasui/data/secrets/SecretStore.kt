@@ -1,0 +1,54 @@
+package com.yasui.data.secrets
+
+import androidx.datastore.core.CorruptionException
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.Serializer
+import java.io.InputStream
+import java.io.OutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+// Todo lo que da acceso a una cuenta. Solo vive en el DataStore cifrado
+// (ver di/SecretsModule): nunca en código, repo, logs ni backups.
+@Serializable
+data class Secrets(
+    val ebayClientId: String = "",
+    val ebayClientSecret: String = "",
+    val openCodeKey: String = "",
+) {
+    val hasEbay: Boolean get() = ebayClientId.isNotBlank() && ebayClientSecret.isNotBlank()
+    val hasOpenCode: Boolean get() = openCodeKey.isNotBlank()
+}
+
+// JSON en claro; AeadSerializer lo cifra antes de tocar disco.
+object SecretsSerializer : Serializer<Secrets> {
+    private val json = Json { ignoreUnknownKeys = true }
+    override val defaultValue = Secrets()
+
+    override suspend fun readFrom(input: InputStream): Secrets = try {
+        json.decodeFromString(Secrets.serializer(), input.readBytes().decodeToString())
+    } catch (e: SerializationException) {
+        throw CorruptionException("secrets", e)
+    }
+
+    override suspend fun writeTo(t: Secrets, output: OutputStream) {
+        output.write(json.encodeToString(Secrets.serializer(), t).encodeToByteArray())
+    }
+}
+
+@Singleton
+class SecretStore @Inject constructor(private val store: DataStore<Secrets>) {
+    val secrets: Flow<Secrets> = store.data
+
+    suspend fun saveEbay(clientId: String, clientSecret: String) {
+        store.updateData { it.copy(ebayClientId = clientId.trim(), ebayClientSecret = clientSecret.trim()) }
+    }
+
+    suspend fun saveOpenCode(key: String) {
+        store.updateData { it.copy(openCodeKey = key.trim()) }
+    }
+}

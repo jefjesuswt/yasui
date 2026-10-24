@@ -6,31 +6,46 @@
 - [x] Prueba Browse API en producción: token de aplicación + búsqueda con `X-EBAY-C-ENDUSERCTX` (HTTP 200)
 - [x] Tema y `ui/common` de Nimbo; arquitectura nueva (ADR 0001): Hilt, NavHost tipado, ViewModels, DataStore
 - [x] Build + tests verdes
-- [ ] Verificar en celu: navbar, atrás vuelve a Buscar, rotar no pierde estado, tema/semilla/idioma
+- [ ] Verificar en celu: rotar no pierde estado, tema/semilla/idioma
 
 ## Etapa 1: Ajustes + almacenamiento seguro
-- [ ] `SecretStore`: DataStore + `AeadSerializer` (datastore-tink) con keyset en Android Keystore
-- [ ] eBay: Client ID + Secret, "Probar conexión" (pide token)
-- [ ] OpenCode Zen: API key + selector de modelo desde `/zen/v1/models`, "Probar conexión"
-- [ ] Cloudflare Workers AI: Account ID + API token, "Probar conexión"
-- [ ] Courier: país + código postal
+- [x] `SecretStore`: DataStore + `AeadSerializer` (datastore-tink), keyset protegido por Android Keystore
+- [x] eBay: Client ID + Secret, "Probar conexión" (pide token de aplicación)
+- [x] OpenCode: API key, "Probar conexión" (pregunta `noul` mínima a `jev-1.13`)
+- [x] Modelo por defecto: catálogo = `/inference/v1/models` cruzado con models.dev (`opencode`): endpoint, tool calling, imagen, precio
+- [x] Courier: país + código postal (validado)
+- [x] Verificado en celu: eBay da token desde la app, catálogo real, claves y zip persisten tras reiniciar
+- [ ] Probar conexión de OpenCode con una key real
+- ~~Cloudflare Workers AI~~: Jev va por OpenCode (`/inference/systemone/v1/systemone`, misma key)
 
 ## Etapa 2: cliente eBay
 - [ ] Token OAuth cacheado y renovado al expirar
 - [ ] `search` (limit/offset, filtros, sort), dedupe por item_id; `getItem`
 - [ ] `Listing` normalizado + specs extraídas (RAM, CPU, almacenamiento)
 - [ ] Verificar que el zip del courier cambia el envío en anuncios con envío calculado
+- [ ] Buscar similares (por título/aspects) y, si la licencia lo permite, buscar por foto (`search_by_image`)
 
-## Etapa 3: OpenCode Zen con tool calling
-- [ ] Adaptadores `/chat/completions` y `/messages`; clasificar modelos por endpoint
-- [ ] Herramientas `search_ebay`, `get_item`; tope de búsquedas por turno
-- [ ] Justificación de 1-2 líneas para el top 5
+## Etapa 3: catálogo con IA (búsqueda tradicional mejorada)
+- [ ] Búsqueda con filtros (precio, condición, envío) y orden; tarjetas con imagen, total con envío, vendedor
+- [ ] Acciones por tarjeta: buscar similares, preguntar al agente, comparar, abrir en eBay
+- [ ] Selección múltiple → mandar al chat / comparar
+- [ ] Puntaje Jev en las tarjetas del catálogo (bajo demanda)
 
-## Etapa 4: puntuación
-- [ ] Interfaz `Scorer`; `JevScorer` vía Cloudflare (`typesafe/jev`), confirmar ruta REST
+## Etapa 4: OpenCode con tool calling
+- [ ] Adaptadores `/chat/completions` y `/messages` (streaming); `/responses` y Gemini salen como "pronto"
+- [ ] Herramientas de datos: `search_ebay`, `get_item`, `find_similar`; tope de búsquedas por turno
+- [ ] Herramientas de presentación: `show_products` (cards + rating + por qué), `show_comparison` (tabla), `show_chart` (barras, líneas, dispersión, radar)
+- [ ] Imágenes en el mensaje (solo modelos con entrada de imagen)
+
+## Etapa 5: puntuación
+- [ ] Interfaz `Scorer`; `JevScorer` por OpenCode
 - [ ] Fórmula documentada y ajustable (`ScoreWeights`) + descarte por `noul` con alta confianza
 - [ ] Laya (ONNX on-device): solo la interfaz, no implementar
 
-## Etapa 5: UI de resultados
-- [ ] Chat + tarjetas (imagen, título, total con envío, condición, vendedor, puntaje, justificación, abrir en eBay)
-- [ ] Orden por puntaje / precio total; estados de carga y error (key inválida, rate limit, sin resultados)
+## Etapa 6: chat
+- [ ] Selector de modelo por conversación (badges: imagen, precio)
+- [ ] Adjuntos: fotos, productos (cards), varios a la vez desde el catálogo
+- [ ] Bloques ricos: cards con rating, tabla comparativa, gráficas nativas en Compose (desde JSON, sin HTML)
+- [ ] Historial de chats (Room). De eBay solo id + título + imagen + precio con fecha; nada del vendedor; refrescar al abrir
+- [ ] Estados: escribiendo, llamando herramienta, error (key inválida, rate limit, sin resultados), reintentar
+- [ ] Revisar en la licencia de eBay los límites de caché de datos de listados antes de guardar historial
