@@ -1,0 +1,33 @@
+package com.yasui.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import com.yasui.data.AppearanceRepository
+import com.yasui.data.DataStoreAppearanceRepository
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DataModule {
+    // Preferencias normales (sin secretos). Un DataStore por archivo y proceso.
+    @Provides
+    @Singleton
+    fun prefs(@ApplicationContext ctx: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { ctx.preferencesDataStoreFile("prefs") }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class BindingsModule {
+    @Binds
+    abstract fun appearance(impl: DataStoreAppearanceRepository): AppearanceRepository
+}

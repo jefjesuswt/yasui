@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="close">Cerrar</string>
+    <string name="tab_search">Buscar</string>
+    <string name="tab_more">Más</string>
+    <string name="search_empty_title">Encuentra una oferta</string>
+    <string name="search_empty_body">Dile a Yasui qué quieres comprar. Busca en eBay, puntúa cada anuncio del 1 al 10 y te muestra los mejores.</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Predeterminado del sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_dynamic">Color dinámico</string>
+    <string name="settings_dynamic_sub">Según el fondo de pantalla (Android 12+)</string>
+    <string name="settings_seed">Color base</string>
+    <string name="settings_seed_sub">Paleta base cuando el color dinámico está desactivado</string>
+    <string name="seed_ocean">Océano</string>
+    <string name="seed_meadow">Pradera</string>
+    <string name="seed_dusk">Crepúsculo</string>
+    <string name="selected">Seleccionado</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="settings_about_app">Acerca de Yasui</string>
+    <string name="version">Versión %1$s</string>
+    <string name="about_tagline">Un agente personal que caza las mejores ofertas de eBay por ti.</string>
+    <string name="about_source">Código fuente</string>
+    <string name="about_made_by">Hecho por %1$s</string>
+    <string name="about_built_with">Hecho con Jetpack Compose</string>
+    <string name="about_not_affiliated">Sin relación con eBay.</string>
+</resources>

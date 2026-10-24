@@ -1,0 +1,85 @@
+package com.yasui.ui
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.yasui.R
+import com.yasui.ui.search.SearchScreen
+import com.yasui.ui.settings.SettingsScreen
+import kotlinx.serialization.Serializable
+
+// Rutas tipadas. Los destinos de primer nivel salen en la navbar.
+@Serializable data object SearchDest
+@Serializable data object SettingsDest
+
+private data class TopLevel(val route: Any, val label: Int, val on: ImageVector, val off: ImageVector)
+
+private val TopLevels = listOf(
+    TopLevel(SearchDest, R.string.tab_search, Icons.Filled.Search, Icons.Outlined.Search),
+    TopLevel(SettingsDest, R.string.tab_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz),
+)
+
+// Navbar estilo Mihon (como Nimbo), pero con back stack real: cada pestaña
+// guarda y restaura su estado y "atrás" vuelve a Buscar antes de salir.
+@Composable
+fun YasuiNavHost() {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val current = entry?.destination
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        bottomBar = {
+            NavigationBar {
+                TopLevels.forEach { t ->
+                    val sel = current?.hierarchy?.any { it.hasRoute(t.route::class) } == true
+                    NavigationBarItem(
+                        selected = sel,
+                        onClick = {
+                            nav.navigate(t.route) {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(if (sel) t.on else t.off, contentDescription = null) },
+                        label = { Text(stringResource(t.label)) }
+                    )
+                }
+            }
+        }
+    ) { pad ->
+        NavHost(
+            navController = nav,
+            startDestination = SearchDest,
+            modifier = Modifier.padding(pad).consumeWindowInsets(pad),
+        ) {
+            composable<SearchDest> { SearchScreen() }
+            composable<SettingsDest> { SettingsScreen() }
+        }
+    }
+}
