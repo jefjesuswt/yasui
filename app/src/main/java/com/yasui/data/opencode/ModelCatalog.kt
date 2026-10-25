@@ -37,8 +37,8 @@ data class ChatModel(
     val free: Boolean get() = costIn == 0.0 && costOut == 0.0
 }
 
-// Pura: ids disponibles en OpenCode cruzados con la sección `opencode` de
-// models.dev. Fuera: Jev (no conversa), deprecados y lo que models.dev no
+// Pura: ids disponibles en el plan cruzados con su sección de models.dev
+// (`opencode` u `opencode-go`). Fuera: Jev (no conversa), deprecados y lo que models.dev no
 // describe. Orden: usables primero, luego por nombre.
 fun buildCatalog(available: Set<String>, modelsDevOpenCode: JsonObject): List<ChatModel> {
     val models = modelsDevOpenCode["models"]?.jsonObject ?: return emptyList()
@@ -78,22 +78,23 @@ class ModelCatalog @Inject constructor(
     private val endpoints: Endpoints,
 ) {
     private val lock = Mutex()
-    private var cached: List<ChatModel>? = null
+    private val cached = mutableMapOf<OpenCodePlan, List<ChatModel>>()
 
     // ponytail: caché solo en memoria. models.dev pesa ~6 MB; si molesta,
     // guardar el resultado en disco con fecha y refrescar a mano.
-    suspend fun models(refresh: Boolean = false): ApiResult<List<ChatModel>> = lock.withLock {
-        cached?.takeIf { !refresh }?.let { return ApiResult.Ok(it) }
+    suspend fun models(plan: OpenCodePlan, refresh: Boolean = false): ApiResult<List<ChatModel>> = lock.withLock {
+        cached[plan]?.takeIf { !refresh }?.let { return ApiResult.Ok(it) }
         val (ids, catalog) = coroutineScope {
             val ids = async {
-                http.call(Request.Builder().url(endpoints.openCode.resolve("v1/models")!!).build()) { body ->
+                http.call(Request.Builder().url(endpoints.openCode.resolve("${plan.pathPrefix}v1/models")!!).build()) { body ->
                     (json.parseToJsonElement(body).jsonObject["data"] ?: error("models: sin data")).jsonArray
                         .mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.content }.toSet()
                 }
             }
             val catalog = async {
                 http.call(Request.Builder().url(endpoints.modelsDev.resolve("api.json")!!).build()) { body ->
-                    (json.parseToJsonElement(body).jsonObject["opencode"] ?: error("models.dev: sin opencode")).jsonObject
+                    (json.parseToJsonElement(body).jsonObject[plan.modelsDevKey]
+                        ?: error("models.dev: sin ${plan.modelsDevKey}")).jsonObject
                 }
             }
             ids.await() to catalog.await()
@@ -103,7 +104,7 @@ class ModelCatalog @Inject constructor(
             catalog is ApiResult.Err -> catalog
             else -> {
                 val list = buildCatalog((ids as ApiResult.Ok).value, (catalog as ApiResult.Ok).value)
-                cached = list
+                cached[plan] = list
                 ApiResult.Ok(list)
             }
         }

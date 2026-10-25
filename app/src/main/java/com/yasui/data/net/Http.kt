@@ -9,6 +9,8 @@ import okhttp3.Request
 // Errores de red como tipos: la UI decide el mensaje, nada se traga.
 sealed interface ApiError {
     data object InvalidCredentials : ApiError
+    // Key válida pero sin saldo (Zen) o sin cuota.
+    data object NoFunds : ApiError
     data class RateLimited(val retryAfterSeconds: Long?) : ApiError
     data class Network(val message: String?) : ApiError
     data class Http(val code: Int, val message: String?) : ApiError
@@ -28,6 +30,7 @@ inline fun <T, R> ApiResult<T>.map(f: (T) -> R): ApiResult<R> = when (this) {
 // Código HTTP no exitoso → error tipado. `message` es el texto del servicio.
 fun errorFor(code: Int, message: String?, retryAfter: String? = null): ApiError = when (code) {
     401, 403 -> ApiError.InvalidCredentials
+    402 -> ApiError.NoFunds
     429 -> ApiError.RateLimited(retryAfter?.toLongOrNull())
     else -> ApiError.Http(code, message)
 }

@@ -11,6 +11,7 @@ import com.google.crypto.tink.aead.AeadConfig
 import com.yasui.data.AgentPrefs
 import com.yasui.data.AgentSettings
 import com.yasui.data.isValidZip
+import com.yasui.data.opencode.OpenCodePlan
 import com.yasui.data.secrets.SecretStore
 import com.yasui.data.secrets.Secrets
 import com.yasui.data.secrets.SecretsSerializer
@@ -68,7 +69,14 @@ class StorageTest {
 
         prefs.setModel("chat-a")
         prefs.setCourier(" us ", " 33126 ")
-        assertEquals(AgentSettings("chat-a", "US", "33126"), prefs.settings.first())
+        assertEquals(AgentSettings(modelId = "chat-a", courierCountry = "US", courierZip = "33126"), prefs.settings.first())
+
+        // Cambiar de plan borra el modelo (otro catálogo); repetir el mismo no.
+        prefs.setPlan(OpenCodePlan.ZEN)
+        assertEquals("chat-a", prefs.settings.first().modelId)
+        prefs.setPlan(OpenCodePlan.GO)
+        assertEquals(OpenCodePlan.GO, prefs.settings.first().plan)
+        assertEquals(null, prefs.settings.first().modelId)
         dir.deleteRecursively()
     }
 }

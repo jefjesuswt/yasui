@@ -11,6 +11,8 @@ import com.yasui.data.isValidZip
 import com.yasui.data.net.ApiError
 import com.yasui.data.net.ApiResult
 import com.yasui.data.opencode.ChatModel
+import com.yasui.data.opencode.ChatProbe
+import com.yasui.data.opencode.OpenCodePlan
 import com.yasui.data.opencode.ModelCatalog
 import com.yasui.data.opencode.SystemOneClient
 import com.yasui.data.secrets.SecretStore
@@ -48,10 +50,15 @@ data class EbayForm(
 
 data class OpenCodeForm(
     val key: String = "",
+    val plan: OpenCodePlan = OpenCodePlan.ZEN,
     val stored: Boolean = false,
     val dirty: Boolean = false,
-    val check: Check = Check.Idle,
-)
+    // Chat por el plan elegido; Jev siempre por Zen (su saldo).
+    val chatCheck: Check = Check.Idle,
+    val jevCheck: Check = Check.Idle,
+) {
+    val testing: Boolean get() = chatCheck == Check.Running || jevCheck == Check.Running
+}
 
 data class CourierForm(
     val country: String = "US",
@@ -96,6 +103,7 @@ class SettingsViewModel @Inject constructor(
     private val agent: AgentPrefs,
     private val ebayAuth: EbayAuth,
     private val systemOne: SystemOneClient,
+    private val chatProbe: ChatProbe,
     private val catalog: ModelCatalog,
 ) : ViewModel(), SettingsActions {
 
@@ -113,7 +121,7 @@ class SettingsViewModel @Inject constructor(
             forms.update {
                 it.copy(
                     ebay = EbayForm(s.ebayClientId, s.ebayClientSecret, stored = s.hasEbay),
-                    openCode = OpenCodeForm(s.openCodeKey, stored = s.hasOpenCode),
+                    openCode = OpenCodeForm(s.openCodeKey, a.plan, stored = s.hasOpenCode),
                     courier = CourierForm(a.courierCountry, a.courierZip),
                     modelId = a.modelId,
                 )
@@ -156,14 +164,31 @@ class SettingsViewModel @Inject constructor(
 
     // OpenCode
     override fun onOpenCodeKey(v: String) = forms.update {
-        it.copy(openCode = it.openCode.copy(key = v.trim(), dirty = true, check = Check.Idle))
+        it.copy(openCode = it.openCode.copy(key = v.trim(), dirty = true, chatCheck = Check.Idle, jevCheck = Check.Idle))
+    }
+
+    override fun setPlan(plan: OpenCodePlan) = launch {
+        agent.setPlan(plan)
+        forms.update {
+            it.copy(
+                openCode = it.openCode.copy(plan = plan, chatCheck = Check.Idle, jevCheck = Check.Idle),
+                modelId = agent.settings.first().modelId,
+            )
+        }
     }
 
     override fun testOpenCode() {
-        val key = forms.value.openCode.key
-        if (key.isBlank()) return
-        setOpenCodeCheck(Check.Running)
-        viewModelScope.launch { setOpenCodeCheck(systemOne.probe(key).toCheck()) }
+        val f = forms.value.openCode
+        if (f.key.isBlank()) return
+        forms.update { it.copy(openCode = it.openCode.copy(chatCheck = Check.Running, jevCheck = Check.Running)) }
+        viewModelScope.launch {
+            val r = chatProbe.probe(f.key, f.plan).toCheck()
+            forms.update { it.copy(openCode = it.openCode.copy(chatCheck = r)) }
+        }
+        viewModelScope.launch {
+            val r = systemOne.probe(f.key).toCheck()
+            forms.update { it.copy(openCode = it.openCode.copy(jevCheck = r)) }
+        }
     }
 
     override fun saveOpenCode() = launch {
@@ -181,7 +206,7 @@ class SettingsViewModel @Inject constructor(
     override fun openModels(refresh: Boolean) {
         forms.update { it.copy(models = ModelsState.Loading) }
         viewModelScope.launch {
-            val r = catalog.models(refresh)
+            val r = catalog.models(forms.value.openCode.plan, refresh)
             forms.update {
                 it.copy(
                     models = when (r) {
@@ -217,7 +242,6 @@ class SettingsViewModel @Inject constructor(
     override fun messageShown() = forms.update { it.copy(message = null) }
 
     private fun setEbayCheck(c: Check) = forms.update { it.copy(ebay = it.ebay.copy(check = c)) }
-    private fun setOpenCodeCheck(c: Check) = forms.update { it.copy(openCode = it.openCode.copy(check = c)) }
 
     // Lanza sin devolver el Job: las acciones de la UI son "dispara y olvida".
     private fun launch(block: suspend () -> Unit) {

@@ -22,6 +22,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +40,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yasui.R
 import com.yasui.data.net.ApiError
+import com.yasui.data.opencode.OpenCodePlan
 
 @Composable
 fun EbaySection(form: EbayForm, onClientId: (String) -> Unit, onSecret: (String) -> Unit, onTest: () -> Unit, onSave: () -> Unit) {
@@ -54,12 +58,34 @@ fun EbaySection(form: EbayForm, onClientId: (String) -> Unit, onSecret: (String)
 }
 
 @Composable
-fun OpenCodeSection(form: OpenCodeForm, onKey: (String) -> Unit, onTest: () -> Unit, onSave: () -> Unit) {
+fun OpenCodeSection(
+    form: OpenCodeForm,
+    onKey: (String) -> Unit,
+    onPlan: (OpenCodePlan) -> Unit,
+    onTest: () -> Unit,
+    onSave: () -> Unit,
+) {
     FormColumn(help = stringResource(R.string.opencode_help)) {
         SecretField(form.key, onKey, stringResource(R.string.opencode_key))
-        CheckLine(form.check, okText = stringResource(R.string.check_ok_opencode))
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            OpenCodePlan.entries.forEachIndexed { i, plan ->
+                SegmentedButton(
+                    selected = form.plan == plan,
+                    onClick = { onPlan(plan) },
+                    shape = SegmentedButtonDefaults.itemShape(i, OpenCodePlan.entries.size),
+                    label = { Text(stringResource(plan.label)) },
+                )
+            }
+        }
+        if (form.plan == OpenCodePlan.GO) Text(
+            stringResource(R.string.opencode_go_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        CheckLine(form.chatCheck, okText = stringResource(R.string.check_ok_chat))
+        CheckLine(form.jevCheck, okText = stringResource(R.string.check_ok_jev), failPrefix = stringResource(R.string.check_jev_prefix))
         FormButtons(
-            canTest = form.key.isNotBlank() && form.check != Check.Running,
+            canTest = form.key.isNotBlank() && !form.testing,
             canSave = form.dirty,
             onTest = onTest,
             onSave = onSave,
@@ -145,7 +171,7 @@ private fun SecretField(value: String, onChange: (String) -> Unit, label: String
 
 // Resultado de "Probar conexión": progreso, éxito o el error concreto.
 @Composable
-private fun CheckLine(check: Check, okText: String) {
+private fun CheckLine(check: Check, okText: String, failPrefix: String? = null) {
     val cs = MaterialTheme.colorScheme
     AnimatedVisibility(visible = check != Check.Idle) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
@@ -163,7 +189,11 @@ private fun CheckLine(check: Check, okText: String) {
                 is Check.Failed -> {
                     Icon(Icons.Filled.ErrorOutline, null, tint = cs.error, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text(errorText(check.error), style = MaterialTheme.typography.bodyMedium, color = cs.error)
+                    Text(
+                        listOfNotNull(failPrefix, errorText(check.error)).joinToString(": "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = cs.error,
+                    )
                 }
                 Check.Idle -> Unit
             }
@@ -182,9 +212,16 @@ private fun FormButtons(canTest: Boolean, canSave: Boolean, onTest: () -> Unit, 
 @Composable
 fun errorText(e: ApiError): String = when (e) {
     ApiError.InvalidCredentials -> stringResource(R.string.err_invalid)
+    ApiError.NoFunds -> stringResource(R.string.err_no_funds)
     is ApiError.RateLimited -> e.retryAfterSeconds?.let { stringResource(R.string.err_rate_after, it) }
         ?: stringResource(R.string.err_rate)
     is ApiError.Network -> stringResource(R.string.err_network)
     is ApiError.Http -> stringResource(R.string.err_http, e.code)
     is ApiError.Parse -> stringResource(R.string.err_parse)
 }
+
+private val OpenCodePlan.label: Int
+    get() = when (this) {
+        OpenCodePlan.ZEN -> R.string.plan_zen
+        OpenCodePlan.GO -> R.string.plan_go
+    }

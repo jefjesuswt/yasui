@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 - Settings for eBay keys, OpenCode key, default model and courier ZIP, each
   with a connection test. Secrets live in a Tink-encrypted DataStore keyed by
   the Android Keystore.
+- OpenCode plan switch (Zen pay-as-you-go or Go subscription). Go sends a
+  per-session `x-opencode-session` header; Jev scoring always uses Zen.
 - Model picker built from OpenCode models plus models.dev capabilities
   (endpoint, tool calling, image input, price).
 - Cloudflare Worker for eBay Marketplace Account Deletion notifications.

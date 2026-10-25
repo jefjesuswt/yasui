@@ -4,6 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.yasui.data.opencode.OpenCodePlan
+import com.yasui.domain.enumOrDefault
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.map
 // Ajustes del agente que no son secretos: modelo por defecto y dirección
 // del courier (para que eBay calcule el envío real).
 data class AgentSettings(
+    val plan: OpenCodePlan = OpenCodePlan.ZEN,
     val modelId: String? = null,
     val courierCountry: String = "US",
     val courierZip: String = "",
@@ -27,10 +30,19 @@ fun isValidZip(country: String, zip: String): Boolean = when (country.uppercase(
 class AgentPrefs @Inject constructor(private val store: DataStore<Preferences>) {
     val settings: Flow<AgentSettings> = store.data.map { p ->
         AgentSettings(
+            plan = enumOrDefault(p[PLAN], OpenCodePlan.ZEN),
             modelId = p[MODEL],
             courierCountry = p[COUNTRY] ?: "US",
             courierZip = p[ZIP] ?: "",
         )
+    }
+
+    // Cada plan tiene su catálogo: el modelo elegido puede no existir en el otro.
+    suspend fun setPlan(plan: OpenCodePlan) {
+        store.edit {
+            if (enumOrDefault(it[PLAN], OpenCodePlan.ZEN) != plan) it.remove(MODEL)
+            it[PLAN] = plan.name
+        }
     }
 
     suspend fun setModel(id: String) {
@@ -45,6 +57,7 @@ class AgentPrefs @Inject constructor(private val store: DataStore<Preferences>) 
     }
 
     private companion object {
+        val PLAN = stringPreferencesKey("opencode_plan")
         val MODEL = stringPreferencesKey("model_id")
         val COUNTRY = stringPreferencesKey("courier_country")
         val ZIP = stringPreferencesKey("courier_zip")

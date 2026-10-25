@@ -15,7 +15,9 @@
 - [x] Modelo por defecto: catálogo = `/inference/v1/models` cruzado con models.dev (`opencode`): endpoint, tool calling, imagen, precio
 - [x] Courier: país + código postal (validado)
 - [x] Verificado en celu: eBay da token desde la app, catálogo real, claves y zip persisten tras reiniciar
-- [ ] Probar conexión de OpenCode con una key real
+- [x] Plan Zen / Go en Ajustes: rutas `/inference/go/...`, catálogo `opencode-go`, `x-opencode-session` + User-Agent propio (Go lo exige)
+- [x] Key de Go probada por curl: chat OK por Go; Jev no existe en Go y en Zen da 402 (sin saldo)
+- [ ] Cargar saldo en Zen y probar "Probar conexión" en celu (chat + Jev)
 - ~~Cloudflare Workers AI~~: Jev va por OpenCode (`/inference/systemone/v1/systemone`, misma key)
 
 ## Etapa 2: cliente eBay
@@ -32,7 +34,7 @@
 - [ ] Puntaje Jev en las tarjetas del catálogo (bajo demanda)
 
 ## Etapa 4: OpenCode con tool calling
-- [ ] Adaptadores `/chat/completions` y `/messages` (streaming); `/responses` y Gemini salen como "pronto"
+- [ ] Adaptadores `/chat/completions` y `/messages` (streaming); en Go, `x-opencode-session` estable por conversación; `/responses` y Gemini salen como "pronto"
 - [ ] Herramientas de datos: `search_ebay`, `get_item`, `find_similar`; tope de búsquedas por turno
 - [ ] Herramientas de presentación: `show_products` (cards + rating + por qué), `show_comparison` (tabla), `show_chart` (barras, líneas, dispersión, radar)
 - [ ] Imágenes en el mensaje (solo modelos con entrada de imagen)

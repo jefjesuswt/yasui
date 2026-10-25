@@ -1,5 +1,6 @@
 package com.yasui.di
 
+import com.yasui.BuildConfig
 import com.yasui.data.net.Endpoints
 import dagger.Module
 import dagger.Provides
@@ -17,6 +18,10 @@ object NetworkModule {
     @Provides
     @Singleton
     fun http(): OkHttpClient = OkHttpClient.Builder()
+        // User-Agent propio (OpenCode Go lo pide; a eBay le sirve para soporte).
+        .addInterceptor { chain ->
+            chain.proceed(chain.request().newBuilder().header("User-Agent", USER_AGENT).build())
+        }
         .connectTimeout(15, TimeUnit.SECONDS)
         // Los modelos de chat pueden tardar en responder.
         .readTimeout(120, TimeUnit.SECONDS)
@@ -28,6 +33,8 @@ object NetworkModule {
         ignoreUnknownKeys = true
         explicitNulls = false
     }
+
+    private val USER_AGENT = "Yasui/${BuildConfig.VERSION_NAME} (Android)"
 
     @Provides
     @Singleton

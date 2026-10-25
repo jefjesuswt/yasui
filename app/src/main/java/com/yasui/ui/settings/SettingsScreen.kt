@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasui.R
+import com.yasui.data.opencode.OpenCodePlan
 import com.yasui.domain.Seed
 import com.yasui.domain.ThemeMode
 import com.yasui.ui.common.RadioDialog
@@ -70,6 +71,7 @@ interface SettingsActions {
     fun testEbay()
     fun saveEbay()
     fun onOpenCodeKey(v: String)
+    fun setPlan(plan: OpenCodePlan)
     fun testOpenCode()
     fun saveOpenCode()
     fun openModels(refresh: Boolean = false)
@@ -107,7 +109,7 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                     EbaySection(f.ebay, actions::onEbayClientId, actions::onEbayClientSecret, actions::testEbay, actions::saveEbay)
                 }
                 Group(stringResource(R.string.settings_opencode)) {
-                    OpenCodeSection(f.openCode, actions::onOpenCodeKey, actions::testOpenCode, actions::saveOpenCode)
+                    OpenCodeSection(f.openCode, actions::onOpenCodeKey, actions::setPlan, actions::testOpenCode, actions::saveOpenCode)
                     PrefRow(
                         icon = Icons.Filled.SmartToy, title = stringResource(R.string.settings_model),
                         sub = f.modelId ?: stringResource(R.string.model_none),

@@ -58,7 +58,6 @@
     <string name="hide_secret">Hide</string>
     <string name="check_running">Testing…</string>
     <string name="check_ok_ebay">Connected: eBay issued a token</string>
-    <string name="check_ok_opencode">Connected: Jev answered</string>
     <string name="err_invalid">Invalid credentials</string>
     <string name="err_rate">Too many requests. Try again later</string>
     <string name="err_rate_after">Too many requests. Try again in %1$d s</string>
@@ -69,4 +68,11 @@
     <string name="saved_opencode">OpenCode key saved</string>
     <string name="saved_courier">Courier address saved</string>
     <string name="saved_model">Default model saved</string>
+    <string name="plan_zen">Zen (pay as you go)</string>
+    <string name="plan_go">Go (subscription)</string>
+    <string name="opencode_go_note">Go is meant for coding agents and needs a session per chat. Jev is not in Go: scoring always uses your Zen balance.</string>
+    <string name="check_ok_chat">Chat: connected</string>
+    <string name="check_ok_jev">Jev: connected</string>
+    <string name="check_jev_prefix">Jev (Zen)</string>
+    <string name="err_no_funds">No balance. Add funds in the OpenCode console</string>
 </resources>

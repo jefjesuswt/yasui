@@ -57,7 +57,6 @@
     <string name="hide_secret">Ocultar</string>
     <string name="check_running">Probando…</string>
     <string name="check_ok_ebay">Conectado: eBay entregó un token</string>
-    <string name="check_ok_opencode">Conectado: Jev respondió</string>
     <string name="err_invalid">Credenciales no válidas</string>
     <string name="err_rate">Demasiadas peticiones. Prueba más tarde</string>
     <string name="err_rate_after">Demasiadas peticiones. Prueba en %1$d s</string>
@@ -68,4 +67,11 @@
     <string name="saved_opencode">Clave de OpenCode guardada</string>
     <string name="saved_courier">Dirección del courier guardada</string>
     <string name="saved_model">Modelo por defecto guardado</string>
+    <string name="plan_zen">Zen (pago por uso)</string>
+    <string name="plan_go">Go (suscripción)</string>
+    <string name="opencode_go_note">Go está pensado para agentes de programación y pide una sesión por chat. Jev no está en Go: la puntuación siempre usa tu saldo de Zen.</string>
+    <string name="check_ok_chat">Chat: conectado</string>
+    <string name="check_ok_jev">Jev: conectado</string>
+    <string name="check_jev_prefix">Jev (Zen)</string>
+    <string name="err_no_funds">Sin saldo. Carga fondos en la consola de OpenCode</string>
 </resources>
