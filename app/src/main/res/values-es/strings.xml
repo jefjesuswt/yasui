@@ -205,4 +205,28 @@
         <item quantity="many">Adjuntar %1$d</item>
         <item quantity="other">Adjuntar %1$d</item>
     </plurals>
+    <string name="settings_tavily">Investigación web (Tavily)</string>
+    <string name="tavily_key">API key de Tavily</string>
+    <string name="tavily_help">Permite al agente investigar modelos, reseñas y opiniones de Reddit antes de buscar en eBay. Plan gratis: 1000 búsquedas al mes en tavily.com. Se guarda cifrada solo en este teléfono.</string>
+    <string name="check_ok_tavily">Tavily: conectado</string>
+    <string name="saved_tavily">Key de Tavily guardada</string>
+    <string name="sources">Fuentes</string>
+    <string name="activity_web">Investigando: %1$s</string>
+    <string name="activity_web_site">Buscando en %1$s: %2$s</string>
+    <string name="activity_page">Leyendo %1$s</string>
+    <plurals name="summary_web">
+        <item quantity="one">%1$d búsqueda web</item>
+        <item quantity="many">%1$d búsquedas web</item>
+        <item quantity="other">%1$d búsquedas web</item>
+    </plurals>
+    <plurals name="summary_pages">
+        <item quantity="one">%1$d página leída</item>
+        <item quantity="many">%1$d páginas leídas</item>
+        <item quantity="other">%1$d páginas leídas</item>
+    </plurals>
+    <plurals name="more_sources">
+        <item quantity="one">%1$d fuente más</item>
+        <item quantity="many">%1$d fuentes más</item>
+        <item quantity="other">%1$d fuentes más</item>
+    </plurals>
 </resources>

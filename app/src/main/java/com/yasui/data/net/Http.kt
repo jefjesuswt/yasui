@@ -11,7 +11,8 @@ import okhttp3.Request
 // Código HTTP no exitoso → error tipado. `message` es el texto del servicio.
 fun errorFor(code: Int, message: String?, retryAfter: String? = null): ApiError = when (code) {
     401, 403 -> ApiError.InvalidCredentials
-    402 -> ApiError.NoFunds
+    // 432: Tavily, límite del plan agotado.
+    402, 432 -> ApiError.NoFunds
     429 -> ApiError.RateLimited(retryAfter?.toLongOrNull())
     else -> ApiError.Http(code, message)
 }

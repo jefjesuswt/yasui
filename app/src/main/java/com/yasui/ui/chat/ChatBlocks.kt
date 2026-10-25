@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -38,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -62,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.yasui.R
+import com.yasui.data.agent.hostOf
 import com.yasui.domain.ChatBlock
 import com.yasui.domain.RatedListing
 import com.yasui.domain.ToolActivity
@@ -144,7 +149,11 @@ private fun runningText(items: List<AgentPart.Activity>): String =
 private fun activitySummary(items: List<AgentPart.Activity>): String {
     val searches = items.count { it.activity is ToolActivity.Searching }
     val reads = items.count { it.activity is ToolActivity.ReadingItem }
+    val web = items.count { it.activity is ToolActivity.ResearchingWeb }
+    val pages = items.count { it.activity is ToolActivity.ReadingPage }
     return listOfNotNull(
+        web.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_web, it, it) },
+        pages.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_pages, it, it) },
         searches.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_searches, it, it) },
         reads.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_reads, it, it) },
     ).ifEmpty { listOf(pluralStringResource(R.plurals.summary_steps, items.size, items.size)) }.joinToString(" · ")
@@ -156,6 +165,8 @@ private val ToolActivity.icon: ImageVector
         is ToolActivity.ReadingItem -> Icons.Filled.Description
         is ToolActivity.Scoring -> Icons.Filled.AutoAwesome
         ToolActivity.Comparing -> Icons.AutoMirrored.Filled.CompareArrows
+        is ToolActivity.ResearchingWeb -> Icons.Filled.Public
+        is ToolActivity.ReadingPage -> Icons.AutoMirrored.Filled.Article
     }
 
 @Composable
@@ -164,6 +175,10 @@ private fun activityText(a: ToolActivity): String = when (a) {
     is ToolActivity.ReadingItem -> stringResource(R.string.activity_reading, a.title)
     is ToolActivity.Scoring -> pluralStringResource(R.plurals.activity_scoring, a.count, a.count)
     ToolActivity.Comparing -> stringResource(R.string.activity_comparing)
+    is ToolActivity.ResearchingWeb ->
+        if (a.site != null) stringResource(R.string.activity_web_site, a.site, a.query)
+        else stringResource(R.string.activity_web, a.query)
+    is ToolActivity.ReadingPage -> stringResource(R.string.activity_page, a.host)
 }
 
 // Elecciones del agente: carrusel de tarjetas; la primera es la recomendada.
@@ -292,6 +307,103 @@ fun ComparisonBlock(block: ChatBlock.Comparison) {
         }
     }
 }
+
+// Tabla resumen en el chat: primera columna fija y legible, el resto con
+// scroll horizontal si no cabe; la fila recomendada en primaryContainer.
+@Composable
+fun TableBlock(block: ChatBlock.Table) {
+    val cs = MaterialTheme.colorScheme
+    val first = 128.dp
+    val col = 92.dp
+    OutlinedCard(
+        shape = MaterialTheme.shapes.extraLarge,
+        border = BorderStroke(1.dp, cs.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        block.title?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp))
+        }
+        Column(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 10.dp)) {
+            TableRow(block.columns, first, col, header = true, highlighted = false)
+            block.rows.forEachIndexed { i, row ->
+                TableRow(row, first, col, header = false, highlighted = i == block.highlight)
+            }
+        }
+        block.note?.let {
+            Text(
+                it, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableRow(cells: List<String>, first: Dp, col: Dp, header: Boolean, highlighted: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.clip(MaterialTheme.shapes.medium)
+            .background(if (highlighted) cs.primaryContainer else Color.Transparent)
+            .padding(horizontal = 8.dp, vertical = if (header) 6.dp else 9.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        cells.forEachIndexed { i, c ->
+            Text(
+                c,
+                style = if (header) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
+                color = when {
+                    header -> cs.onSurfaceVariant
+                    highlighted -> cs.onPrimaryContainer
+                    else -> cs.onSurface
+                },
+                fontWeight = if (highlighted || (i == 0 && !header)) FontWeight.SemiBold else FontWeight.Normal,
+                // Una nota larga en una celda no debe estirar toda la fila.
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(if (i == 0) first else col).padding(end = 8.dp),
+            )
+        }
+    }
+}
+
+// Fuentes que consultó el agente; tocar una la abre en el navegador.
+@Composable
+fun SourcesBlock(block: ChatBlock.Sources) {
+    val cs = MaterialTheme.colorScheme
+    val uri = LocalUriHandler.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val shown = if (expanded) block.items else block.items.take(VISIBLE_SOURCES)
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
+        Text(stringResource(R.string.sources), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+        shown.forEach { s ->
+            val host = hostOf(s.url) ?: s.url
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { uri.openUri(s.url) }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val reddit = host.endsWith("reddit.com")
+                Surface(
+                    color = if (reddit) cs.tertiaryContainer else cs.surfaceContainerHighest,
+                    contentColor = if (reddit) cs.onTertiaryContainer else cs.onSurfaceVariant,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(host.first().uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                    Text(s.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(host, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                }
+            }
+        }
+        if (!expanded && block.items.size > VISIBLE_SOURCES) TextButton(onClick = { expanded = true }) {
+            Text(pluralStringResource(R.plurals.more_sources, block.items.size - VISIBLE_SOURCES, block.items.size - VISIBLE_SOURCES))
+        }
+    }
+}
+
+private const val VISIBLE_SOURCES = 3
 
 // Markdown mínimo que usan los modelos en el chat: **negrita**.
 fun simpleMarkdown(text: String): AnnotatedString = buildAnnotatedString {

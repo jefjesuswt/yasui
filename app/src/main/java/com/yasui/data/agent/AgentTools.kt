@@ -1,5 +1,6 @@
 package com.yasui.data.agent
 
+import com.yasui.domain.ChatBlock
 import com.yasui.domain.ConditionGroup
 import com.yasui.domain.SearchQuery
 import com.yasui.domain.SearchSort
@@ -26,12 +27,47 @@ object AgentTools {
     const val GET_ITEM = "get_item"
     const val SHOW_PRODUCTS = "show_products"
     const val SHOW_COMPARISON = "show_comparison"
+    const val SHOW_TABLE = "show_table"
+    const val WEB_SEARCH = "web_search"
+    const val READ_PAGES = "read_pages"
 
     const val MAX_SEARCH_LIMIT = 30
     const val MAX_SHOWN = 8
 
+    const val MAX_TABLE_ROWS = 10
+    const val MAX_TABLE_COLUMNS = 5
+    const val MAX_PAGES = 3
+
     // Solo mostrar: para los últimos pasos del turno.
-    val presentation: List<ToolSpec> get() = all.filter { it.name == SHOW_PRODUCTS || it.name == SHOW_COMPARISON }
+    val presentation: List<ToolSpec> get() = all.filter { it.name in setOf(SHOW_PRODUCTS, SHOW_COMPARISON, SHOW_TABLE) }
+
+    // Las de investigación solo si hay key de Tavily.
+    fun forTurn(web: Boolean): List<ToolSpec> = if (web) all + research else all
+
+    val research: List<ToolSpec> = listOf(
+        ToolSpec(
+            WEB_SEARCH,
+            "Search the web for research before shopping: which models fit the user's criteria, real-world " +
+                "opinions, known problems, typical used prices. Use sites=[\"reddit.com\"] for community opinions.",
+            schema(required = listOf("query")) {
+                string("query", "What to look up, in English for better results")
+                putJsonObject("sites") {
+                    put("type", "array")
+                    put("description", "Only these domains, e.g. [\"reddit.com\"] or [\"techpowerup.com\"]; omit for the whole web")
+                    putJsonObject("items") { put("type", "string") }
+                }
+                boolean("recent", "Only pages from the last year")
+            },
+        ),
+        ToolSpec(
+            READ_PAGES,
+            "Read up to $MAX_PAGES pages from web_search results when the snippets are not enough.",
+            schema(required = listOf("urls")) {
+                putJsonObject("urls") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                string("focus", "What you are looking for in those pages")
+            },
+        ),
+    )
 
     val all: List<ToolSpec> = listOf(
         ToolSpec(
@@ -76,6 +112,22 @@ object AgentTools {
                         putJsonArray("required") { add("item_id"); add("reason") }
                     }
                 }
+            },
+        ),
+        ToolSpec(
+            SHOW_TABLE,
+            "Show a compact summary table inside the chat: candidate models, specs, a metric you computed " +
+                "(e.g. USD per GB of VRAM), research findings. 2-$MAX_TABLE_COLUMNS short columns, up to $MAX_TABLE_ROWS rows.",
+            schema(required = listOf("columns", "rows")) {
+                string("title", "Short heading")
+                putJsonObject("columns") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                putJsonObject("rows") {
+                    put("type", "array")
+                    put("description", "Each row is an array of cell strings, same order as columns")
+                    putJsonObject("items") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                }
+                integer("highlight_row", "0-based index of the recommended row")
+                string("note", "One short line under the table (caveat or how the metric was computed)")
             },
         ),
         ToolSpec(
@@ -129,6 +181,35 @@ fun searchQueryFrom(args: JsonObject): SearchQuery = SearchQuery(
 )
 
 data class ShowItem(val itemId: String, val reason: String)
+
+// Pura: argumentos de show_table → bloque, recortado a lo que cabe en el chat.
+fun tableFrom(args: JsonObject): ChatBlock.Table? {
+    val columns = args.strings("columns").take(AgentTools.MAX_TABLE_COLUMNS).map { it.take(24) }
+    if (columns.size < 2) return null
+    val rows = args["rows"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty().mapNotNull { row ->
+        val cells = runCatching { row.jsonArray }.getOrNull() ?: return@mapNotNull null
+        List(columns.size) { i -> cells.getOrNull(i)?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }.orEmpty().take(40) }
+    }.take(AgentTools.MAX_TABLE_ROWS)
+    if (rows.isEmpty()) return null
+    return ChatBlock.Table(
+        title = args.str("title"),
+        columns = columns,
+        rows = rows,
+        highlight = args.num("highlight_row")?.toInt()?.takeIf { it in rows.indices },
+        note = args.str("note")?.take(240),
+    )
+}
+
+// Dominios de web_search: solo el host ("https://www.reddit.com/r/x" → "reddit.com").
+fun sitesFrom(args: JsonObject): List<String> = args.strings("sites").mapNotNull { hostOf(it) }.distinct().take(5)
+
+fun hostOf(url: String): String? =
+    url.trim().substringAfter("://").substringBefore('/').substringBefore('?').removePrefix("www.").lowercase()
+        .takeIf { it.contains('.') && it.all { c -> c.isLetterOrDigit() || c == '.' || c == '-' } }
+
+internal fun JsonObject.strings(k: String): List<String> =
+    this[k]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty()
+        .mapNotNull { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()?.trim()?.takeIf { s -> s.isNotEmpty() } }
 
 fun followUpsFrom(args: JsonObject): List<String> =
     args["follow_ups"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty()

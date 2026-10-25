@@ -10,7 +10,9 @@ import com.yasui.data.DataStoreAppearanceRepository
 import com.yasui.data.opencode.JevScorer
 import com.yasui.data.opencode.LlmClient
 import com.yasui.data.opencode.OpenCodeChatClient
+import com.yasui.data.research.TavilyClient
 import com.yasui.domain.Scorer
+import com.yasui.domain.WebResearch
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -41,4 +43,7 @@ abstract class BindingsModule {
 
     @Binds
     abstract fun llm(impl: OpenCodeChatClient): LlmClient
+
+    @Binds
+    abstract fun research(impl: TavilyClient): WebResearch
 }

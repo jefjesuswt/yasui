@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Web research for the agent with Tavily (key in Settings, stored
+  encrypted): `web_search` (whole web or specific sites such as Reddit)
+  and `read_pages`, with a per-message budget. The agent turns
+  open-ended requests into criteria and a metric before searching eBay.
+- `show_table`: compact summary tables inside the chat (candidate models,
+  computed metrics), with the recommended row highlighted.
+- Sources block at the end of an answer that used web research.
+
 ### Changed
 - Chat redesign (v2, `docs/design/`): replies without a bubble, steps on one
   collapsible line, picks as a card carousel with the best one marked,

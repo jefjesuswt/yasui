@@ -205,4 +205,25 @@
         <item quantity="one">Attach %1$d</item>
         <item quantity="other">Attach %1$d</item>
     </plurals>
+    <string name="settings_tavily">Web research (Tavily)</string>
+    <string name="tavily_key">Tavily API key</string>
+    <string name="tavily_help">Lets the agent research models, reviews and Reddit opinions before searching eBay. Free plan: 1,000 searches a month at tavily.com. Stored encrypted on this phone only.</string>
+    <string name="check_ok_tavily">Tavily: connected</string>
+    <string name="saved_tavily">Tavily key saved</string>
+    <string name="sources">Sources</string>
+    <string name="activity_web">Researching: %1$s</string>
+    <string name="activity_web_site">Searching %1$s: %2$s</string>
+    <string name="activity_page">Reading %1$s</string>
+    <plurals name="summary_web">
+        <item quantity="one">%1$d web search</item>
+        <item quantity="other">%1$d web searches</item>
+    </plurals>
+    <plurals name="summary_pages">
+        <item quantity="one">%1$d page read</item>
+        <item quantity="other">%1$d pages read</item>
+    </plurals>
+    <plurals name="more_sources">
+        <item quantity="one">%1$d more source</item>
+        <item quantity="other">%1$d more sources</item>
+    </plurals>
 </resources>

@@ -16,6 +16,7 @@ import com.yasui.data.opencode.ChatProbe
 import com.yasui.data.opencode.OpenCodePlan
 import com.yasui.data.opencode.ModelCatalog
 import com.yasui.data.opencode.SystemOneClient
+import com.yasui.data.research.TavilyClient
 import com.yasui.data.secrets.SecretStore
 import com.yasui.data.secrets.Secrets
 import com.yasui.data.secrets.secretHint
@@ -68,6 +69,16 @@ data class OpenCodeForm(
     val hasKey: Boolean get() = newKey.isNotBlank() || keyStored
 }
 
+data class TavilyForm(
+    val newKey: String = "",
+    val keyHint: String? = null,
+    val keyStored: Boolean = false,
+    val dirty: Boolean = false,
+    val check: Check = Check.Idle,
+) {
+    val hasKey: Boolean get() = newKey.isNotBlank() || keyStored
+}
+
 data class CourierForm(
     val country: String = "US",
     val zip: String = "",
@@ -80,6 +91,7 @@ data class CourierForm(
 data class Forms(
     val ebay: EbayForm = EbayForm(),
     val openCode: OpenCodeForm = OpenCodeForm(),
+    val tavily: TavilyForm = TavilyForm(),
     val courier: CourierForm = CourierForm(),
     val modelId: String? = null,
     val models: ModelsState = ModelsState.Closed,
@@ -87,7 +99,7 @@ data class Forms(
     val message: SettingsMessage? = null,
 )
 
-enum class SettingsMessage { EBAY_SAVED, OPENCODE_SAVED, COURIER_SAVED, MODEL_SAVED }
+enum class SettingsMessage { EBAY_SAVED, OPENCODE_SAVED, TAVILY_SAVED, COURIER_SAVED, MODEL_SAVED }
 
 data class SettingsUiState(
     val appearance: Appearance = Appearance(),
@@ -107,6 +119,7 @@ class SettingsViewModel @Inject constructor(
     private val systemOne: SystemOneClient,
     private val chatProbe: ChatProbe,
     private val catalog: ModelCatalog,
+    private val tavily: TavilyClient,
 ) : ViewModel(), SettingsActions {
 
     private val forms = MutableStateFlow(Forms())
@@ -231,6 +244,37 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    // Tavily (investigación web del agente)
+    override fun onTavilyKey(v: String) = forms.update {
+        it.copy(tavily = it.tavily.copy(newKey = v.trim(), dirty = true, check = Check.Idle))
+    }
+
+    override fun testTavily() {
+        forms.update { it.copy(tavily = it.tavily.copy(check = Check.Running)) }
+        launch {
+            val key = forms.value.tavily.newKey.ifBlank { secrets.secrets.first().tavilyKey }
+            val r = tavily.probe(key).toCheck()
+            forms.update { it.copy(tavily = it.tavily.copy(check = r)) }
+        }
+    }
+
+    override fun saveTavily() = launch {
+        val key = forms.value.tavily.newKey
+        if (key.isBlank()) return@launch
+        secrets.saveTavily(key)
+        forms.update {
+            it.copy(
+                tavily = it.tavily.copy(newKey = "", keyHint = secretHint(key), keyStored = true, dirty = false),
+                message = SettingsMessage.TAVILY_SAVED,
+            )
+        }
+    }
+
+    override fun forgetTavilyKey() = launch {
+        secrets.clearTavily()
+        forms.update { it.copy(tavily = TavilyForm()) }
+    }
+
     // Modelo por defecto
     override fun openModels(refresh: Boolean) {
         forms.update { it.copy(models = ModelsState.Loading) }
@@ -298,6 +342,7 @@ fun initialForms(s: Secrets, a: AgentSettings): Forms = Forms(
         keyStored = s.hasOpenCode,
         plan = a.plan,
     ),
+    tavily = TavilyForm(keyHint = secretHint(s.tavilyKey), keyStored = s.hasTavily),
     courier = CourierForm(a.courierCountry, a.courierZip),
     modelId = a.modelId,
 )

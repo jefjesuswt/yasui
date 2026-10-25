@@ -265,6 +265,8 @@ private fun AgentMessage(m: ChatMessage.Agent, last: Boolean, onRetry: () -> Uni
                     is AgentPart.Block -> when (val b = p.block) {
                         is ChatBlock.Products -> PicksBlock(b)
                         is ChatBlock.Comparison -> ComparisonBlock(b)
+                        is ChatBlock.Table -> TableBlock(b)
+                        is ChatBlock.Sources -> SourcesBlock(b)
                     }
                     is AgentPart.Activity -> StepsLine(listOf(p))
                 }

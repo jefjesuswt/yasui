@@ -20,10 +20,12 @@ import com.yasui.data.opencode.LlmClient
 import com.yasui.data.opencode.OpenCodeChatClient
 import com.yasui.data.opencode.OpenCodePlan
 import com.yasui.data.opencode.SystemOneClient
+import com.yasui.data.research.TavilyClient
 import com.yasui.data.secrets.SecretStore
 import com.yasui.data.secrets.SecretsSerializer
 import com.yasui.domain.AgentEvent
 import com.yasui.domain.AiScore
+import com.yasui.domain.ApiError
 import com.yasui.domain.ApiResult
 import com.yasui.domain.ChatBlock
 import com.yasui.domain.ConditionGroup
@@ -31,9 +33,13 @@ import com.yasui.domain.Listing
 import com.yasui.domain.LlmEvent
 import com.yasui.domain.Scorer
 import com.yasui.domain.SearchSort
+import com.yasui.domain.ToolActivity
 import com.yasui.domain.ToolCall
 import com.yasui.domain.ToolSpec
 import com.yasui.domain.Turn
+import com.yasui.domain.WebPage
+import com.yasui.domain.WebResearch
+import com.yasui.domain.WebResult
 import java.io.File
 import java.math.BigDecimal
 import kotlin.io.path.createTempDirectory
@@ -111,7 +117,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.6, 0.6, 0.97))
         }
         val prefs = prefs(backgroundScope)
-        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs), scorer, prefs, json)
+        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs), scorer, NoWeb, prefs, json)
         val session = AgentSession()
 
         val events = agent.run(session, model("x"), "mini pc 16gb cheapest", emptyList()).toList()
@@ -131,6 +137,76 @@ class AgentTest {
         assertTrue("v1|1|0" in searchResult.content)
     }
 
+    // Investigación: web_search en Reddit, read_pages, show_table; al final las fuentes.
+    @Test fun researchShowsTableAndSources() = runTest {
+        val offered = mutableListOf<List<String>>()
+        val web = object : WebResearch {
+            val searched = mutableListOf<Pair<String, List<String>>>()
+            override suspend fun configured() = true
+            override suspend fun search(query: String, domains: List<String>, recent: Boolean, max: Int): ApiResult<List<WebResult>> {
+                searched += query to domains
+                return ApiResult.Ok(listOf(
+                    WebResult("Best VRAM per dollar used", "https://www.reddit.com/r/buildapc/1", "RX 6800 16GB is the value pick", null),
+                    WebResult("Arc A770 drivers", "https://www.reddit.com/r/IntelArc/2", "drivers improved", null),
+                ))
+            }
+            override suspend fun extract(urls: List<String>, focus: String?) =
+                ApiResult.Ok(urls.map { WebPage(it, "full text about $focus") })
+        }
+        var step = 0
+        val llm = object : LlmClient {
+            override fun stream(model: ChatModel, sessionId: String, system: String, turns: List<Turn>, tools: List<ToolSpec>): Flow<LlmEvent> {
+                offered += tools.map { it.name }
+                step++
+                return flowOf(when (step) {
+                    1 -> LlmEvent.Completed("", listOf(ToolCall("w", AgentTools.WEB_SEARCH, """{"query":"best gpu vram per dollar","sites":["https://www.reddit.com/r/buildapc"]}""")))
+                    2 -> LlmEvent.Completed("", listOf(ToolCall("r", AgentTools.READ_PAGES, """{"urls":["https://www.reddit.com/r/IntelArc/2","ftp:nope"],"focus":"drivers"}""")))
+                    3 -> LlmEvent.Completed("", listOf(ToolCall("t", AgentTools.SHOW_TABLE,
+                        """{"title":"Candidates","columns":["Model","VRAM","$/GB"],"rows":[["RX 6800","16 GB","18.1"],["Arc A770","16 GB"]],"highlight_row":0}""")))
+                    else -> LlmEvent.Completed("Done.", emptyList())
+                })
+            }
+        }
+        val scorer = object : Scorer {
+            override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
+        }
+        val prefs = prefs(backgroundScope)
+        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, web, prefs, json)
+
+        val events = agent.run(AgentSession(), model("x"), "gpu with most vram per dollar", emptyList()).toList()
+
+        assertTrue(AgentTools.WEB_SEARCH in offered.first(), "con key se ofrecen las herramientas de investigación")
+        assertEquals(listOf("best gpu vram per dollar" to listOf("reddit.com")), web.searched, "sites se reduce al dominio")
+        val blocks = events.filterIsInstance<AgentEvent.Block>().map { it.block }
+        val table = blocks.filterIsInstance<ChatBlock.Table>().single()
+        assertEquals(listOf("Arc A770", "16 GB", ""), table.rows[1], "filas cortas se rellenan")
+        assertEquals(0, table.highlight)
+        val sources = blocks.last()
+        assertIs<ChatBlock.Sources>(sources)
+        assertEquals("https://www.reddit.com/r/IntelArc/2", sources.items.first().url, "lo leído va primero")
+        assertEquals("Arc A770 drivers", sources.items.first().title)
+        assertEquals(2, sources.items.size)
+        assertTrue(events.filterIsInstance<AgentEvent.ToolStarted>().any { it.activity == ToolActivity.ResearchingWeb("best gpu vram per dollar", "reddit.com") })
+        assertEquals(AgentEvent.Done, events.last())
+    }
+
+    @Test fun withoutKeyNoResearchTools() = runTest {
+        val offered = mutableListOf<String>()
+        val llm = object : LlmClient {
+            override fun stream(model: ChatModel, sessionId: String, system: String, turns: List<Turn>, tools: List<ToolSpec>): Flow<LlmEvent> {
+                offered += tools.map { it.name }
+                return flowOf(LlmEvent.Completed("Hi", emptyList()))
+            }
+        }
+        val scorer = object : Scorer {
+            override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
+        }
+        val prefs = prefs(backgroundScope)
+        ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, NoWeb, prefs, json)
+            .run(AgentSession(), model("x"), "hi", emptyList()).toList()
+        assertTrue(AgentTools.WEB_SEARCH !in offered && AgentTools.SHOW_TABLE in offered)
+    }
+
     // En vivo: DeepSeek por OpenCode Go + eBay + Jev. Solo con claves en el entorno.
     @Test fun liveAgentFindsAndShowsDeals() = runTest(timeout = kotlin.time.Duration.parse("180s")) {
         val key = System.getenv("OPENCODE_GO_API_KEY")
@@ -142,6 +218,7 @@ class AgentTest {
         val secrets = SecretStore(DataStoreFactory.create(SecretsSerializer, scope = backgroundScope) { File(dir, "live.json") })
         secrets.saveEbay(id!!, secret!!)
         secrets.saveOpenCode(key!!)
+        System.getenv("TAVILY_API_KEY")?.let { secrets.saveTavily(it) }
         val prefs = prefs(backgroundScope, "live")
         prefs.setPlan(OpenCodePlan.GO)
         prefs.setCourier("US", System.getenv("COURIER_ZIP") ?: "33126")
@@ -150,6 +227,7 @@ class AgentTest {
             OpenCodeChatClient(http, json, endpoints, secrets, prefs),
             EbayBrowse(http, json, endpoints, tokens, prefs),
             JevScorer(SystemOneClient(http, json, endpoints), secrets),
+            TavilyClient(http, json, endpoints, secrets),
             prefs,
             json,
         )
@@ -173,5 +251,11 @@ class AgentTest {
         val secrets = SecretStore(DataStoreFactory.create(SecretsSerializer, scope = scope) { File(dir, "s.json") })
         secrets.saveEbay("id", "secret")
         return EbayBrowse(http, json, endpoints, EbayTokens(EbayAuth(http, json, endpoints), secrets, Clock { 0 }), prefs)
+    }
+
+    private object NoWeb : WebResearch {
+        override suspend fun configured() = false
+        override suspend fun search(query: String, domains: List<String>, recent: Boolean, max: Int) = ApiResult.Err(ApiError.NotConfigured)
+        override suspend fun extract(urls: List<String>, focus: String?) = ApiResult.Err(ApiError.NotConfigured)
     }
 }

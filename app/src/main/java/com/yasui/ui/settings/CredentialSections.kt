@@ -104,6 +104,20 @@ fun OpenCodeSection(
 }
 
 @Composable
+fun TavilySection(form: TavilyForm, onKey: (String) -> Unit, onForgetKey: () -> Unit, onTest: () -> Unit, onSave: () -> Unit) {
+    FormColumn(help = stringResource(R.string.tavily_help)) {
+        SecretField(form.newKey, onKey, stringResource(R.string.tavily_key), form.keyHint, form.keyStored, onForgetKey)
+        CheckLine(form.check, okText = stringResource(R.string.check_ok_tavily))
+        FormButtons(
+            canTest = form.hasKey && form.check != Check.Running,
+            canSave = form.dirty,
+            onTest = onTest,
+            onSave = onSave,
+        )
+    }
+}
+
+@Composable
 fun CourierSection(form: CourierForm, onCountry: (String) -> Unit, onZip: (String) -> Unit, onSave: () -> Unit) {
     val showError = form.zip.isNotEmpty() && !form.valid
     FormColumn(help = stringResource(R.string.courier_help)) {

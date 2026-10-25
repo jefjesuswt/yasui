@@ -27,7 +27,19 @@ sealed interface ChatBlock {
     // `followUps`: preguntas cortas que el agente propone para seguir.
     data class Products(val title: String?, val items: List<RatedListing>, val followUps: List<String> = emptyList()) : ChatBlock
     data class Comparison(val title: String?, val listings: List<Listing>, val rows: List<ComparisonRow>) : ChatBlock
+    // Tabla resumen libre (modelos, métricas): vive en el chat, sin otra pantalla.
+    data class Table(
+        val title: String?,
+        val columns: List<String>,
+        val rows: List<List<String>>,
+        val highlight: Int?,
+        val note: String?,
+    ) : ChatBlock
+    // Páginas que el agente consultó en este turno.
+    data class Sources(val items: List<WebSource>) : ChatBlock
 }
+
+data class WebSource(val title: String, val url: String)
 
 // `score` null = Jev no disponible (sin key, sin saldo); se muestra sin puntaje.
 data class RatedListing(val listing: Listing, val score: AiScore?, val reason: String)
@@ -51,4 +63,7 @@ sealed interface ToolActivity {
     data class ReadingItem(val title: String) : ToolActivity
     data class Scoring(val count: Int) : ToolActivity
     data object Comparing : ToolActivity
+    // `site`: dominio al que se limitó la búsqueda (p. ej. reddit.com).
+    data class ResearchingWeb(val query: String, val site: String?) : ToolActivity
+    data class ReadingPage(val host: String) : ToolActivity
 }

@@ -18,6 +18,8 @@ import com.yasui.domain.ToolActivity
 import com.yasui.domain.ToolCall
 import com.yasui.domain.Turn
 import com.yasui.domain.scoreAll
+import com.yasui.domain.WebResearch
+import com.yasui.domain.WebSource
 import com.yasui.domain.toAgentJson
 import java.util.UUID
 import javax.inject.Inject
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -50,6 +53,7 @@ class ShoppingAgent @Inject constructor(
     private val llm: LlmClient,
     private val ebay: EbayBrowse,
     private val scorer: Scorer,
+    private val web: WebResearch,
     private val agent: AgentPrefs,
     private val json: Json,
 ) {
@@ -58,15 +62,17 @@ class ShoppingAgent @Inject constructor(
         attachments.forEach { session.seen[it.itemId] = it }
         session.turns += Turn.User(text, attachments)
         val settings = agent.settings.first()
-        val system = systemPrompt(settings.courierCountry, settings.courierZip)
+        val research = web.configured()
+        val system = systemPrompt(settings.courierCountry, settings.courierZip, research)
 
         var wroteText = false
         val budget = SearchBudget()
+        val sources = Sources()
         for (step in 1..MAX_STEPS) {
             // Al final solo herramientas para mostrar: le obliga a presentar lo
             // que tiene. Quitarlas todas hace que algunos modelos (DeepSeek)
             // escriban su sintaxis de llamada como texto.
-            val tools = if (step <= MAX_STEPS - PRESENT_STEPS) AgentTools.all else AgentTools.presentation
+            val tools = if (step <= MAX_STEPS - PRESENT_STEPS) AgentTools.forTurn(research) else AgentTools.presentation
             var done: LlmEvent.Completed? = null
             var failed: ApiError? = null
             var stepText = false
@@ -90,20 +96,24 @@ class ShoppingAgent @Inject constructor(
                 return@flow
             }
             session.turns += Turn.Assistant(reply.text, reply.toolCalls)
-            if (reply.toolCalls.isEmpty()) {
-                emit(AgentEvent.Done)
-                return@flow
-            }
+            if (reply.toolCalls.isEmpty()) break
             for (call in reply.toolCalls) {
-                val result = execute(call, session, text, budget)
+                val result = execute(call, session, text, budget, sources)
                 session.turns += Turn.ToolResult(call.id, call.name, result)
             }
         }
+        sources.shown().takeIf { it.isNotEmpty() }?.let { emit(AgentEvent.Block(ChatBlock.Sources(it))) }
         emit(AgentEvent.Done)
     }
 
     // Devuelve el texto que verá el modelo como resultado de la herramienta.
-    private suspend fun FlowCollector<AgentEvent>.execute(call: ToolCall, session: AgentSession, userText: String, budget: SearchBudget): String {
+    private suspend fun FlowCollector<AgentEvent>.execute(
+        call: ToolCall,
+        session: AgentSession,
+        userText: String,
+        budget: SearchBudget,
+        sources: Sources,
+    ): String {
         val args = runCatching { json.parseToJsonElement(call.arguments).jsonObject }.getOrElse {
             return error("arguments are not valid JSON")
         }
@@ -114,6 +124,11 @@ class ShoppingAgent @Inject constructor(
                 if (budget.reads-- > 0) getItem(args, session) else error(BUDGET_EXHAUSTED)
             AgentTools.SHOW_PRODUCTS -> showProducts(args, session, userText)
             AgentTools.SHOW_COMPARISON -> showComparison(args, session)
+            AgentTools.SHOW_TABLE -> showTable(args)
+            AgentTools.WEB_SEARCH ->
+                if (budget.webSearches-- > 0) webSearch(args, sources) else error(RESEARCH_EXHAUSTED)
+            AgentTools.READ_PAGES ->
+                if (budget.pageReads-- > 0) readPages(args, sources) else error(RESEARCH_EXHAUSTED)
             else -> error("unknown tool ${call.name}")
         }
     }
@@ -204,12 +219,73 @@ class ShoppingAgent @Inject constructor(
         return """{"shown":true}"""
     }
 
+    private suspend fun FlowCollector<AgentEvent>.showTable(args: JsonObject): String {
+        val table = tableFrom(args) ?: return error("need 2+ columns and at least one row")
+        emit(AgentEvent.Block(table))
+        return """{"shown":true}"""
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.webSearch(args: JsonObject, sources: Sources): String {
+        val q = args.str("query")?.trim().orEmpty()
+        if (q.isEmpty()) return error("query is required")
+        val sites = sitesFrom(args)
+        val activity = ToolActivity.ResearchingWeb(q, sites.singleOrNull())
+        emit(AgentEvent.ToolStarted(activity))
+        return when (val r = web.search(q, sites, recent = args["recent"]?.jsonPrimitive?.booleanOrNull == true)) {
+            is ApiResult.Err -> {
+                emit(AgentEvent.ToolFinished(activity, ok = false))
+                error("web_search failed: ${r.error}")
+            }
+            is ApiResult.Ok -> {
+                emit(AgentEvent.ToolFinished(activity, ok = true))
+                r.value.forEach { sources.found(it.title, it.url) }
+                buildJsonObject {
+                    putJsonArray("results") {
+                        r.value.forEach { w ->
+                            addJsonObject {
+                                put("title", w.title)
+                                put("url", w.url)
+                                w.published?.let { put("published", it) }
+                                put("snippet", w.content.take(SNIPPET_CHARS))
+                            }
+                        }
+                    }
+                }.toString()
+            }
+        }
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.readPages(args: JsonObject, sources: Sources): String {
+        val urls = args.strings("urls").filter { hostOf(it) != null }.distinct().take(AgentTools.MAX_PAGES)
+        if (urls.isEmpty()) return error("urls are required")
+        val activity = ToolActivity.ReadingPage(urls.mapNotNull { hostOf(it) }.distinct().joinToString(", "))
+        emit(AgentEvent.ToolStarted(activity))
+        return when (val r = web.extract(urls, args.str("focus"))) {
+            is ApiResult.Err -> {
+                emit(AgentEvent.ToolFinished(activity, ok = false))
+                error("read_pages failed: ${r.error}")
+            }
+            is ApiResult.Ok -> {
+                emit(AgentEvent.ToolFinished(activity, ok = r.value.isNotEmpty()))
+                r.value.forEach { sources.read(it.url) }
+                buildJsonObject {
+                    putJsonArray("pages") {
+                        r.value.forEach { p -> addJsonObject { put("url", p.url); put("content", p.content.take(PAGE_CHARS)) } }
+                    }
+                }.toString()
+            }
+        }
+    }
+
     private fun error(msg: String) = buildJsonObject { put("error", msg) }.toString()
 
-    // Tope por turno del usuario: suficiente para comparar modelos sin barrer eBay.
+    // Tope por turno del usuario: suficiente para comparar modelos sin barrer eBay
+    // ni gastar créditos de Tavily de más.
     private class SearchBudget {
         var searches = MAX_SEARCHES
         var reads = MAX_READS
+        var webSearches = MAX_WEB_SEARCHES
+        var pageReads = MAX_PAGE_READS
     }
 
     companion object {
@@ -217,6 +293,11 @@ class ShoppingAgent @Inject constructor(
         const val PRESENT_STEPS = 2
         const val MAX_SEARCHES = 8
         const val MAX_READS = 6
+        const val MAX_WEB_SEARCHES = 6
+        const val MAX_PAGE_READS = 3
+        private const val SNIPPET_CHARS = 1200
+        private const val PAGE_CHARS = 3000
+        private const val RESEARCH_EXHAUSTED = "research budget for this message is used up; search eBay for the models you found"
         private const val BUDGET_EXHAUSTED = "search budget for this message is used up; present your best picks now with show_products"
         private const val TAG = "YasuiAgent"
     }
@@ -224,18 +305,55 @@ class ShoppingAgent @Inject constructor(
 
 // Instrucciones del agente (en inglés: los modelos siguen mejor; responde en
 // el idioma del usuario).
-fun systemPrompt(country: String, zip: String): String = """
+fun systemPrompt(country: String, zip: String, research: Boolean = false): String = """
 You are Yasui, a shopping agent that finds the best eBay deals for one person.
 They ship to a courier in ${country.ifBlank { "US" }}${if (zip.isBlank()) "" else " $zip"}; every total_usd already includes shipping there.
 
+Requests are often open-ended with criteria ("most VRAM for the least money, any brand, blower is fine").
+${if (research) RESEARCH_STEPS else NO_RESEARCH_NOTE}
 How to work:
 1. Turn vague requests into several specific searches (concrete models, generations, specs), at most about 6 per message. Use category_id when you know it (179 = desktops and mini PCs).
 2. Judge by total_usd. Watch out for parts and accessories, and for listings with "variations" (price shown is for one configuration only).
 3. Use get_item to confirm key specs when the title is ambiguous.
 4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups.
-5. When 2-4 finalists are close, or the user asks to compare, use show_comparison.
+5. When 2-4 finalists are close, or the user asks to compare, use show_comparison. For candidate models, metrics you computed or research findings, use show_table: the answer must be complete inside the chat.
 6. Keep text short and do not repeat what the cards already show. Use the user's language. No emojis.
 7. Ask one clarifying question only if it is essential (for example budget or condition).
 8. You never buy anything; the user buys on eBay.
 Listings the user attached appear inside <attached_listings>; their "id" works with every tool.
 """.trimIndent()
+
+private val RESEARCH_STEPS = """
+Research first when the request is about criteria rather than one known model:
+- Restate the criteria and pick one metric to rank by (for example USD per GB of VRAM).
+- Use web_search to learn which models fit and what people report (sites=["reddit.com"] for owners' opinions, review sites for specs and known issues). Two to four searches are usually enough; read_pages only when snippets are not enough.
+- Then search eBay for each candidate model and compute the metric with real total_usd.
+- Show the candidates with show_table (model, key spec, typical eBay total, metric; highlight the best), then the actual listings with show_products.
+- Mention where a claim comes from in plain words ("owners on Reddit report..."); the app lists the sources.
+""".trimIndent()
+
+private const val NO_RESEARCH_NOTE = "Web research is not available (no search key in Settings): rely on your own knowledge to pick candidate models, and say so briefly."
+
+// Fuentes del turno: las páginas leídas primero; si no leyó ninguna, los
+// primeros resultados de cada búsqueda web.
+internal class Sources {
+    private val found = linkedMapOf<String, String>()
+    private val read = linkedSetOf<String>()
+
+    fun found(title: String, url: String) {
+        found.putIfAbsent(url, title)
+    }
+
+    fun read(url: String) {
+        read += url
+    }
+
+    fun shown(): List<WebSource> {
+        val urls = if (read.isNotEmpty()) read.toList() + found.keys.filterNot { it in read } else found.keys.toList()
+        return urls.take(MAX_SOURCES).map { WebSource(found[it] ?: hostOf(it) ?: it, it) }
+    }
+
+    private companion object {
+        const val MAX_SOURCES = 6
+    }
+}

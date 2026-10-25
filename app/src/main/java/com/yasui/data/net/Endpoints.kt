@@ -10,4 +10,5 @@ data class Endpoints(
     // Catálogo de capacidades (endpoint, tool calling, imagen, precio) que
     // usa el propio OpenCode; /inference/v1/models solo da los ids.
     val modelsDev: HttpUrl = "https://models.dev/".toHttpUrl(),
+    val tavily: HttpUrl = "https://api.tavily.com/".toHttpUrl(),
 )
