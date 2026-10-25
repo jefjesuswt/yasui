@@ -71,8 +71,9 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
 .send{margin-left:auto;width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:var(--c-highest);color:var(--outline)}
 .send svg{width:20px;height:20px}
 /* 2-4 · Pantalla de resultados */
-.tabs{flex:none;display:flex;gap:8px;padding:4px 16px 12px}
-.tab{height:36px;padding:0 14px;border-radius:18px;display:flex;align-items:center;gap:6px;font-size:13.5px;box-shadow:0 0 0 1px var(--outline-var);color:var(--on-var)}
+.tabs{flex:none;display:flex;gap:6px;padding:4px 12px 12px;overflow:hidden}
+.tab{flex:none}
+.tab{height:36px;padding:0 11px;border-radius:18px;display:flex;align-items:center;gap:6px;font-size:13.5px;box-shadow:0 0 0 1px var(--outline-var);color:var(--on-var)}
 .tab.on{background:var(--s-cont);color:var(--on-s-cont);box-shadow:none;font-weight:500}
 .tab svg{width:16px;height:16px}
 .verdict{border-radius:24px;background:var(--p-cont);color:var(--on-p-cont);padding:16px;margin-bottom:14px}
@@ -126,6 +127,24 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
 .follow div{font-size:13px;padding:8px 12px;border-radius:16px;box-shadow:0 0 0 1px var(--outline-var)}
 .ask{flex:none;margin:8px 16px 14px;height:52px;border-radius:26px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px}
 .ask svg{width:18px;height:18px}
+/* Investigación */
+.crit{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.crit div{font-size:12.5px;padding:6px 10px;border-radius:10px;box-shadow:0 0 0 1px var(--outline-var);color:var(--on-var)}
+.crit div.on{background:var(--s-cont);color:var(--on-s-cont);box-shadow:none}
+.cands{border-radius:20px;background:var(--c);box-shadow:0 0 0 1px var(--outline-var);padding:6px 12px;margin-bottom:10px}
+.ch,.cr{display:grid;grid-template-columns:1.5fr .8fr .8fr .8fr;gap:6px;font-size:12.5px;padding:8px 0}
+.ch{color:var(--on-var);font-size:11.5px;font-weight:600}
+.cr{border-top:1px solid var(--outline-var)}
+.cr b{font-weight:500}
+.cr.win b,.cr.win span:last-child{color:var(--primary);font-weight:600}
+.cr.dim{opacity:.55}
+.note{font-size:12.5px;line-height:1.45;color:var(--on-var);background:var(--c-high);border-radius:14px;padding:10px 12px;margin-bottom:14px}
+.src{display:flex;gap:10px;align-items:center;padding:7px 0}
+.src b{display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px}
+.src span{font-size:11.5px;color:var(--on-var)}
+.fav{width:28px;height:28px;border-radius:8px;background:var(--c-highest);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;flex:none}
+.fav.r{background:var(--t-cont);color:var(--on-t-cont)}
+.src.more{font-size:13px;color:var(--primary);padding-left:38px}
 /* 5 · Historial */
 .search{flex:none;margin:0 16px 12px;height:48px;border-radius:24px;background:var(--c-high);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--on-var);font-size:15px}
 .search svg{width:20px;height:20px}
@@ -208,31 +227,31 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
   <div class="status"><span>3:34</span><span>86%</span></div>
   <div class="top">
     <div class="icon-btn"><svg><use href="#menu"/></svg></div>
-    <div class="title"><b>Comparar dos M720q</b></div>
+    <div class="title"><b>GPU con más VRAM por dólar</b></div>
     <div class="icon-btn"><svg><use href="#edit"/></svg></div>
   </div>
   <div class="scroll">
-    <div class="user"><div class="bubble">Compara estos dos y dime cuál compro</div></div>
-    <div class="steps"><svg style="color:var(--primary)"><use href="#check"/></svg>2 anuncios leídos · 2 puntuados</div>
-    <div class="agent">Revisé los dos a fondo. <b>Compra el reacondicionado de $249.99</b>: por $70 más trae SSD, Windows 11 Pro y fuente. Mira los resultados aquí:</div>
+    <div class="user"><div class="bubble">Busco una GPU calidad precio: la que más VRAM me dé por lo menos posible. Puede ser blower, AMD o Nvidia me da igual</div></div>
+    <div class="steps"><svg style="color:var(--primary)"><use href="#check"/></svg>9 fuentes leídas · 5 modelos · 6 búsquedas en eBay</div>
+    <div class="agent">Según Reddit y TechPowerUp, lo que más VRAM da por dólar en usado son la <b>RX 6800 (16GB)</b>, la Arc A770 16GB y las RTX 3060 12GB. En eBay la mejor relación es una RX 6800 a $289. Mira los resultados aquí:</div>
     <div class="rcard">
       <div class="hero">
         <div class="img"></div>
         <div style="min-width:0">
           <div class="kicker">Recomendada</div>
-          <div class="t">ThinkCentre M720Q Tiny i5-9500T · 16GB · 256GB SSD</div>
-          <div class="p"><b>$249.99</b><span class="score"><svg><use href="#spark"/></svg>8.6</span></div>
+          <div class="t">AMD Radeon RX 6800 16GB · referencia (blower-style)</div>
+          <div class="p"><b>$289.00</b><span class="score"><svg><use href="#spark"/></svg>8.7</span></div>
         </div>
       </div>
-      <div class="others"><div class="img"></div><span>frente a M720q i7-8700T · $180.00 · 6.9</span></div>
+      <div class="others"><div class="img"></div><div class="img"></div><div class="img"></div><span>$18.06 por GB · 4 alternativas</span></div>
       <div class="meta">
-        <div><svg><use href="#rank"/></svg>Ranking</div>
-        <div><svg><use href="#cmp"/></svg>7 diferencias</div>
+        <div><svg><use href="#search"/></svg>9 fuentes</div>
+        <div><svg><use href="#rank"/></svg>$ por GB</div>
         <div><svg><use href="#chart"/></svg>Precio y puntaje</div>
       </div>
       <div class="open">Ver resultados<svg><use href="#arrow"/></svg></div>
     </div>
-    <div class="follow"><div>¿Y con 32GB?</div><div>¿Cuánto cuesta la fuente?</div></div>
+    <div class="follow"><div>¿Y solo Nvidia?</div><div>¿Cuánta fuente necesito?</div></div>
   </div>
   <div class="composer">
     <div class="field">Pregunta algo más…</div>
@@ -245,9 +264,50 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
 </div>
 </section>
 
+
+<!-- R. Resultados · Investigación -->
+<section class="frame">
+<h2>2 · Resultados · Investigación</h2>
+<div class="phone">
+  <div class="status"><span>3:35</span><span>86%</span></div>
+  <div class="top">
+    <div class="icon-btn"><svg><use href="#back"/></svg></div>
+    <div class="title"><b>GPU con más VRAM por dólar</b><span>9 fuentes · eBay consultado hace 2 min</span></div>
+    <div class="icon-btn"><svg><use href="#share"/></svg></div>
+  </div>
+  <div class="tabs">
+    <div class="tab on"><svg><use href="#search"/></svg>Investigación</div>
+    <div class="tab"><svg><use href="#rank"/></svg>Ranking</div>
+    <div class="tab"><svg><use href="#cmp"/></svg>Comparar</div>
+    <div class="tab"><svg><use href="#chart"/></svg>Gráfica</div>
+  </div>
+  <div class="scroll" style="padding-top:0">
+    <div class="label">Lo que entendí</div>
+    <div class="crit">
+      <div class="on">Máxima VRAM</div><div class="on">Mínimo precio</div><div>Blower: sí</div><div>AMD o Nvidia</div><div>Métrica: $ por GB</div>
+    </div>
+    <div class="label">Modelos candidatos</div>
+    <div class="cands">
+      <div class="ch"><span>Modelo</span><span>VRAM</span><span>eBay</span><span>$/GB</span></div>
+      <div class="cr win"><b>RX 6800</b><span>16 GB</span><span>$289</span><span>$18.1</span></div>
+      <div class="cr"><b>Arc A770</b><span>16 GB</span><span>$245</span><span>$15.3</span></div>
+      <div class="cr"><b>RTX 3060</b><span>12 GB</span><span>$205</span><span>$17.1</span></div>
+      <div class="cr"><b>RX 6700 XT</b><span>12 GB</span><span>$230</span><span>$19.2</span></div>
+      <div class="cr dim"><b>RTX 4060 Ti</b><span>16 GB</span><span>$390</span><span>$24.4</span></div>
+    </div>
+    <div class="note">La A770 tiene el mejor $/GB, pero en Reddit reportan problemas de drivers en juegos viejos; por eso la RX 6800 queda primera.</div>
+    <div class="label">Fuentes</div>
+    <div class="src"><i class="fav r">r</i><div><b>Best GPU for VRAM per dollar used market</b><span>reddit.com/r/buildapc · 412 votos</span></div></div>
+    <div class="src"><i class="fav r">r</i><div><b>Arc A770 a year later: driver state</b><span>reddit.com/r/IntelArc</span></div></div>
+    <div class="src"><i class="fav">T</i><div><b>RX 6800 reference: thermals and noise</b><span>techpowerup.com</span></div></div>
+    <div class="src more">+ 6 fuentes más</div>
+  </div>
+  <div class="ask"><svg><use href="#spark"/></svg>Preguntar al agente</div>
+</div>
+</section>
 <!-- 2. Resultados · Ranking -->
 <section class="frame">
-<h2>2 · Resultados · Ranking</h2>
+<h2>3 · Resultados · Ranking</h2>
 <div class="phone">
   <div class="status"><span>3:35</span><span>86%</span></div>
   <div class="top">
@@ -256,6 +316,7 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
     <div class="icon-btn"><svg><use href="#share"/></svg></div>
   </div>
   <div class="tabs">
+    <div class="tab"><svg><use href="#search"/></svg>Investigación</div>
     <div class="tab on"><svg><use href="#rank"/></svg>Ranking</div>
     <div class="tab"><svg><use href="#cmp"/></svg>Comparar</div>
     <div class="tab"><svg><use href="#chart"/></svg>Gráfica</div>
@@ -304,7 +365,7 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
 
 <!-- 3. Resultados · Comparar -->
 <section class="frame">
-<h2>3 · Resultados · Comparar</h2>
+<h2>4 · Resultados · Comparar</h2>
 <div class="phone">
   <div class="status"><span>3:35</span><span>86%</span></div>
   <div class="top">
@@ -313,6 +374,7 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
     <div class="icon-btn"><svg><use href="#share"/></svg></div>
   </div>
   <div class="tabs">
+    <div class="tab"><svg><use href="#search"/></svg>Investigación</div>
     <div class="tab"><svg><use href="#rank"/></svg>Ranking</div>
     <div class="tab on"><svg><use href="#cmp"/></svg>Comparar</div>
     <div class="tab"><svg><use href="#chart"/></svg>Gráfica</div>
@@ -341,7 +403,7 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
 
 <!-- 4. Resultados · Gráfica -->
 <section class="frame">
-<h2>4 · Resultados · Gráfica</h2>
+<h2>5 · Resultados · Gráfica</h2>
 <div class="phone">
   <div class="status"><span>3:36</span><span>86%</span></div>
   <div class="top">
@@ -350,6 +412,7 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
     <div class="icon-btn"><svg><use href="#share"/></svg></div>
   </div>
   <div class="tabs">
+    <div class="tab"><svg><use href="#search"/></svg>Investigación</div>
     <div class="tab"><svg><use href="#rank"/></svg>Ranking</div>
     <div class="tab"><svg><use href="#cmp"/></svg>Comparar</div>
     <div class="tab on"><svg><use href="#chart"/></svg>Gráfica</div>
@@ -398,7 +461,7 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
 
 <!-- 5. Historial -->
 <section class="frame">
-<h2>5 · Historial de chats</h2>
+<h2>6 · Historial de chats</h2>
 <div class="phone">
   <div class="status"><span>3:40</span><span>85%</span></div>
   <div class="top">
@@ -416,9 +479,17 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
   <div class="scroll" style="padding:0 12px">
     <div class="group" style="margin-left:4px">Hoy</div>
     <div class="hrow m-great">
+      <div class="ic"><svg><use href="#gpu"/></svg></div>
+      <div class="body">
+        <div class="l1"><b>GPU con más VRAM por dólar</b><time>3:36</time></div>
+        <div class="pv">RX 6800 16GB a $289: la mejor relación VRAM/precio con drivers estables…</div>
+        <div class="l3"><div class="thumbs"><div class="img"></div><div class="img"></div><div class="img"></div></div><span class="tag">Ganga · $18/GB</span></div>
+      </div>
+    </div>
+    <div class="hrow m-great">
       <div class="ic"><svg><use href="#pc"/></svg></div>
       <div class="body">
-        <div class="l1"><b>Mini PC con 16GB</b><time>3:36</time></div>
+        <div class="l1"><b>Mini PC con 16GB</b><time>2:10</time></div>
         <div class="pv">El NUC i3 es la opción real más barata con 16GB y ya trae Windows 11 Pro…</div>
         <div class="l3"><div class="thumbs"><div class="img"></div><div class="img"></div><div class="img"></div></div><span class="tag">Ganga · $79.99</span></div>
       </div>
@@ -469,6 +540,7 @@ p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;li
   <div><b>Icono y color en el historial</b>El agente elige el tema (mini PC, laptop, GPU, monitor, teléfono, audio, otro) y la app lo dibuja con un icono. El color sale del resultado, no del texto:
     <div class="moods"><span><i style="background:var(--p-cont)"></i>Ganga (puntaje ≥ 8)</span><span><i style="background:var(--s-cont)"></i>Buena</span><span><i style="background:var(--t-cont)"></i>Difícil (presupuesto justo, dudas)</span><span><i style="background:var(--err-cont)"></i>Sin suerte</span><span><i style="background:var(--c-highest)"></i>Sin terminar</span></div>
   </div>
+  <div><b>Investigación primero</b>El caso de uso es abierto ("la GPU con más VRAM por dólar, blower ok, cualquier marca"). El agente traduce el pedido a criterios y una métrica ($ por GB), investiga en la web y Reddit qué modelos encajan, busca esos modelos en eBay y ordena por la métrica. La pestaña Investigación muestra criterios, candidatos con precio real de eBay y las fuentes citadas.</div>
   <div><b>Datos de eBay y licencia</b>Se guardan la conversación y una copia de los anuncios con su hora. La licencia de eBay (§8.1) exige que los anuncios mostrados no tengan más de 6 h o avisar de su antigüedad: el historial muestra "precios de hace 20 h", y al abrir un chat viejo los anuncios se actualizan; los que ya no están publicados se borran.</div>
 </div>
 </body>
