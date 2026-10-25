@@ -6,7 +6,7 @@ Compose Material 3. Sin backend: todo corre en el teléfono. Apariencia de la
 familia de Nimbo; arquitectura propia (ADR 0001).
 
 ## Comandos
-- Emulador compartido con el agente de Kitto, por turnos (una sola instancia KVM para ahorrar RAM): `emulator-5556` (AVD "Kitto", API 37). Antes de usarlo, `mkdir /tmp/kvm-emulator.lock` (si falla, esperar el aviso "tu turno") y `echo "yasui $(date -Is)" > /tmp/kvm-emulator.lock/owner`; al terminar la tanda, dejarlo en el inicio, `rm -rf /tmp/kvm-emulator.lock` y avisar a la otra sesión. Solo tocar `com.yasui`. Al celular solo se instala lo ya verificado.
+- Emulador compartido por turnos (una sola instancia KVM para ahorrar RAM) con las sesiones de Kitto y Nimbo: `emulator-5556`. Pedir turno con `kvm-turn take nimbo-b3 "motivo"` (cola FIFO, bloquea hasta que toque; ver `kvm-turn status`), usar siempre `adb -s emulator-5556`, no apagar/reiniciar/wipe ni tocar com.kitto o com.nimbo, y `kvm-turn release nimbo-b3` en cuanto termine la tanda. Al celular solo se instala lo ya verificado.
 - Build: `./gradlew assembleDebug`
 - Tests: `./gradlew testDebugUnitTest`
 - Lint: `./gradlew lintDebug`
