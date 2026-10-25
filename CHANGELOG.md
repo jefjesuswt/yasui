@@ -19,9 +19,17 @@ All notable changes to this project are documented here. The format follows
   secrets can be deleted. Connection tests use the saved value internally.
 
 ### Added
-- Project base: Material 3 theme and shared components from Nimbo, Hilt DI,
-  type-safe NavHost (Search, More), DataStore-backed appearance settings.
-- Price-tag logo with adaptive and themed (monochrome) icon.
+- Catalog: eBay search with sort, price, condition, Buy It Now and
+  free-shipping filters, infinite scroll and a two-column grid of listing
+  cards (image, total cost to the courier ZIP, seller rating, parsed specs,
+  variations warning).
+- Grid or list view toggle (remembered); the list view uses wide, compact
+  cards with the photo on the left and specs at a glance.
+- Search FAB (shrinks on scroll) that opens a full-screen search with
+  recent searches.
+- Card menu: find similar (by photo, same category and filters), ask the
+  agent, open in eBay. Long press to select several and send them to the
+  chat draft.
 - Settings for eBay keys, OpenCode key, default model and courier ZIP, each
   with a connection test. Secrets live in a Tink-encrypted DataStore keyed by
   the Android Keystore.

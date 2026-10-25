@@ -44,7 +44,7 @@ internal data class ItemDto(
 @Serializable internal data class SellerDto(val feedbackPercentage: String? = null, val feedbackScore: Int? = null)
 @Serializable internal data class LocationDto(val country: String? = null)
 @Serializable internal data class ImageDto(val imageUrl: String? = null)
-@Serializable internal data class CategoryDto(val categoryName: String? = null)
+@Serializable internal data class CategoryDto(val categoryId: String? = null, val categoryName: String? = null)
 @Serializable internal data class AspectDto(val name: String, val value: String)
 
 internal fun MoneyDto.toMoney(): Money? = value.toBigDecimalOrNull()?.let { Money(it, currency) }
@@ -75,6 +75,7 @@ internal fun ItemDto.toListing(): Listing? {
             runCatching { BuyingOption.valueOf(it) }.getOrDefault(BuyingOption.OTHER)
         }.toSet(),
         categories = categories.mapNotNull { it.categoryName },
+        categoryIds = categories.mapNotNull { it.categoryId },
         specs = SpecParser.parse(title, aspects),
         hasVariations = itemGroupType != null,
     )

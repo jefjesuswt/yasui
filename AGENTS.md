@@ -6,7 +6,7 @@ Compose Material 3. Sin backend: todo corre en el teléfono. Apariencia de la
 familia de Nimbo; arquitectura propia (ADR 0001).
 
 ## Comandos
-- Probar en el emulador propio, nunca en el de otros proyectos: AVD `Yasui`, `emulator -avd Yasui -port 5580 -no-window` y `ANDROID_SERIAL=emulator-5580`. Al celular solo se instala cuando ya está verificado.
+- Emulador compartido por turnos (una sola instancia KVM para ahorrar RAM) con las sesiones de Kitto y Nimbo: `emulator-5556`. Pedir turno con `kvm-turn take nimbo-b3 "motivo"` (cola FIFO, bloquea hasta que toque; ver `kvm-turn status`), usar siempre `adb -s emulator-5556`, no apagar/reiniciar/wipe ni tocar com.kitto o com.nimbo, y `kvm-turn release nimbo-b3` en cuanto termine la tanda. Al celular solo se instala lo ya verificado.
 - Build: `./gradlew assembleDebug`
 - Tests: `./gradlew testDebugUnitTest`
 - Lint: `./gradlew lintDebug`

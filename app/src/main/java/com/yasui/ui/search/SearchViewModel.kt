@@ -1,0 +1,248 @@
+package com.yasui.ui.search
+
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yasui.data.AgentPrefs
+import com.yasui.data.AppearanceRepository
+import com.yasui.data.SearchHistory
+import com.yasui.data.chat.ChatDraft
+import com.yasui.data.ebay.EbayBrowse
+import com.yasui.domain.ApiError
+import com.yasui.domain.ApiResult
+import com.yasui.domain.BuyingOption
+import com.yasui.domain.CatalogLayout
+import com.yasui.domain.ConditionGroup
+import com.yasui.domain.Listing
+import com.yasui.domain.SearchPage
+import com.yasui.domain.SearchQuery
+import com.yasui.domain.SearchSort
+import com.yasui.domain.dedupe
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class SearchFilters(
+    val conditions: Set<ConditionGroup> = emptySet(),
+    val buyNowOnly: Boolean = false,
+    val freeShipping: Boolean = false,
+    val priceMin: BigDecimal? = null,
+    val priceMax: BigDecimal? = null,
+    val sort: SearchSort = SearchSort.BEST_MATCH,
+) {
+    val active: Int
+        get() = conditions.size + listOf(buyNowOnly, freeShipping, priceMin != null || priceMax != null).count { it }
+}
+
+// Pura: texto + filtros → consulta a eBay.
+fun SearchFilters.toQuery(q: String, offset: Int = 0, limit: Int = PAGE_SIZE) = SearchQuery(
+    q = q.trim(),
+    priceMin = priceMin,
+    priceMax = priceMax,
+    conditions = conditions,
+    buyingOptions = if (buyNowOnly) setOf(BuyingOption.FIXED_PRICE) else emptySet(),
+    freeShipping = freeShipping,
+    sort = sort,
+    limit = limit,
+    offset = offset,
+)
+
+const val PAGE_SIZE = 50
+
+// De dónde salen los resultados: una búsqueda de texto o "similares a".
+sealed interface Source {
+    data class Text(val q: String) : Source
+    data class Similar(val to: Listing) : Source
+}
+
+sealed interface Results {
+    data object Idle : Results
+    data object Loading : Results
+    data class Failed(val error: ApiError) : Results
+    data class Loaded(
+        val listings: List<Listing>,
+        val total: Int,
+        val loadingMore: Boolean = false,
+        val moreError: ApiError? = null,
+        // Similares no pagina (search_by_image devuelve un lote).
+        val pageable: Boolean = true,
+    ) : Results {
+        val endReached: Boolean get() = !pageable || listings.size >= total
+    }
+}
+
+data class SearchUiState(
+    val filters: SearchFilters = SearchFilters(),
+    val source: Source? = null,
+    val results: Results = Results.Idle,
+    val selection: Set<String> = emptySet(),
+    val recent: List<String> = emptyList(),
+    val courierZip: String = "",
+    val attached: Int = 0,
+    val layout: CatalogLayout = CatalogLayout.GRID,
+) {
+    val selecting: Boolean get() = selection.isNotEmpty()
+    val listings: List<Listing> get() = (results as? Results.Loaded)?.listings.orEmpty()
+}
+
+sealed interface SearchEvent {
+    data class Attached(val added: Int, val total: Int) : SearchEvent
+}
+
+@HiltViewModel
+class SearchViewModel @Inject constructor(
+    private val ebay: EbayBrowse,
+    private val draft: ChatDraft,
+    private val history: SearchHistory,
+    private val appearance: AppearanceRepository,
+    agent: AgentPrefs,
+    private val saved: SavedStateHandle,
+) : ViewModel() {
+
+    // Campo del buscador: estado de Compose (síncrono). Pasarlo por un
+    // StateFlow combinado perdía letras al escribir rápido.
+    val query = TextFieldState(saved.get<String>(KEY_TEXT).orEmpty())
+
+    private val ui = MutableStateFlow(SearchUiState())
+    private val events = Channel<SearchEvent>(Channel.BUFFERED)
+    val oneShot = events.receiveAsFlow()
+    private var searchJob: Job? = null
+
+    val state: StateFlow<SearchUiState> =
+        combine(ui, agent.settings, draft.attached, history.recent, appearance.appearance) { s, a, attached, recent, look ->
+            s.copy(courierZip = a.courierZip, attached = attached.size, recent = recent, layout = look.catalogLayout)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ui.value)
+
+    // Desde el teclado, el historial o una sugerencia.
+    fun search(text: String = query.text.toString()) {
+        val q = text.trim()
+        if (q.isEmpty()) return
+        query.setTextAndPlaceCursorAtEnd(q)
+        saved[KEY_TEXT] = q
+        viewModelScope.launch { history.add(q) }
+        load(Source.Text(q))
+    }
+
+    fun similar(to: Listing) = load(Source.Similar(to))
+
+    // Volver de "similares" a la última búsqueda de texto.
+    fun backToText() {
+        val q = query.text.trim().toString()
+        if (q.isEmpty()) ui.update { it.copy(source = null, results = Results.Idle) } else load(Source.Text(q))
+    }
+
+    fun retry() = ui.value.source?.let { load(it) }
+
+    fun toggleLayout() = viewModelScope.launch {
+        appearance.setCatalogLayout(
+            if (state.value.layout == CatalogLayout.GRID) CatalogLayout.LIST else CatalogLayout.GRID
+        )
+    }
+
+    fun forgetRecent(q: String) = viewModelScope.launch { history.remove(q) }
+    fun clearRecent() = viewModelScope.launch { history.clear() }
+
+    // Filtros: cada cambio relanza la búsqueda de texto actual.
+    fun toggleCondition(c: ConditionGroup) = updateFilters {
+        it.copy(conditions = if (c in it.conditions) it.conditions - c else it.conditions + c)
+    }
+
+    fun toggleBuyNow() = updateFilters { it.copy(buyNowOnly = !it.buyNowOnly) }
+    fun toggleFreeShipping() = updateFilters { it.copy(freeShipping = !it.freeShipping) }
+    fun setSort(s: SearchSort) = updateFilters { it.copy(sort = s) }
+    fun setPrice(min: BigDecimal?, max: BigDecimal?) = updateFilters { it.copy(priceMin = min, priceMax = max) }
+    fun clearFilters() = updateFilters { SearchFilters() }
+
+    fun loadMore() {
+        val s = ui.value
+        val r = s.results as? Results.Loaded ?: return
+        val src = s.source as? Source.Text ?: return
+        if (r.loadingMore || r.endReached) return
+        ui.update { it.copy(results = r.copy(loadingMore = true, moreError = null)) }
+        searchJob = viewModelScope.launch {
+            val page = ebay.search(s.filters.toQuery(src.q, offset = r.listings.size))
+            ui.update { cur ->
+                val now = cur.results as? Results.Loaded ?: return@update cur
+                when (page) {
+                    is ApiResult.Ok -> cur.copy(
+                        results = now.copy(
+                            listings = dedupe(listOf(now.listings, page.value.listings)),
+                            total = page.value.total,
+                            loadingMore = false,
+                            // Página vacía: eBay no tiene más aunque `total` diga otra cosa.
+                            pageable = page.value.listings.isNotEmpty(),
+                        )
+                    )
+                    is ApiResult.Err -> cur.copy(results = now.copy(loadingMore = false, moreError = page.error))
+                }
+            }
+        }
+    }
+
+    // Selección múltiple (mantener pulsado).
+    fun toggleSelect(itemId: String) = ui.update {
+        it.copy(selection = if (itemId in it.selection) it.selection - itemId else it.selection + itemId)
+    }
+
+    fun clearSelection() = ui.update { it.copy(selection = emptySet()) }
+
+    fun sendSelectionToChat() {
+        val s = ui.value
+        attach(s.listings.filter { it.itemId in s.selection })
+        clearSelection()
+    }
+
+    fun askAgent(l: Listing) = attach(listOf(l))
+
+    private fun attach(listings: List<Listing>) {
+        if (listings.isEmpty()) return
+        val added = draft.attach(listings)
+        events.trySend(SearchEvent.Attached(added, draft.attached.value.size))
+    }
+
+    private fun updateFilters(f: (SearchFilters) -> SearchFilters) {
+        ui.update { it.copy(filters = f(it.filters)) }
+        (ui.value.source as? Source.Text)?.let { load(it) }
+    }
+
+    // Nueva fuente: resultados y selección empiezan de cero.
+    private fun load(source: Source) {
+        searchJob?.cancel()
+        ui.update { it.copy(source = source, results = Results.Loading, selection = emptySet()) }
+        searchJob = viewModelScope.launch {
+            val r: ApiResult<SearchPage> = when (source) {
+                is Source.Text -> ebay.search(ui.value.filters.toQuery(source.q))
+                is Source.Similar -> ebay.searchSimilar(source.to, ui.value.filters.toQuery(""))
+            }
+            ui.update {
+                it.copy(
+                    results = when (r) {
+                        // Por foto, eBay da un total sin sentido (cientos de miles): cuenta lo traído.
+                        is ApiResult.Ok -> Results.Loaded(
+                            r.value.listings,
+                            if (source is Source.Text) r.value.total else r.value.listings.size,
+                            pageable = source is Source.Text,
+                        )
+                        is ApiResult.Err -> Results.Failed(r.error)
+                    }
+                )
+            }
+        }
+    }
+
+    private companion object {
+        const val KEY_TEXT = "text"
+    }
+}

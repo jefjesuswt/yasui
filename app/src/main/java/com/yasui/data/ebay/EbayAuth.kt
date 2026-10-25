@@ -1,6 +1,6 @@
 package com.yasui.data.ebay
 
-import com.yasui.data.net.ApiResult
+import com.yasui.domain.ApiResult
 import com.yasui.data.net.Endpoints
 import com.yasui.data.net.call
 import javax.inject.Inject

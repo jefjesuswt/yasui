@@ -9,8 +9,8 @@ import com.yasui.data.ebay.EbayBrowse
 import com.yasui.data.ebay.EbayTokens
 import com.yasui.data.ebay.endUserContext
 import com.yasui.data.ebay.searchUrl
-import com.yasui.data.net.ApiError
-import com.yasui.data.net.ApiResult
+import com.yasui.domain.ApiError
+import com.yasui.domain.ApiResult
 import com.yasui.data.net.Endpoints
 import com.yasui.data.secrets.SecretStore
 import com.yasui.data.secrets.SecretsSerializer

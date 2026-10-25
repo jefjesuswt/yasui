@@ -6,7 +6,8 @@
 - [x] Prueba Browse API en producción: token de aplicación + búsqueda con `X-EBAY-C-ENDUSERCTX` (HTTP 200)
 - [x] Tema y `ui/common` de Nimbo; arquitectura nueva (ADR 0001): Hilt, NavHost tipado, ViewModels, DataStore
 - [x] Build + tests verdes
-- [ ] Verificar en celu: rotar no pierde estado, tema/semilla/idioma
+- [x] Rotar no pierde estado (emulador: búsqueda, resultados y puntajes sobreviven)
+- [ ] Verificar en celu: tema/semilla/idioma
 
 ## Etapa 1: Ajustes + almacenamiento seguro
 - [x] `SecretStore`: DataStore + `AeadSerializer` (datastore-tink), keyset protegido por Android Keystore
@@ -26,14 +27,23 @@
 - [x] `Listing` normalizado + specs extraídas (RAM, CPU, almacenamiento)
 - [x] Verificar que el zip del courier cambia el envío en anuncios con envío calculado
 - [x] Buscar por foto: `search_by_image` responde con nuestro keyset (cliente hecho)
-- [ ] Buscar similares (por título/aspects + categoría): va con el catálogo (etapa 3)
+- [x] Buscar similares: foto del anuncio (500 px) + su categoría + filtros del catálogo
 - Hallazgos reales: `sort=price` ordena por precio + envío al zip; el zip cambia el envío calculado (mismo item: $10.72 Miami, $15.43 Seattle); el aspect "RAM Size" lo rellena el vendedor y miente (Chromebit 2GB RAM/16GB eMMC sale en "16 GB") → validar con Jev; anuncios con variantes (`itemGroupType`) muestran el precio de una configuración cualquiera → marcados con `hasVariations`
 
-## Etapa 3: catálogo con IA (búsqueda tradicional mejorada)
-- [ ] Búsqueda con filtros (precio, condición, envío) y orden; tarjetas con imagen, total con envío, vendedor
-- [ ] Acciones por tarjeta: buscar similares, preguntar al agente, comparar, abrir en eBay
-- [ ] Selección múltiple → mandar al chat / comparar
-- [ ] Puntaje Jev en las tarjetas del catálogo (bajo demanda)
+## Etapa 3: catálogo (solo buscar; la IA vive en el chat)
+- [x] Búsqueda con filtros (orden, precio, nuevo/reacondicionado/usado, comprar ya, envío gratis) y paginación al hacer scroll
+- [x] Vista rejilla / lista (se guarda): lista = tarjeta ancha y compacta con foto a todo el alto, precio grande, condición, vendedor y specs
+- [x] Rejilla de tarjetas verticales (`ui/common/ListingCard`): imagen cuadrada, total con envío, condición, vendedor, specs, variantes; acciones en el menú ⋮
+- [x] Acciones: similares (búsqueda por foto de eBay), preguntar al agente (borrador del chat), abrir en eBay
+- [x] Selección múltiple (mantener pulsado) → enviar al chat (`ChatDraft`, solo memoria)
+- [x] FAB "Buscar" como en Nimbo (se encoge al hacer scroll) que abre la búsqueda a pantalla completa (M3) con historial (`SearchHistory`, 20 recientes)
+- [x] Estados: vacío, cargando (centrado), sin resultados (quitar filtros), error con "Abrir ajustes"
+- ~~Puntaje Jev en el catálogo~~: el catálogo no usa IA; el puntaje lo da el agente en el chat
+- [ ] Horizontal: NavigationRail en vez de barra inferior (hoy se come el alto)
+- [ ] Coil 3.5+ pide Kotlin 2.4: subir Kotlin cuando toque
+
+## Home (más adelante)
+- [ ] Pantalla de inicio con tres bloques, cada uno con UI propia: sugerencias, recomendaciones e histórico (búsquedas y chats)
 
 ## Etapa 4: OpenCode con tool calling
 - [ ] Adaptadores `/chat/completions` y `/messages` (streaming); en Go, `x-opencode-session` estable por conversación; `/responses` y Gemini salen como "pronto"

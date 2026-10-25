@@ -40,7 +40,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yasui.R
-import com.yasui.data.net.ApiError
+import com.yasui.domain.ApiError
 import com.yasui.data.opencode.OpenCodePlan
 
 @Composable

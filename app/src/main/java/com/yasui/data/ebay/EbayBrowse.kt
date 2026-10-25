@@ -1,12 +1,15 @@
 package com.yasui.data.ebay
 
 import com.yasui.data.AgentPrefs
-import com.yasui.data.net.ApiError
-import com.yasui.data.net.ApiResult
+import com.yasui.domain.ApiError
+import com.yasui.domain.ApiResult
 import com.yasui.data.net.Endpoints
+import com.yasui.data.net.bytes
 import com.yasui.data.net.call
 import com.yasui.data.secrets.SecretStore
 import com.yasui.domain.ConditionGroup
+import com.yasui.domain.Listing
+import com.yasui.domain.map
 import com.yasui.domain.SearchPage
 import com.yasui.domain.SearchQuery
 import java.util.Base64
@@ -87,6 +90,20 @@ class EbayBrowse @Inject constructor(
         }
     }
 
+    // "Más como este": la foto del anuncio (a 500 px; el resumen trae 225) en
+    // su misma categoría. Sin foto, por título en la categoría.
+    // `filters` = los del catálogo (condición, precio...); q y categoría se ignoran.
+    suspend fun searchSimilar(listing: Listing, filters: SearchQuery = SearchQuery("")): ApiResult<SearchPage> {
+        val base = filters.copy(q = "", categoryIds = listing.categoryIds.take(1), offset = 0)
+        val page = listing.imageUrl?.let { img ->
+            when (val bytes = http.bytes(Request.Builder().url(largerImage(img)).build())) {
+                is ApiResult.Err -> return bytes
+                is ApiResult.Ok -> searchByImage(bytes.value, base)
+            }
+        } ?: search(base.copy(q = listing.title))
+        return page.map { p -> p.copy(listings = p.listings.filterNot { it.itemId == listing.itemId }) }
+    }
+
     // Un 401 con token cacheado puede ser caducidad anticipada: se renueva y
     // se reintenta una vez.
     private suspend fun <T> authed(builder: Request.Builder, parse: (String) -> T): ApiResult<T> {
@@ -120,6 +137,9 @@ class EbayBrowse @Inject constructor(
         private val JSON = "application/json".toMediaType()
     }
 }
+
+// Las URLs de imagen de eBay llevan el tamaño en el nombre (s-l225.jpg).
+fun largerImage(url: String, px: Int = 500): String = url.replace(Regex("""s-l\d+\."""), "s-l$px.")
 
 // contextualLocation va URL-encoded dentro de la cabecera (doc de eBay).
 fun endUserContext(country: String, zip: String): String? =

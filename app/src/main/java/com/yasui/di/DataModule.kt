@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.yasui.data.AppearanceRepository
 import com.yasui.data.DataStoreAppearanceRepository
+import com.yasui.data.opencode.JevScorer
+import com.yasui.domain.Scorer
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -30,4 +32,8 @@ object DataModule {
 abstract class BindingsModule {
     @Binds
     abstract fun appearance(impl: DataStoreAppearanceRepository): AppearanceRepository
+
+    // Jev hoy; Laya (ONNX en el teléfono) se enchufa aquí cuando exista.
+    @Binds
+    abstract fun scorer(impl: JevScorer): Scorer
 }

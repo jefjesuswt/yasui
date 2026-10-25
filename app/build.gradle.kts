@@ -70,7 +70,11 @@ dependencies {
     // Secretos: DataStore cifrado con Tink; keyset protegido por Android Keystore.
     implementation("androidx.datastore:datastore-tink:1.3.0")
     implementation("com.google.crypto.tink:tink-android:1.24.0")
-    // Red: eBay, OpenCode Zen y Cloudflare (tool calling y respuestas tipadas).
+    // Imágenes de los anuncios; usa el mismo OkHttp (ver YasuiApplication).
+    // ponytail: 3.4.x es la última sobre kotlin-stdlib 2.3 (3.5+ pide Kotlin 2.4).
+    implementation("io.coil-kt.coil3:coil-compose:3.4.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.4.0")
+    // Red: eBay y OpenCode (tool calling y respuestas tipadas).
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     // 1.9.x es la línea que acompaña a Kotlin 2.2.
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
