@@ -38,6 +38,8 @@ data class Listing(
     val url: String,
     val buyingOptions: Set<BuyingOption>,
     val categories: List<String>,
+    // Ids de categoría de eBay (para "buscar similares" en la misma).
+    val categoryIds: List<String> = emptyList(),
     val specs: Specs,
     // Anuncio con variantes ("PICK YOUR RAM"): el precio es el de una
     // configuración, no necesariamente la que se busca.

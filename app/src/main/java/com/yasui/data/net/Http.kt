@@ -1,33 +1,12 @@
 package com.yasui.data.net
 
+import com.yasui.domain.ApiError
+import com.yasui.domain.ApiResult
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-
-// Errores de red como tipos: la UI decide el mensaje, nada se traga.
-sealed interface ApiError {
-    data object InvalidCredentials : ApiError
-    // Faltan las credenciales en Ajustes.
-    data object NotConfigured : ApiError
-    // Key válida pero sin saldo (Zen) o sin cuota.
-    data object NoFunds : ApiError
-    data class RateLimited(val retryAfterSeconds: Long?) : ApiError
-    data class Network(val message: String?) : ApiError
-    data class Http(val code: Int, val message: String?) : ApiError
-    data class Parse(val message: String?) : ApiError
-}
-
-sealed interface ApiResult<out T> {
-    data class Ok<T>(val value: T) : ApiResult<T>
-    data class Err(val error: ApiError) : ApiResult<Nothing>
-}
-
-inline fun <T, R> ApiResult<T>.map(f: (T) -> R): ApiResult<R> = when (this) {
-    is ApiResult.Ok -> ApiResult.Ok(f(value))
-    is ApiResult.Err -> this
-}
 
 // Código HTTP no exitoso → error tipado. `message` es el texto del servicio.
 fun errorFor(code: Int, message: String?, retryAfter: String? = null): ApiError = when (code) {
@@ -55,6 +34,19 @@ suspend fun <T> OkHttpClient.call(request: Request, parse: (String) -> T): ApiRe
                         ApiResult.Err(ApiError.Parse(e.message))
                     }
                 }
+            }
+        } catch (e: IOException) {
+            ApiResult.Err(ApiError.Network(e.message))
+        }
+    }
+
+// Bytes de una respuesta 2xx (imágenes).
+suspend fun OkHttpClient.bytes(request: Request): ApiResult<ByteArray> =
+    withContext(Dispatchers.IO) {
+        try {
+            newCall(request).execute().use { r ->
+                if (r.isSuccessful) ApiResult.Ok(r.body.bytes())
+                else ApiResult.Err(errorFor(r.code, null, r.header("Retry-After")))
             }
         } catch (e: IOException) {
             ApiResult.Err(ApiError.Network(e.message))

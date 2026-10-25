@@ -1,6 +1,6 @@
 package com.yasui.data.opencode
 
-import com.yasui.data.net.ApiResult
+import com.yasui.domain.ApiResult
 import com.yasui.data.net.Endpoints
 import com.yasui.data.net.call
 import java.util.UUID

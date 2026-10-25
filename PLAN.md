@@ -6,7 +6,8 @@
 - [x] Prueba Browse API en producción: token de aplicación + búsqueda con `X-EBAY-C-ENDUSERCTX` (HTTP 200)
 - [x] Tema y `ui/common` de Nimbo; arquitectura nueva (ADR 0001): Hilt, NavHost tipado, ViewModels, DataStore
 - [x] Build + tests verdes
-- [ ] Verificar en celu: rotar no pierde estado, tema/semilla/idioma
+- [x] Rotar no pierde estado (emulador: búsqueda, resultados y puntajes sobreviven)
+- [ ] Verificar en celu: tema/semilla/idioma
 
 ## Etapa 1: Ajustes + almacenamiento seguro
 - [x] `SecretStore`: DataStore + `AeadSerializer` (datastore-tink), keyset protegido por Android Keystore
@@ -26,14 +27,19 @@
 - [x] `Listing` normalizado + specs extraídas (RAM, CPU, almacenamiento)
 - [x] Verificar que el zip del courier cambia el envío en anuncios con envío calculado
 - [x] Buscar por foto: `search_by_image` responde con nuestro keyset (cliente hecho)
-- [ ] Buscar similares (por título/aspects + categoría): va con el catálogo (etapa 3)
+- [x] Buscar similares: foto del anuncio (500 px) + su categoría + filtros del catálogo
 - Hallazgos reales: `sort=price` ordena por precio + envío al zip; el zip cambia el envío calculado (mismo item: $10.72 Miami, $15.43 Seattle); el aspect "RAM Size" lo rellena el vendedor y miente (Chromebit 2GB RAM/16GB eMMC sale en "16 GB") → validar con Jev; anuncios con variantes (`itemGroupType`) muestran el precio de una configuración cualquiera → marcados con `hasVariations`
 
 ## Etapa 3: catálogo con IA (búsqueda tradicional mejorada)
-- [ ] Búsqueda con filtros (precio, condición, envío) y orden; tarjetas con imagen, total con envío, vendedor
-- [ ] Acciones por tarjeta: buscar similares, preguntar al agente, comparar, abrir en eBay
-- [ ] Selección múltiple → mandar al chat / comparar
-- [ ] Puntaje Jev en las tarjetas del catálogo (bajo demanda)
+- [x] Búsqueda con filtros (orden, precio, nuevo/reacondicionado/usado, comprar ya, envío gratis) y paginación al hacer scroll
+- [x] Tarjetas (`ui/common/ListingCard`): imagen (Coil), total con envío, condición, vendedor, specs, aviso de variantes
+- [x] Acciones por tarjeta: similares, preguntar al agente (al borrador del chat), abrir en eBay
+- [x] Selección múltiple (mantener pulsado) → enviar al chat (`ChatDraft`, solo memoria)
+- [x] Puntaje Jev bajo demanda: insignia 1-10, orden por puntaje, ocultar "no es lo que buscas"
+- [x] Estados: vacío, cargando, sin resultados (quitar filtros), error con "Abrir ajustes" si faltan/son malas las claves
+- [x] Verificado en emulador con datos reales
+- [ ] Horizontal: NavigationRail en vez de barra inferior (hoy se come el alto)
+- [ ] Coil 3.5+ pide Kotlin 2.4: subir Kotlin cuando toque
 
 ## Etapa 4: OpenCode con tool calling
 - [ ] Adaptadores `/chat/completions` y `/messages` (streaming); en Go, `x-opencode-session` estable por conversación; `/responses` y Gemini salen como "pronto"

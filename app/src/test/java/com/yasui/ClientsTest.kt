@@ -1,8 +1,8 @@
 package com.yasui
 
 import com.yasui.data.ebay.EbayAuth
-import com.yasui.data.net.ApiError
-import com.yasui.data.net.ApiResult
+import com.yasui.domain.ApiError
+import com.yasui.domain.ApiResult
 import com.yasui.data.net.Endpoints
 import com.yasui.data.net.call
 import com.yasui.data.net.errorFor

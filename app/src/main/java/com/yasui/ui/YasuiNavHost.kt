@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -59,13 +60,7 @@ fun YasuiNavHost() {
                     val sel = current?.hierarchy?.any { it.hasRoute(t.route::class) } == true
                     NavigationBarItem(
                         selected = sel,
-                        onClick = {
-                            nav.navigate(t.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { nav.navigateTopLevel(t.route) },
                         icon = { Icon(if (sel) t.on else t.off, contentDescription = null) },
                         label = { Text(stringResource(t.label)) }
                     )
@@ -78,8 +73,15 @@ fun YasuiNavHost() {
             startDestination = SearchDest,
             modifier = Modifier.padding(pad).consumeWindowInsets(pad),
         ) {
-            composable<SearchDest> { SearchScreen() }
+            composable<SearchDest> { SearchScreen(onOpenSettings = { nav.navigateTopLevel(SettingsDest) }) }
             composable<SettingsDest> { SettingsScreen() }
         }
     }
+}
+
+// Cambio de pestaña: una sola copia de cada destino y su estado guardado.
+private fun NavHostController.navigateTopLevel(route: Any) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
 }

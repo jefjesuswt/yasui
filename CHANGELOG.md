@@ -19,6 +19,15 @@ All notable changes to this project are documented here. The format follows
   secrets can be deleted. Connection tests use the saved value internally.
 
 ### Added
+- AI-enhanced catalog: eBay search with sort, price, condition, Buy It Now
+  and free-shipping filters, infinite scroll, listing cards with image,
+  total cost to the courier ZIP, seller rating, parsed specs and a
+  variations warning.
+- Card actions: find similar (by photo, same category and filters), ask
+  the agent, open in eBay. Long press to select several and send them to
+  the chat draft.
+- On-demand Jev scoring (1-10) with sort by score and hiding listings that
+  are not what was asked for.
 - Project base: Material 3 theme and shared components from Nimbo, Hilt DI,
   type-safe NavHost (Search, More), DataStore-backed appearance settings.
 - Price-tag logo with adaptive and themed (monochrome) icon.

@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yasui.R
 import com.yasui.data.opencode.ChatModel
+import com.yasui.ui.common.InfoBadge
 import java.util.Locale
 
 // Hoja con el catálogo: buscador, badges (imagen, gratis, precio) y los que
@@ -110,10 +111,10 @@ private fun ModelRow(m: ChatModel, selected: Boolean, onClick: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(m.id, style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (!m.usable) Badge(stringResource(R.string.model_soon))
-                    if (m.vision) Badge(stringResource(R.string.model_vision), Icons.Filled.Image)
-                    if (m.free) Badge(stringResource(R.string.model_free))
-                    else if (m.costIn != null && m.costOut != null) Badge(
+                    if (!m.usable) InfoBadge(stringResource(R.string.model_soon))
+                    if (m.vision) InfoBadge(stringResource(R.string.model_vision), Icons.Filled.Image)
+                    if (m.free) InfoBadge(stringResource(R.string.model_free))
+                    else if (m.costIn != null && m.costOut != null) InfoBadge(
                         stringResource(R.string.model_price, price(m.costIn), price(m.costOut))
                     )
                 }
@@ -124,17 +125,6 @@ private fun ModelRow(m: ChatModel, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .then(if (m.usable) Modifier.clickable(onClick = onClick) else Modifier.alpha(0.5f)),
     )
-}
-
-@Composable
-private fun Badge(text: String, icon: ImageVector? = null) {
-    val cs = MaterialTheme.colorScheme
-    Surface(color = cs.secondaryContainer, contentColor = cs.onSecondaryContainer, shape = MaterialTheme.shapes.small) {
-        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) Icon(icon, null, Modifier.padding(end = 4.dp).heightIn(max = 14.dp))
-            Text(text, style = MaterialTheme.typography.labelSmall)
-        }
-    }
 }
 
 private fun price(v: Double): String = String.format(Locale.US, if (v < 1) "%.2f" else "%.1f", v)

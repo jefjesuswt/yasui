@@ -9,8 +9,8 @@ import com.yasui.data.AppLocale
 import com.yasui.data.AppearanceRepository
 import com.yasui.data.ebay.EbayAuth
 import com.yasui.data.isValidZip
-import com.yasui.data.net.ApiError
-import com.yasui.data.net.ApiResult
+import com.yasui.domain.ApiError
+import com.yasui.domain.ApiResult
 import com.yasui.data.opencode.ChatModel
 import com.yasui.data.opencode.ChatProbe
 import com.yasui.data.opencode.OpenCodePlan
