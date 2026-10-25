@@ -147,4 +147,6 @@
     <string name="more_actions">Más acciones</string>
     <string name="listing_variations_short">Variantes</string>
     <string name="action_search">Buscar</string>
+    <string name="list_view">Vista de lista</string>
+    <string name="grid_view">Vista de cuadrícula</string>
 </resources>

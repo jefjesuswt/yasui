@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.yasui.domain.Appearance
+import com.yasui.domain.CatalogLayout
 import com.yasui.domain.Seed
 import com.yasui.domain.ThemeMode
 import com.yasui.domain.enumOrDefault
@@ -20,6 +21,7 @@ interface AppearanceRepository {
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setSeed(seed: Seed)
     suspend fun setDynamic(on: Boolean)
+    suspend fun setCatalogLayout(layout: CatalogLayout)
 }
 
 @Singleton
@@ -32,6 +34,7 @@ class DataStoreAppearanceRepository @Inject constructor(
             themeMode = enumOrDefault(p[THEME_MODE], ThemeMode.SYSTEM),
             seed = enumOrDefault(p[SEED], Seed.OCEAN),
             dynamic = p[DYNAMIC] ?: true,
+            catalogLayout = enumOrDefault(p[CATALOG_LAYOUT], CatalogLayout.GRID),
         )
     }
 
@@ -47,7 +50,12 @@ class DataStoreAppearanceRepository @Inject constructor(
         store.edit { it[DYNAMIC] = on }
     }
 
+    override suspend fun setCatalogLayout(layout: CatalogLayout) {
+        store.edit { it[CATALOG_LAYOUT] = layout.name }
+    }
+
     private companion object {
+        val CATALOG_LAYOUT = stringPreferencesKey("catalog_layout")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SEED = stringPreferencesKey("seed")
         val DYNAMIC = booleanPreferencesKey("dynamic")

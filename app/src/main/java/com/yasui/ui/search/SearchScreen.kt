@@ -29,6 +29,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
@@ -86,11 +88,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasui.R
 import com.yasui.data.matchRecent
 import com.yasui.domain.ApiError
+import com.yasui.domain.CatalogLayout
 import com.yasui.domain.ConditionGroup
 import com.yasui.domain.Listing
 import com.yasui.domain.SearchSort
 import com.yasui.ui.common.EmptyState
 import com.yasui.ui.common.ListingCard
+import com.yasui.ui.common.ListingRow
 import com.yasui.ui.common.YasuiTopBar
 import com.yasui.ui.settings.errorText
 import java.math.BigDecimal
@@ -274,9 +278,18 @@ private fun FiltersRow(s: SearchUiState, vm: SearchViewModel) {
     var sortMenu by remember { mutableStateOf(false) }
     var priceDlg by rememberSaveable { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(end = 16.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Rejilla / lista (como el botón de vista de Nimbo): muestra el modo al que cambia.
+        val grid = s.layout == CatalogLayout.GRID
+        IconButton(onClick = vm::toggleLayout, modifier = Modifier.padding(start = 4.dp)) {
+            Icon(
+                if (grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
+                stringResource(if (grid) R.string.list_view else R.string.grid_view),
+            )
+        }
         Box {
             FilterChip(
                 selected = f.sort != SearchSort.BEST_MATCH,
@@ -325,8 +338,10 @@ private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel
         derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= grid.layoutInfo.totalItemsCount - 6 }
     }
     LaunchedEffect(nearEnd, r.listings.size) { if (nearEnd) vm.loadMore() }
+    val list = s.layout == CatalogLayout.LIST
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 160.dp),
+        // Lista: una columna en el teléfono, dos si la pantalla es ancha.
+        columns = GridCells.Adaptive(minSize = if (list) 340.dp else 160.dp),
         state = grid,
         // Abajo, sitio para el FAB.
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
@@ -335,16 +350,19 @@ private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "header", span = { GridItemSpan(maxLineSpan) }) { ResultsHeader(s, r) }
-        items(r.listings, key = { it.itemId }) { l ->
-            ListingCard(
-                listing = l,
-                selected = l.itemId in s.selection,
-                onClick = { if (s.selecting) vm.toggleSelect(l.itemId) else onOpen(l) },
-                onLongClick = { vm.toggleSelect(l.itemId) },
-                onSimilar = if (s.selecting) null else { { vm.similar(l) } },
-                onAsk = if (s.selecting) null else { { vm.askAgent(l) } },
-                onOpen = if (s.selecting) null else { { onOpen(l) } },
-                modifier = Modifier.animateItem(),
+        items(r.listings, key = { it.itemId }, contentType = { s.layout }) { l ->
+            val onSimilar = if (s.selecting) null else { { vm.similar(l) } }
+            val onAsk = if (s.selecting) null else { { vm.askAgent(l) } }
+            val onOpenThis = if (s.selecting) null else { { onOpen(l) } }
+            val onClick = { if (s.selecting) vm.toggleSelect(l.itemId) else onOpen(l) }
+            val onLongClick = { vm.toggleSelect(l.itemId) }
+            val selected = l.itemId in s.selection
+            if (list) ListingRow(
+                listing = l, selected = selected, onClick = onClick, onLongClick = onLongClick,
+                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, modifier = Modifier.animateItem(),
+            ) else ListingCard(
+                listing = l, selected = selected, onClick = onClick, onLongClick = onLongClick,
+                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, modifier = Modifier.animateItem(),
             )
         }
         item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {

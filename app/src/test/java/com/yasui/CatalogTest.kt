@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import com.yasui.data.AgentPrefs
+import com.yasui.data.DataStoreAppearanceRepository
 import com.yasui.data.SearchHistory
 import com.yasui.data.matchRecent
 import com.yasui.data.pushRecent
@@ -22,6 +23,7 @@ import com.yasui.domain.AiScore
 import com.yasui.domain.ApiError
 import com.yasui.domain.ApiResult
 import com.yasui.domain.BuyingOption
+import com.yasui.domain.CatalogLayout
 import com.yasui.domain.ConditionGroup
 import com.yasui.domain.Listing
 import com.yasui.domain.Money
@@ -196,7 +198,7 @@ class SearchViewModelTest {
         val prefs = PreferenceDataStoreFactory.create(scope = scope) { File(dir, "p.preferences_pb") }
         val agent = AgentPrefs(prefs)
         val browse = EbayBrowse(http, json, endpoints, EbayTokens(EbayAuth(http, json, endpoints), secrets, Clock { 0 }), agent)
-        return SearchViewModel(browse, draft, SearchHistory(prefs), agent, SavedStateHandle())
+        return SearchViewModel(browse, draft, SearchHistory(prefs), DataStoreAppearanceRepository(prefs), agent, SavedStateHandle())
     }
 
     // Espera real (la red simulada corre en IO), con tope para no colgar el test.
@@ -229,6 +231,11 @@ class SearchViewModelTest {
         assertFalse(vm.state.value.selecting)
         assertEquals(setOf("1", "2"), draft.attached.value.map { it.itemId }.toSet())
         assertEquals(SearchEvent.Attached(2, 2), vm.oneShot.first())
+
+        // Rejilla / lista: se guarda como apariencia.
+        assertEquals(CatalogLayout.GRID, vm.state.value.layout)
+        vm.toggleLayout()
+        vm.settle { it.layout == CatalogLayout.LIST }
         collector.cancel()
     }
 

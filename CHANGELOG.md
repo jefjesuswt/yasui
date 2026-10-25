@@ -23,6 +23,8 @@ All notable changes to this project are documented here. The format follows
   free-shipping filters, infinite scroll and a two-column grid of listing
   cards (image, total cost to the courier ZIP, seller rating, parsed specs,
   variations warning).
+- Grid or list view toggle (remembered); the list view uses wide, compact
+  cards with the photo on the left and specs at a glance.
 - Search FAB (shrinks on scroll) that opens a full-screen search with
   recent searches.
 - Card menu: find similar (by photo, same category and filters), ask the

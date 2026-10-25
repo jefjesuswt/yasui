@@ -32,6 +32,7 @@
 
 ## Etapa 3: catálogo (solo buscar; la IA vive en el chat)
 - [x] Búsqueda con filtros (orden, precio, nuevo/reacondicionado/usado, comprar ya, envío gratis) y paginación al hacer scroll
+- [x] Vista rejilla / lista (se guarda): lista = tarjeta ancha y compacta con foto a todo el alto, precio grande, condición, vendedor y specs
 - [x] Rejilla de tarjetas verticales (`ui/common/ListingCard`): imagen cuadrada, total con envío, condición, vendedor, specs, variantes; acciones en el menú ⋮
 - [x] Acciones: similares (búsqueda por foto de eBay), preguntar al agente (borrador del chat), abrir en eBay
 - [x] Selección múltiple (mantener pulsado) → enviar al chat (`ChatDraft`, solo memoria)

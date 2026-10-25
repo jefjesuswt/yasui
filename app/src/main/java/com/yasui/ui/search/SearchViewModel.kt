@@ -6,12 +6,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yasui.data.AgentPrefs
+import com.yasui.data.AppearanceRepository
 import com.yasui.data.SearchHistory
 import com.yasui.data.chat.ChatDraft
 import com.yasui.data.ebay.EbayBrowse
 import com.yasui.domain.ApiError
 import com.yasui.domain.ApiResult
 import com.yasui.domain.BuyingOption
+import com.yasui.domain.CatalogLayout
 import com.yasui.domain.ConditionGroup
 import com.yasui.domain.Listing
 import com.yasui.domain.SearchPage
@@ -89,6 +91,7 @@ data class SearchUiState(
     val recent: List<String> = emptyList(),
     val courierZip: String = "",
     val attached: Int = 0,
+    val layout: CatalogLayout = CatalogLayout.GRID,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
     val listings: List<Listing> get() = (results as? Results.Loaded)?.listings.orEmpty()
@@ -103,6 +106,7 @@ class SearchViewModel @Inject constructor(
     private val ebay: EbayBrowse,
     private val draft: ChatDraft,
     private val history: SearchHistory,
+    private val appearance: AppearanceRepository,
     agent: AgentPrefs,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
@@ -117,8 +121,8 @@ class SearchViewModel @Inject constructor(
     private var searchJob: Job? = null
 
     val state: StateFlow<SearchUiState> =
-        combine(ui, agent.settings, draft.attached, history.recent) { s, a, attached, recent ->
-            s.copy(courierZip = a.courierZip, attached = attached.size, recent = recent)
+        combine(ui, agent.settings, draft.attached, history.recent, appearance.appearance) { s, a, attached, recent, look ->
+            s.copy(courierZip = a.courierZip, attached = attached.size, recent = recent, layout = look.catalogLayout)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ui.value)
 
     // Desde el teclado, el historial o una sugerencia.
@@ -140,6 +144,12 @@ class SearchViewModel @Inject constructor(
     }
 
     fun retry() = ui.value.source?.let { load(it) }
+
+    fun toggleLayout() = viewModelScope.launch {
+        appearance.setCatalogLayout(
+            if (state.value.layout == CatalogLayout.GRID) CatalogLayout.LIST else CatalogLayout.GRID
+        )
+    }
 
     fun forgetRecent(q: String) = viewModelScope.launch { history.remove(q) }
     fun clearRecent() = viewModelScope.launch { history.clear() }

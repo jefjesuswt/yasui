@@ -148,4 +148,6 @@
     <string name="more_actions">More actions</string>
     <string name="listing_variations_short">Variations</string>
     <string name="action_search">Search</string>
+    <string name="list_view">List view</string>
+    <string name="grid_view">Grid view</string>
 </resources>
