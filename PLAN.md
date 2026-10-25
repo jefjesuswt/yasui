@@ -17,7 +17,7 @@
 - [x] Verificado en celu: eBay da token desde la app, catálogo real, claves y zip persisten tras reiniciar
 - [x] Plan Zen / Go en Ajustes: rutas `/inference/go/...`, catálogo `opencode-go`, `x-opencode-session` + User-Agent propio (Go lo exige)
 - [x] Key de Go probada por curl: chat OK por Go; Jev no existe en Go y en Zen da 402 (sin saldo)
-- [ ] Cargar saldo en Zen y probar "Probar conexión" en celu (chat + Jev)
+- [x] Saldo en Zen; en celu con plan Go: "Chat: connected" y "Jev: connected", catálogo de Go carga
 - ~~Cloudflare Workers AI~~: Jev va por OpenCode (`/inference/systemone/v1/systemone`, misma key)
 
 ## Etapa 2: cliente eBay
@@ -40,7 +40,8 @@
 - [ ] Imágenes en el mensaje (solo modelos con entrada de imagen)
 
 ## Etapa 5: puntuación
-- [ ] Interfaz `Scorer`; `JevScorer` por OpenCode
+- [ ] Interfaz `Scorer`; `JevScorer` por OpenCode. Respuesta real: `answers.<id>.{noul | score, confidence, probabilities, legend}`; `score` es índice 0-based sobre `criteria` (con 10 niveles "1".."10": rating = score + 1). ~$0.00002 por anuncio
+- [ ] Alternativa: Jev por OpenRouter (`/api/alpha/decisions`, modelo `typesafe/jev-1.13`, mismo formato)
 - [ ] Fórmula documentada y ajustable (`ScoreWeights`) + descarte por `noul` con alta confianza
 - [ ] Laya (ONNX on-device): solo la interfaz, no implementar
 
