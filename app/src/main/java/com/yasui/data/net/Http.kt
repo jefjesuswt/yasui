@@ -9,6 +9,8 @@ import okhttp3.Request
 // Errores de red como tipos: la UI decide el mensaje, nada se traga.
 sealed interface ApiError {
     data object InvalidCredentials : ApiError
+    // Faltan las credenciales en Ajustes.
+    data object NotConfigured : ApiError
     // Key válida pero sin saldo (Zen) o sin cuota.
     data object NoFunds : ApiError
     data class RateLimited(val retryAfterSeconds: Long?) : ApiError

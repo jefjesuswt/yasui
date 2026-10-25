@@ -1,0 +1,95 @@
+package com.yasui.domain
+
+import java.math.BigDecimal
+
+data class Money(val amount: BigDecimal, val currency: String) {
+    operator fun plus(o: Money): Money {
+        require(currency == o.currency) { "monedas distintas: $currency / ${o.currency}" }
+        return Money(amount + o.amount, currency)
+    }
+}
+
+// Lo que importa del vendedor para puntuar. El nombre de usuario NO se
+// guarda aquí: es dato personal de eBay y la app declaró no persistirlo.
+data class SellerRating(val feedbackPercent: Double?, val feedbackScore: Int?)
+
+data class Specs(
+    val ramGb: Int? = null,
+    val storageGb: Int? = null,
+    val cpu: String? = null,
+    val formFactor: String? = null,
+)
+
+enum class BuyingOption { FIXED_PRICE, AUCTION, BEST_OFFER, OTHER }
+
+// Un anuncio normalizado. `shipping` null = eBay no informa el envío a la
+// dirección del courier (no se puede calcular el total).
+data class Listing(
+    val itemId: String,
+    val title: String,
+    val price: Money,
+    val shipping: Money?,
+    val calculatedShipping: Boolean,
+    val condition: String?,
+    val conditionId: Int?,
+    val seller: SellerRating,
+    val locationCountry: String?,
+    val imageUrl: String?,
+    val url: String,
+    val buyingOptions: Set<BuyingOption>,
+    val categories: List<String>,
+    val specs: Specs,
+    // Anuncio con variantes ("PICK YOUR RAM"): el precio es el de una
+    // configuración, no necesariamente la que se busca.
+    val hasVariations: Boolean = false,
+) {
+    val total: Money? get() = shipping?.let { price + it }
+}
+
+// Grupos de condición sobre los conditionId de eBay (los nombres cambian por
+// categoría; los ids no). "Para piezas" queda fuera salvo que se pida.
+enum class ConditionGroup(val ids: List<Int>) {
+    NEW(listOf(1000, 1500)),
+    REFURBISHED(listOf(2000, 2010, 2020, 2030, 2500)),
+    USED(listOf(3000, 4000, 5000, 6000)),
+    FOR_PARTS(listOf(7000)),
+}
+
+enum class SearchSort(val param: String?) {
+    BEST_MATCH(null),
+    // eBay ordena por precio + envío a la dirección de contextualLocation.
+    TOTAL_ASC("price"),
+    TOTAL_DESC("-price"),
+    NEWLY_LISTED("newlyListed"),
+    ENDING_SOONEST("endingSoonest"),
+}
+
+data class SearchQuery(
+    val q: String,
+    val categoryIds: List<String> = emptyList(),
+    val priceMin: BigDecimal? = null,
+    val priceMax: BigDecimal? = null,
+    val conditions: Set<ConditionGroup> = emptySet(),
+    val buyingOptions: Set<BuyingOption> = emptySet(),
+    val freeShipping: Boolean = false,
+    // Aspects de eBay (p. ej. "RAM Size" -> ["16 GB"]). Exigen una categoría.
+    val aspects: Map<String, List<String>> = emptyMap(),
+    val sort: SearchSort = SearchSort.BEST_MATCH,
+    val limit: Int = 50,
+    val offset: Int = 0,
+)
+
+data class SearchPage(
+    val total: Int,
+    val offset: Int,
+    val listings: List<Listing>,
+) {
+    val hasMore: Boolean get() = offset + listings.size < total
+}
+
+// Varias búsquedas del agente → una lista: sin repetidos (por itemId), el
+// primero que llega manda.
+fun dedupe(pages: List<List<Listing>>): List<Listing> {
+    val seen = HashSet<String>()
+    return pages.flatten().filter { seen.add(it.itemId) }
+}

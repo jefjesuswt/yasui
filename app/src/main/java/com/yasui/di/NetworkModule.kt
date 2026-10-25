@@ -1,6 +1,7 @@
 package com.yasui.di
 
 import com.yasui.BuildConfig
+import com.yasui.data.ebay.Clock
 import com.yasui.data.net.Endpoints
 import dagger.Module
 import dagger.Provides
@@ -35,6 +36,9 @@ object NetworkModule {
     }
 
     private val USER_AGENT = "Yasui/${BuildConfig.VERSION_NAME} (Android)"
+
+    @Provides
+    fun clock(): Clock = Clock { System.currentTimeMillis() }
 
     @Provides
     @Singleton

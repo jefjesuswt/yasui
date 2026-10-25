@@ -21,11 +21,13 @@
 - ~~Cloudflare Workers AI~~: Jev va por OpenCode (`/inference/systemone/v1/systemone`, misma key)
 
 ## Etapa 2: cliente eBay
-- [ ] Token OAuth cacheado y renovado al expirar
-- [ ] `search` (limit/offset, filtros, sort), dedupe por item_id; `getItem`
-- [ ] `Listing` normalizado + specs extraídas (RAM, CPU, almacenamiento)
-- [ ] Verificar que el zip del courier cambia el envío en anuncios con envío calculado
-- [ ] Buscar similares (por título/aspects) y, si la licencia lo permite, buscar por foto (`search_by_image`)
+- [x] Token OAuth cacheado y renovado al expirar
+- [x] `search` (limit/offset, filtros, sort), dedupe por item_id; `getItem`
+- [x] `Listing` normalizado + specs extraídas (RAM, CPU, almacenamiento)
+- [x] Verificar que el zip del courier cambia el envío en anuncios con envío calculado
+- [x] Buscar por foto: `search_by_image` responde con nuestro keyset (cliente hecho)
+- [ ] Buscar similares (por título/aspects + categoría): va con el catálogo (etapa 3)
+- Hallazgos reales: `sort=price` ordena por precio + envío al zip; el zip cambia el envío calculado (mismo item: $10.72 Miami, $15.43 Seattle); el aspect "RAM Size" lo rellena el vendedor y miente (Chromebit 2GB RAM/16GB eMMC sale en "16 GB") → validar con Jev; anuncios con variantes (`itemGroupType`) muestran el precio de una configuración cualquiera → marcados con `hasVariations`
 
 ## Etapa 3: catálogo con IA (búsqueda tradicional mejorada)
 - [ ] Búsqueda con filtros (precio, condición, envío) y orden; tarjetas con imagen, total con envío, vendedor

@@ -213,6 +213,7 @@ private fun FormButtons(canTest: Boolean, canSave: Boolean, onTest: () -> Unit, 
 fun errorText(e: ApiError): String = when (e) {
     ApiError.InvalidCredentials -> stringResource(R.string.err_invalid)
     ApiError.NoFunds -> stringResource(R.string.err_no_funds)
+    ApiError.NotConfigured -> stringResource(R.string.err_not_configured)
     is ApiError.RateLimited -> e.retryAfterSeconds?.let { stringResource(R.string.err_rate_after, it) }
         ?: stringResource(R.string.err_rate)
     is ApiError.Network -> stringResource(R.string.err_network)
