@@ -6,7 +6,7 @@
     <string name="tab_search">Buscar</string>
     <string name="tab_more">Más</string>
     <string name="search_empty_title">Encuentra una oferta</string>
-    <string name="search_empty_body">Busca en eBay con la barra de abajo. Manda al chat los anuncios que te gusten y el agente los compara y puntúa.</string>
+    <string name="search_empty_body">Toca Buscar para buscar en eBay. Manda al chat los anuncios que te gusten y el agente los compara y puntúa.</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Predeterminado del sistema</string>
@@ -146,4 +146,5 @@
     <string name="no_recent">Aquí aparecerán tus búsquedas recientes.</string>
     <string name="more_actions">Más acciones</string>
     <string name="listing_variations_short">Variantes</string>
+    <string name="action_search">Buscar</string>
 </resources>

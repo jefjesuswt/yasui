@@ -35,7 +35,7 @@
 - [x] Rejilla de tarjetas verticales (`ui/common/ListingCard`): imagen cuadrada, total con envío, condición, vendedor, specs, variantes; acciones en el menú ⋮
 - [x] Acciones: similares (búsqueda por foto de eBay), preguntar al agente (borrador del chat), abrir en eBay
 - [x] Selección múltiple (mantener pulsado) → enviar al chat (`ChatDraft`, solo memoria)
-- [x] Buscador flotante abajo (M3 `SearchBar`) y a pantalla completa con historial (`SearchHistory`, 20 recientes)
+- [x] FAB "Buscar" como en Nimbo (se encoge al hacer scroll) que abre la búsqueda a pantalla completa (M3) con historial (`SearchHistory`, 20 recientes)
 - [x] Estados: vacío, cargando (centrado), sin resultados (quitar filtros), error con "Abrir ajustes"
 - ~~Puntaje Jev en el catálogo~~: el catálogo no usa IA; el puntaje lo da el agente en el chat
 - [ ] Horizontal: NavigationRail en vez de barra inferior (hoy se come el alto)

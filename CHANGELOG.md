@@ -23,8 +23,8 @@ All notable changes to this project are documented here. The format follows
   free-shipping filters, infinite scroll and a two-column grid of listing
   cards (image, total cost to the courier ZIP, seller rating, parsed specs,
   variations warning).
-- Floating search bar that expands to a full-screen search with recent
-  searches.
+- Search FAB (shrinks on scroll) that opens a full-screen search with
+  recent searches.
 - Card menu: find similar (by photo, same category and filters), ask the
   agent, open in eBay. Long press to select several and send them to the
   chat draft.

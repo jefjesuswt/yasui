@@ -2,8 +2,8 @@ package com.yasui.ui.search
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -42,6 +43,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExpandedFullScreenSearchBar
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,7 +53,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
@@ -96,8 +97,8 @@ import java.math.BigDecimal
 import kotlinx.coroutines.launch
 
 // Catálogo: solo buscar y juntar productos (sin IA). Lo que se manda al chat
-// lo procesa el agente. Filtros arriba, buscador flotante abajo; al tocarlo
-// se abre a pantalla completa con el historial.
+// lo procesa el agente. Filtros arriba; el FAB abre la búsqueda a pantalla
+// completa con el historial.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(onOpenSettings: () -> Unit, vm: SearchViewModel = hiltViewModel()) {
@@ -122,6 +123,8 @@ fun SearchScreen(onOpenSettings: () -> Unit, vm: SearchViewModel = hiltViewModel
         scope.launch { bar.animateToCollapsed() }
     }
     BackHandler(enabled = s.selecting) { vm.clearSelection() }
+    val grid = rememberLazyGridState()
+    val scrolled by remember { derivedStateOf { grid.firstVisibleItemIndex > 0 } }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -154,22 +157,26 @@ fun SearchScreen(onOpenSettings: () -> Unit, vm: SearchViewModel = hiltViewModel
                         actionLabel = if (s.filters.active > 0) stringResource(R.string.clear_filters) else null,
                         onAction = vm::clearFilters,
                         modifier = Modifier.align(Alignment.Center),
-                    ) else ResultsGrid(s, r, vm, onOpen = { uri.openUri(it.url) })
+                    ) else ResultsGrid(s, r, vm, grid, onOpen = { uri.openUri(it.url) })
                 }
             }
         }
 
-        // Buscador flotante: se esconde mientras se elige qué mandar al chat.
+        // FAB como en Nimbo: abre la búsqueda a pantalla completa. Encogido
+        // al hacer scroll; oculto mientras se elige qué mandar al chat.
         AnimatedVisibility(
             visible = !s.selecting,
-            enter = slideInVertically { it },
-            exit = slideOutVertically { it },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 12.dp),
+            enter = scaleIn(),
+            exit = scaleOut(),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         ) {
-            SearchBar(
-                state = bar,
-                inputField = { QueryField(vm, bar, search) },
-                shadowElevation = 6.dp,
+            ExtendedFloatingActionButton(
+                onClick = { scope.launch { bar.animateToExpanded() } },
+                expanded = !scrolled,
+                icon = { Icon(Icons.Filled.Search, null) },
+                text = { Text(stringResource(R.string.action_search)) },
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
         ExpandedFullScreenSearchBar(state = bar, inputField = { QueryField(vm, bar, search) }) {
@@ -313,8 +320,7 @@ private fun Chip(selected: Boolean, label: String, onClick: () -> Unit) = Filter
 )
 
 @Composable
-private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel, onOpen: (Listing) -> Unit) {
-    val grid = rememberLazyGridState()
+private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel, grid: LazyGridState, onOpen: (Listing) -> Unit) {
     val nearEnd by remember {
         derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= grid.layoutInfo.totalItemsCount - 6 }
     }
@@ -322,7 +328,7 @@ private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 160.dp),
         state = grid,
-        // Abajo, sitio para el buscador flotante.
+        // Abajo, sitio para el FAB.
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
