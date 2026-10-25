@@ -6,6 +6,7 @@ Compose Material 3. Sin backend: todo corre en el teléfono. Apariencia de la
 familia de Nimbo; arquitectura propia (ADR 0001).
 
 ## Comandos
+- Probar en el emulador propio, nunca en el de otros proyectos: AVD `Yasui`, `emulator -avd Yasui -port 5580 -no-window` y `ANDROID_SERIAL=emulator-5580`. Al celular solo se instala cuando ya está verificado.
 - Build: `./gradlew assembleDebug`
 - Tests: `./gradlew testDebugUnitTest`
 - Lint: `./gradlew lintDebug`
@@ -36,6 +37,7 @@ familia de Nimbo; arquitectura propia (ADR 0001).
 - Verificar cada API contra su documentación actual, no de memoria.
 
 ## Seguridad
+- Un secreto guardado nunca vuelve a la UI: el campo solo edita un valor nuevo; de lo guardado se muestran los últimos 4 caracteres.
 - Ninguna API key en código ni repo. Se configuran en Ajustes y viven en un DataStore cifrado con Tink (llave en Android Keystore). Nunca EncryptedSharedPreferences.
 - `allowBackup=false` + `data_extraction_rules`: las claves no salen del teléfono.
 - eBay: solo token de aplicación (client credentials). No se guardan datos de usuarios ni listados más allá de la sesión (exención de Marketplace Account Deletion; endpoint en `tools/ebay-deletion-worker/`).
