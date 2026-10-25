@@ -6,7 +6,7 @@
     <string name="tab_search">Buscar</string>
     <string name="tab_more">Más</string>
     <string name="search_empty_title">Encuentra una oferta</string>
-    <string name="search_empty_body">Dile a Yasui qué quieres comprar. Busca en eBay, puntúa cada anuncio del 1 al 10 y te muestra los mejores.</string>
+    <string name="search_empty_body">Busca en eBay con la barra de abajo. Manda al chat los anuncios que te gusten y el agente los compara y puntúa.</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Predeterminado del sistema</string>
@@ -86,7 +86,6 @@
     <string name="action_ask">Preguntar</string>
     <string name="action_open_ebay">eBay</string>
     <string name="action_send_to_chat">Enviar al chat</string>
-    <string name="action_score">Puntuar con IA</string>
     <string name="similar_to">Similares a: %1$s</string>
     <string name="no_results_title">Sin anuncios</string>
     <string name="no_results_body">Prueba otras palabras o menos filtros.</string>
@@ -95,10 +94,6 @@
     <string name="end_of_results">No hay más anuncios</string>
     <string name="prices_to_zip">Totales con envío a %1$s</string>
     <string name="prices_no_zip">Añade el código postal del courier en Más para ver el envío real</string>
-    <string name="score_hint">Toca las chispas para puntuar estos anuncios con IA</string>
-    <string name="score_failed">Algunos anuncios no se pudieron puntuar</string>
-    <string name="sort_by_score">Ordenar por puntaje IA</string>
-    <string name="hide_irrelevant">Ocultar lo que no buscas</string>
     <string name="error_keys_title">Revisa tus claves</string>
     <string name="error_search_title">Falló la búsqueda</string>
     <string name="open_settings">Abrir ajustes</string>
@@ -120,7 +115,6 @@
     <string name="condition_used">Usado</string>
     <string name="condition_for_parts">Para piezas</string>
     <string name="spec_ram">%1$d GB RAM</string>
-    <string name="listing_variations">Variantes: el precio puede cambiar</string>
     <string name="score_irrelevant">No es lo que buscas</string>
     <string name="shipping_unknown">envío desconocido</string>
     <string name="shipping_free">envío gratis</string>
@@ -136,10 +130,6 @@
         <item quantity="one">%d seleccionado</item>
         <item quantity="other">%d seleccionados</item>
     </plurals>
-    <plurals name="score_more">
-        <item quantity="one">Puntuar %d más</item>
-        <item quantity="other">Puntuar %d más</item>
-    </plurals>
     <plurals name="results_count">
         <item quantity="one">%d resultado</item>
         <item quantity="other">%d resultados</item>
@@ -148,4 +138,12 @@
         <item quantity="one">%d anuncio similar</item>
         <item quantity="other">%d anuncios similares</item>
     </plurals>
+    <string name="back">Atrás</string>
+    <string name="search_for">Buscar “%1$s”</string>
+    <string name="recent_searches">Búsquedas recientes</string>
+    <string name="clear_all">Borrar todo</string>
+    <string name="remove_recent">Quitar %1$s</string>
+    <string name="no_recent">Aquí aparecerán tus búsquedas recientes.</string>
+    <string name="more_actions">Más acciones</string>
+    <string name="listing_variations_short">Variantes</string>
 </resources>

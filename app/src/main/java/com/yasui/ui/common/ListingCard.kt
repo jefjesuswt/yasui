@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,16 +22,24 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,8 +55,9 @@ import com.yasui.domain.AiScore
 import com.yasui.domain.Listing
 import java.util.Locale
 
-// Tarjeta de anuncio: catálogo, chat y comparativas. Lo que importa para
-// decidir va arriba: total con envío y puntaje IA.
+// Tarjeta de anuncio vertical (rejilla del catálogo, carrusel del chat):
+// imagen cuadrada arriba, lo que decide la compra debajo. Las acciones van en
+// el menú de la imagen para que todas las tarjetas tengan la misma forma.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ListingCard(
@@ -69,84 +79,96 @@ fun ListingCard(
         shape = MaterialTheme.shapes.large,
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) cs.primary else cs.outlineVariant),
     ) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(104.dp).clip(MaterialTheme.shapes.medium).background(cs.surfaceContainerHighest)) {
-                AsyncImage(
-                    model = listing.imageUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                if (selected) Icon(
-                    Icons.Filled.CheckCircle, stringResource(R.string.selected), tint = cs.primary,
-                    modifier = Modifier.align(Alignment.TopStart).padding(4.dp).background(cs.surface, CircleShape),
-                )
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Text(
-                        listing.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    )
-                    if (score != null) ScoreBadge(score, Modifier.padding(start = 8.dp))
-                }
-                PriceLine(listing)
-                Text(
-                    listOfNotNull(listing.condition, sellerText(listing)).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listing.specs.ramGb?.let { InfoBadge(stringResource(R.string.spec_ram, it), Icons.Filled.Memory) }
-                    listing.specs.storageGb?.let { InfoBadge(storageText(it), Icons.Filled.Storage) }
-                    listing.specs.cpu?.let { InfoBadge(it) }
-                    if (listing.hasVariations) InfoBadge(
-                        stringResource(R.string.listing_variations), Icons.Filled.Tune,
-                        cs.tertiaryContainer, cs.onTertiaryContainer,
-                    )
-                    if (score?.irrelevant == true) InfoBadge(
-                        stringResource(R.string.score_irrelevant), Icons.Filled.Inventory2,
-                        cs.errorContainer, cs.onErrorContainer,
-                    )
-                }
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).background(cs.surfaceContainerHighest)) {
+            AsyncImage(
+                model = listing.imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (selected) Icon(
+                Icons.Filled.CheckCircle, stringResource(R.string.selected), tint = cs.primary,
+                modifier = Modifier.align(Alignment.TopStart).padding(8.dp).background(cs.surface, CircleShape),
+            )
+            else if (score != null) ScoreBadge(score, Modifier.align(Alignment.TopStart).padding(8.dp))
+            if (onSimilar != null || onAsk != null || onOpen != null) {
+                CardMenu(onSimilar, onAsk, onOpen, Modifier.align(Alignment.TopEnd).padding(4.dp))
             }
         }
-        if (onSimilar != null || onAsk != null || onOpen != null) Row(
-            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            onSimilar?.let { CardAction(Icons.Filled.ImageSearch, stringResource(R.string.action_similar), it) }
-            onAsk?.let { CardAction(Icons.Filled.SmartToy, stringResource(R.string.action_ask), it) }
-            onOpen?.let { CardAction(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.action_open_ebay), it) }
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Dos líneas siempre (minLines): todas las tarjetas miden lo mismo.
+            Text(
+                listing.title, style = MaterialTheme.typography.bodyMedium,
+                minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                formatMoney(listing.total ?: listing.price),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+            )
+            ShippingLine(listing)
+            Text(
+                listOfNotNull(listing.condition, sellerText(listing)).joinToString(" · "),
+                style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                maxLines = 2,
+            ) {
+                listing.specs.ramGb?.let { InfoBadge(stringResource(R.string.spec_ram, it), Icons.Filled.Memory) }
+                listing.specs.storageGb?.let { InfoBadge(storageText(it), Icons.Filled.Storage) }
+                if (listing.hasVariations) InfoBadge(
+                    stringResource(R.string.listing_variations_short), Icons.Filled.Tune,
+                    cs.tertiaryContainer, cs.onTertiaryContainer,
+                )
+                if (score?.irrelevant == true) InfoBadge(
+                    stringResource(R.string.score_irrelevant), Icons.Filled.Inventory2,
+                    cs.errorContainer, cs.onErrorContainer,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun PriceLine(l: Listing) {
-    val cs = MaterialTheme.colorScheme
-    val total = l.total
-    val ship = l.shipping
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            formatMoney(total ?: l.price),
-            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            when {
-                ship == null -> stringResource(R.string.shipping_unknown)
-                ship.amount.signum() == 0 -> stringResource(R.string.shipping_free)
-                l.calculatedShipping -> stringResource(R.string.shipping_calculated, formatMoney(ship))
-                else -> stringResource(R.string.shipping_included, formatMoney(ship))
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = if (total == null) cs.error else cs.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 2.dp),
-        )
+private fun CardMenu(onSimilar: (() -> Unit)?, onAsk: (() -> Unit)?, onOpen: (() -> Unit)?, modifier: Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        FilledTonalIconButton(
+            onClick = { open = true },
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+            ),
+            modifier = Modifier.size(36.dp),
+        ) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_actions), Modifier.size(20.dp)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            onSimilar?.let { MenuItem(Icons.Filled.ImageSearch, stringResource(R.string.action_similar)) { open = false; it() } }
+            onAsk?.let { MenuItem(Icons.Filled.SmartToy, stringResource(R.string.action_ask)) { open = false; it() } }
+            onOpen?.let { MenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.action_open_ebay)) { open = false; it() } }
+        }
     }
 }
 
-// Puntaje IA: el número destacado; sin confianza alta se ve más tenue.
+@Composable
+private fun MenuItem(icon: ImageVector, label: String, onClick: () -> Unit) =
+    DropdownMenuItem(text = { Text(label) }, leadingIcon = { Icon(icon, null) }, onClick = onClick)
+
+@Composable
+private fun ShippingLine(l: Listing) {
+    val ship = l.shipping
+    Text(
+        when {
+            ship == null -> stringResource(R.string.shipping_unknown)
+            ship.amount.signum() == 0 -> stringResource(R.string.shipping_free)
+            else -> stringResource(R.string.shipping_included, formatMoney(ship))
+        },
+        style = MaterialTheme.typography.labelSmall,
+        color = if (ship == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+// Puntaje IA (lo pone el agente en el chat).
 @Composable
 fun ScoreBadge(score: AiScore, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
@@ -168,18 +190,6 @@ fun ScoreBadge(score: AiScore, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CardAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
-        Icon(icon, null, Modifier.size(18.dp))
-        Text(label, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-@Composable
-private fun sellerText(l: Listing): String? = l.seller.feedbackPercent?.let { pct ->
-    val n = l.seller.feedbackScore
-    if (n != null) stringResource(R.string.seller_feedback_count, formatPercent(pct), n)
-    else stringResource(R.string.seller_feedback, formatPercent(pct))
-}
+private fun sellerText(l: Listing): String? = l.seller.feedbackPercent?.let { stringResource(R.string.seller_feedback, formatPercent(it)) }
 
 private fun storageText(gb: Int): String = if (gb >= 1024 && gb % 1024 == 0) "${gb / 1024} TB" else "$gb GB"

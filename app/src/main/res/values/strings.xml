@@ -7,7 +7,7 @@
     <string name="tab_search">Search</string>
     <string name="tab_more">More</string>
     <string name="search_empty_title">Find a deal</string>
-    <string name="search_empty_body">Tell Yasui what you want to buy. It searches eBay, scores every listing from 1 to 10 and shows the best ones.</string>
+    <string name="search_empty_body">Search eBay with the bar below. Send the listings you like to the chat and the agent will compare and score them.</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="theme_system">System default</string>
@@ -87,7 +87,6 @@
     <string name="action_ask">Ask AI</string>
     <string name="action_open_ebay">eBay</string>
     <string name="action_send_to_chat">Send to chat</string>
-    <string name="action_score">Score with AI</string>
     <string name="similar_to">Similar to: %1$s</string>
     <string name="no_results_title">No listings</string>
     <string name="no_results_body">Try other words or fewer filters.</string>
@@ -96,10 +95,6 @@
     <string name="end_of_results">No more listings</string>
     <string name="prices_to_zip">Totals include shipping to %1$s</string>
     <string name="prices_no_zip">Add your courier ZIP in More to see real shipping</string>
-    <string name="score_hint">Tap the sparkles to score these listings with AI</string>
-    <string name="score_failed">Some listings could not be scored</string>
-    <string name="sort_by_score">Sort by AI score</string>
-    <string name="hide_irrelevant">Hide what you did not ask for</string>
     <string name="error_keys_title">Check your keys</string>
     <string name="error_search_title">Search failed</string>
     <string name="open_settings">Open settings</string>
@@ -121,7 +116,6 @@
     <string name="condition_used">Used</string>
     <string name="condition_for_parts">For parts</string>
     <string name="spec_ram">%1$d GB RAM</string>
-    <string name="listing_variations">Variations: price may differ</string>
     <string name="score_irrelevant">Not what you asked for</string>
     <string name="shipping_unknown">shipping unknown</string>
     <string name="shipping_free">free shipping</string>
@@ -137,10 +131,6 @@
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
     </plurals>
-    <plurals name="score_more">
-        <item quantity="one">Score %d more</item>
-        <item quantity="other">Score %d more</item>
-    </plurals>
     <plurals name="results_count">
         <item quantity="one">%d result</item>
         <item quantity="other">%d results</item>
@@ -149,4 +139,12 @@
         <item quantity="one">%d similar listing</item>
         <item quantity="other">%d similar listings</item>
     </plurals>
+    <string name="back">Back</string>
+    <string name="search_for">Search “%1$s”</string>
+    <string name="recent_searches">Recent searches</string>
+    <string name="clear_all">Clear all</string>
+    <string name="remove_recent">Remove %1$s</string>
+    <string name="no_recent">Your recent searches will show up here.</string>
+    <string name="more_actions">More actions</string>
+    <string name="listing_variations_short">Variations</string>
 </resources>

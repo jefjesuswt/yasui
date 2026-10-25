@@ -2,6 +2,9 @@ package com.yasui.ui.search
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,125 +16,117 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasui.R
+import com.yasui.data.matchRecent
 import com.yasui.domain.ApiError
 import com.yasui.domain.ConditionGroup
 import com.yasui.domain.Listing
 import com.yasui.domain.SearchSort
 import com.yasui.ui.common.EmptyState
 import com.yasui.ui.common.ListingCard
-import com.yasui.ui.common.YasuiScaffold
+import com.yasui.ui.common.YasuiTopBar
 import com.yasui.ui.settings.errorText
 import java.math.BigDecimal
+import kotlinx.coroutines.launch
 
+// Catálogo: solo buscar y juntar productos (sin IA). Lo que se manda al chat
+// lo procesa el agente. Filtros arriba, buscador flotante abajo; al tocarlo
+// se abre a pantalla completa con el historial.
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(onOpenSettings: () -> Unit, vm: SearchViewModel = hiltViewModel()) {
-    val state by vm.state.collectAsStateWithLifecycle()
+    val s by vm.state.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
     val res = LocalResources.current
+    val uri = LocalUriHandler.current
+    val bar = rememberSearchBarState()
+    val scope = rememberCoroutineScope()
     LaunchedEffect(vm) {
         vm.oneShot.collect { e ->
-            val text = when (e) {
-                is SearchEvent.Attached -> res.getQuantityString(R.plurals.attached_to_chat, e.total, e.added, e.total)
-                is SearchEvent.ScoreFailed -> res.getString(R.string.score_failed)
+            when (e) {
+                is SearchEvent.Attached ->
+                    snack.showSnackbar(res.getQuantityString(R.plurals.attached_to_chat, e.total, e.added, e.total))
             }
-            snack.showSnackbar(text)
         }
     }
-    SearchContent(state, vm, snack, onOpenSettings)
-}
-
-@Composable
-private fun SearchContent(s: SearchUiState, vm: SearchViewModel, snack: SnackbarHostState, onOpenSettings: () -> Unit) {
-    val uri = LocalUriHandler.current
     val focus = LocalFocusManager.current
+    val search: (String) -> Unit = { q ->
+        vm.search(q)
+        focus.clearFocus()
+        scope.launch { bar.animateToCollapsed() }
+    }
     BackHandler(enabled = s.selecting) { vm.clearSelection() }
 
-    YasuiScaffold(
-        title = if (s.selecting) pluralStringResource(R.plurals.selected_count, s.selection.size, s.selection.size)
-        else stringResource(R.string.app_name),
-        titleContent = if (s.selecting) null else {
-            {
-                SearchField(vm.text, vm::onText) {
-                    focus.clearFocus()
-                    vm.submit()
-                }
-            }
-        },
-        snack = snack,
-        navigationIcon = if (s.selecting) {
-            { IconButton(onClick = vm::clearSelection) { Icon(Icons.Filled.Close, stringResource(R.string.cancel)) } }
-        } else null,
-        actions = {
-            if (s.selecting) {
-                IconButton(onClick = vm::sendSelectionToChat) {
-                    Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.action_send_to_chat))
-                }
-            } else if (s.results is Results.Loaded) {
-                ScoreAction(s, vm)
-            }
-        },
-    ) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            FiltersRow(s, vm)
+            if (s.selecting) SelectionBar(s.selection.size, vm::clearSelection, vm::sendSelectionToChat)
+            else FiltersRow(s, vm)
             (s.source as? Source.Similar)?.let { src ->
                 InputChip(
                     selected = true,
@@ -142,8 +137,7 @@ private fun SearchContent(s: SearchUiState, vm: SearchViewModel, snack: Snackbar
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            AnimatedVisibility(s.scoring.running) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            Box(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val r = s.results) {
                     Results.Idle -> EmptyState(
                         icon = Icons.Filled.Search,
@@ -160,62 +154,111 @@ private fun SearchContent(s: SearchUiState, vm: SearchViewModel, snack: Snackbar
                         actionLabel = if (s.filters.active > 0) stringResource(R.string.clear_filters) else null,
                         onAction = vm::clearFilters,
                         modifier = Modifier.align(Alignment.Center),
-                    ) else ResultsList(s, r, vm, onOpen = { uri.openUri(it.url) })
+                    ) else ResultsGrid(s, r, vm, onOpen = { uri.openUri(it.url) })
                 }
             }
         }
+
+        // Buscador flotante: se esconde mientras se elige qué mandar al chat.
+        AnimatedVisibility(
+            visible = !s.selecting,
+            enter = slideInVertically { it },
+            exit = slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            SearchBar(
+                state = bar,
+                inputField = { QueryField(vm, bar, search) },
+                shadowElevation = 6.dp,
+            )
+        }
+        ExpandedFullScreenSearchBar(state = bar, inputField = { QueryField(vm, bar, search) }) {
+            RecentList(
+                recent = matchRecent(s.recent, vm.query.text.toString()),
+                typed = vm.query.text.toString(),
+                onPick = search,
+                onForget = { vm.forgetRecent(it) },
+                onClear = { vm.clearRecent() },
+            )
+        }
+        SnackbarHost(snack, Modifier.align(Alignment.TopCenter).padding(16.dp))
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchField(text: String, onText: (String) -> Unit, onSubmit: () -> Unit) {
-    TextField(
-        value = text,
-        onValueChange = onText,
+private fun QueryField(vm: SearchViewModel, bar: SearchBarState, onSearch: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val expanded = bar.currentValue == SearchBarValue.Expanded
+    SearchBarDefaults.InputField(
+        textFieldState = vm.query,
+        searchBarState = bar,
+        onSearch = onSearch,
         placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1) },
-        leadingIcon = { Icon(Icons.Filled.Search, null) },
-        trailingIcon = if (text.isNotEmpty()) {
-            { IconButton(onClick = { onText("") }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) } }
+        leadingIcon = {
+            if (expanded) IconButton(onClick = { scope.launch { bar.animateToCollapsed() } }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+            } else Icon(Icons.Filled.Search, null)
+        },
+        trailingIcon = if (vm.query.text.isNotEmpty() && expanded) {
+            { IconButton(onClick = { vm.query.edit { replace(0, length, "") } }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) } }
         } else null,
-        singleLine = true,
-        shape = CircleShape,
-        colors = TextFieldDefaults.colors(
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
     )
 }
 
-// Puntuar con IA lo cargado; con puntajes ya, el menú ordena u oculta.
+// Pantalla completa del buscador: recientes (o los que coinciden con lo
+// escrito) y, si hay texto, buscarlo tal cual.
 @Composable
-private fun ScoreAction(s: SearchUiState, vm: SearchViewModel) {
-    var menu by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { if (s.scoring.scores.isEmpty()) vm.scoreLoaded() else menu = true }, enabled = !s.scoring.running) {
-            BadgedBox(badge = { if (s.scoring.scores.isNotEmpty() && s.unscored > 0) Badge { Text("${s.unscored}") } }) {
-                Icon(Icons.Filled.AutoAwesome, stringResource(R.string.action_score))
+private fun RecentList(recent: List<String>, typed: String, onPick: (String) -> Unit, onForget: (String) -> Unit, onClear: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+        if (typed.isNotBlank()) item(key = "typed") {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.search_for, typed.trim())) },
+                leadingContent = { Icon(Icons.Filled.Search, null) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.clickable { onPick(typed) },
+            )
+        }
+        if (recent.isNotEmpty() && typed.isBlank()) item(key = "header") {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.recent_searches), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = onClear) { Text(stringResource(R.string.clear_all)) }
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            if (s.unscored > 0) DropdownMenuItem(
-                text = { Text(pluralStringResource(R.plurals.score_more, s.unscored, s.unscored)) },
-                onClick = { menu = false; vm.scoreLoaded() },
+        items(recent, key = { "r:$it" }) { q ->
+            ListItem(
+                headlineContent = { Text(q, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingContent = { Icon(Icons.Filled.History, null, tint = cs.onSurfaceVariant) },
+                trailingContent = {
+                    IconButton(onClick = { onForget(q) }) { Icon(Icons.Filled.Close, stringResource(R.string.remove_recent, q)) }
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.clickable { onPick(q) },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.sort_by_score)) },
-                trailingIcon = { if (s.scoring.sortByScore) Icon(Icons.Filled.Check, null) },
-                onClick = { menu = false; vm.toggleSortByScore() },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.hide_irrelevant)) },
-                trailingIcon = { if (s.scoring.hideIrrelevant) Icon(Icons.Filled.Check, null) },
-                onClick = { menu = false; vm.toggleHideIrrelevant() },
+        }
+        if (recent.isEmpty() && typed.isBlank()) item(key = "empty") {
+            Text(
+                stringResource(R.string.no_recent),
+                style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+                modifier = Modifier.padding(24.dp),
             )
         }
     }
+}
+
+@Composable
+private fun SelectionBar(count: Int, onClose: () -> Unit, onSend: () -> Unit) {
+    YasuiTopBar(
+        title = pluralStringResource(R.plurals.selected_count, count, count),
+        navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.cancel)) } },
+        actions = {
+            TextButton(onClick = onSend) {
+                Icon(Icons.AutoMirrored.Filled.Send, null, Modifier.size(18.dp))
+                Text(stringResource(R.string.action_send_to_chat), Modifier.padding(start = 8.dp))
+            }
+        },
+    )
 }
 
 @Composable
@@ -224,7 +267,7 @@ private fun FiltersRow(s: SearchUiState, vm: SearchViewModel) {
     var sortMenu by remember { mutableStateOf(false) }
     var priceDlg by rememberSaveable { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box {
@@ -270,24 +313,26 @@ private fun Chip(selected: Boolean, label: String, onClick: () -> Unit) = Filter
 )
 
 @Composable
-private fun ResultsList(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel, onOpen: (Listing) -> Unit) {
-    val list = rememberLazyListState()
-    val nearEnd by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 >= list.layoutInfo.totalItemsCount - 5 } }
+private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel, onOpen: (Listing) -> Unit) {
+    val grid = rememberLazyGridState()
+    val nearEnd by remember {
+        derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= grid.layoutInfo.totalItemsCount - 6 }
+    }
     LaunchedEffect(nearEnd, r.listings.size) { if (nearEnd) vm.loadMore() }
-    val visible = s.visible
-    LazyColumn(
-        state = list,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 160.dp),
+        state = grid,
+        // Abajo, sitio para el buscador flotante.
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "header") { ResultsHeader(s, r) }
-        items(visible, key = { it.itemId }) { l ->
-            val selected = l.itemId in s.selection
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) { ResultsHeader(s, r) }
+        items(r.listings, key = { it.itemId }) { l ->
             ListingCard(
                 listing = l,
-                score = s.scoring.scores[l.itemId],
-                selected = selected,
+                selected = l.itemId in s.selection,
                 onClick = { if (s.selecting) vm.toggleSelect(l.itemId) else onOpen(l) },
                 onLongClick = { vm.toggleSelect(l.itemId) },
                 onSimilar = if (s.selecting) null else { { vm.similar(l) } },
@@ -296,14 +341,14 @@ private fun ResultsList(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel
                 modifier = Modifier.animateItem(),
             )
         }
-        item(key = "footer") {
+        item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                 when {
                     r.loadingMore -> CircularProgressIndicator(Modifier.size(24.dp))
                     r.moreError != null -> TextButton(onClick = vm::loadMore) {
                         Text(stringResource(R.string.load_more_failed, errorText(r.moreError)))
                     }
-                    r.endReached && visible.isNotEmpty() -> Text(
+                    r.endReached -> Text(
                         stringResource(R.string.end_of_results),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -328,11 +373,6 @@ private fun ResultsHeader(s: SearchUiState, r: Results.Loaded) {
             else stringResource(R.string.prices_no_zip),
             style = MaterialTheme.typography.bodySmall,
             color = if (s.courierZip.isNotBlank()) cs.onSurfaceVariant else cs.error,
-        )
-        if (s.scoring.scores.isEmpty() && !s.scoring.running) Text(
-            stringResource(R.string.score_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = cs.onSurfaceVariant,
         )
     }
 }
@@ -362,21 +402,8 @@ private fun PriceDialog(min: BigDecimal?, max: BigDecimal?, onDismiss: () -> Uni
         title = { Text(stringResource(R.string.filter_price_title)) },
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    Triple(lo, R.string.price_min) { v: String -> lo = v },
-                    Triple(hi, R.string.price_max) { v: String -> hi = v },
-                ).forEach { (v, label, set) ->
-                    OutlinedTextField(
-                        value = v,
-                        onValueChange = { set(it.filter { c -> c.isDigit() || c == '.' }) },
-                        label = { Text(stringResource(label)) },
-                        prefix = { Text("$") },
-                        singleLine = true,
-                        isError = invalid,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                PriceField(lo, { lo = it }, R.string.price_min, invalid, Modifier.weight(1f))
+                PriceField(hi, { hi = it }, R.string.price_max, invalid, Modifier.weight(1f))
             }
         },
         confirmButton = { TextButton(onClick = { onApply(loV, hiV) }, enabled = !invalid) { Text(stringResource(R.string.apply)) } },
@@ -388,6 +415,19 @@ private fun PriceDialog(min: BigDecimal?, max: BigDecimal?, onDismiss: () -> Uni
         },
     )
 }
+
+@Composable
+private fun PriceField(value: String, onChange: (String) -> Unit, label: Int, invalid: Boolean, modifier: Modifier) =
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onChange(it.filter { c -> c.isDigit() || c == '.' }) },
+        label = { Text(stringResource(label)) },
+        prefix = { Text("$") },
+        singleLine = true,
+        isError = invalid,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = modifier,
+    )
 
 @Composable
 private fun priceLabel(min: BigDecimal?, max: BigDecimal?): String = when {

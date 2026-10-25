@@ -30,16 +30,19 @@
 - [x] Buscar similares: foto del anuncio (500 px) + su categoría + filtros del catálogo
 - Hallazgos reales: `sort=price` ordena por precio + envío al zip; el zip cambia el envío calculado (mismo item: $10.72 Miami, $15.43 Seattle); el aspect "RAM Size" lo rellena el vendedor y miente (Chromebit 2GB RAM/16GB eMMC sale en "16 GB") → validar con Jev; anuncios con variantes (`itemGroupType`) muestran el precio de una configuración cualquiera → marcados con `hasVariations`
 
-## Etapa 3: catálogo con IA (búsqueda tradicional mejorada)
+## Etapa 3: catálogo (solo buscar; la IA vive en el chat)
 - [x] Búsqueda con filtros (orden, precio, nuevo/reacondicionado/usado, comprar ya, envío gratis) y paginación al hacer scroll
-- [x] Tarjetas (`ui/common/ListingCard`): imagen (Coil), total con envío, condición, vendedor, specs, aviso de variantes
-- [x] Acciones por tarjeta: similares, preguntar al agente (al borrador del chat), abrir en eBay
+- [x] Rejilla de tarjetas verticales (`ui/common/ListingCard`): imagen cuadrada, total con envío, condición, vendedor, specs, variantes; acciones en el menú ⋮
+- [x] Acciones: similares (búsqueda por foto de eBay), preguntar al agente (borrador del chat), abrir en eBay
 - [x] Selección múltiple (mantener pulsado) → enviar al chat (`ChatDraft`, solo memoria)
-- [x] Puntaje Jev bajo demanda: insignia 1-10, orden por puntaje, ocultar "no es lo que buscas"
-- [x] Estados: vacío, cargando, sin resultados (quitar filtros), error con "Abrir ajustes" si faltan/son malas las claves
-- [x] Verificado en emulador con datos reales
+- [x] Buscador flotante abajo (M3 `SearchBar`) y a pantalla completa con historial (`SearchHistory`, 20 recientes)
+- [x] Estados: vacío, cargando (centrado), sin resultados (quitar filtros), error con "Abrir ajustes"
+- ~~Puntaje Jev en el catálogo~~: el catálogo no usa IA; el puntaje lo da el agente en el chat
 - [ ] Horizontal: NavigationRail en vez de barra inferior (hoy se come el alto)
 - [ ] Coil 3.5+ pide Kotlin 2.4: subir Kotlin cuando toque
+
+## Home (más adelante)
+- [ ] Pantalla de inicio con tres bloques, cada uno con UI propia: sugerencias, recomendaciones e histórico (búsquedas y chats)
 
 ## Etapa 4: OpenCode con tool calling
 - [ ] Adaptadores `/chat/completions` y `/messages` (streaming); en Go, `x-opencode-session` estable por conversación; `/responses` y Gemini salen como "pronto"

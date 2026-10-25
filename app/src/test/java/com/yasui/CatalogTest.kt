@@ -4,6 +4,9 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import com.yasui.data.AgentPrefs
+import com.yasui.data.SearchHistory
+import com.yasui.data.matchRecent
+import com.yasui.data.pushRecent
 import com.yasui.data.chat.ChatDraft
 import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayAuth
@@ -87,6 +90,14 @@ class CatalogTest {
         assertTrue(q.freeShipping)
         assertEquals(50, q.offset)
         assertEquals(3, SearchFilters(conditions = setOf(ConditionGroup.NEW), freeShipping = true, priceMin = BigDecimal.ONE).active)
+    }
+
+    @Test fun recentSearchesMoveToTopWithoutRepeats() {
+        val l = pushRecent(listOf("dell micro", "M920Q", "rtx 3060"), "m920q")
+        assertEquals(listOf("m920q", "dell micro", "rtx 3060"), l)
+        assertEquals(3, pushRecent(listOf("a", "b", "c"), "d", max = 3).size)
+        assertEquals(listOf("m920q tiny"), matchRecent(listOf("m920q tiny", "dell micro", "m920q"), "m920q"))
+        assertEquals(listOf("a", "b"), matchRecent(listOf("a", "b"), " "))
     }
 
     @Test fun ebayImagesAskForBiggerSize() {
@@ -177,14 +188,15 @@ class SearchViewModelTest {
         }
     }
 
-    private suspend fun vm(scope: CoroutineScope, scorer: Scorer, draft: ChatDraft = ChatDraft()): SearchViewModel {
+    private suspend fun vm(scope: CoroutineScope, draft: ChatDraft = ChatDraft()): SearchViewModel {
         val http = OkHttpClient()
         val endpoints = Endpoints(ebay = server.url("/"))
         val secrets = SecretStore(DataStoreFactory.create(SecretsSerializer, scope = scope) { File(dir, "s.json") })
         secrets.saveEbay("id", "secret")
-        val agent = AgentPrefs(PreferenceDataStoreFactory.create(scope = scope) { File(dir, "p.preferences_pb") })
+        val prefs = PreferenceDataStoreFactory.create(scope = scope) { File(dir, "p.preferences_pb") }
+        val agent = AgentPrefs(prefs)
         val browse = EbayBrowse(http, json, endpoints, EbayTokens(EbayAuth(http, json, endpoints), secrets, Clock { 0 }), agent)
-        return SearchViewModel(browse, scorer, draft, agent, SavedStateHandle())
+        return SearchViewModel(browse, draft, SearchHistory(prefs), agent, SavedStateHandle())
     }
 
     // Espera real (la red simulada corre en IO), con tope para no colgar el test.
@@ -192,36 +204,23 @@ class SearchViewModelTest {
         withContext(Dispatchers.Default) { withTimeout(5_000) { state.first(until) } }
     }
 
-    @Test fun searchPagesWithoutRepeatsAndScoresLocally() = runTest {
+    @Test fun searchPagesWithoutRepeatsAndSendsSelection() = runTest {
         ebay()
-        val scorer = object : Scorer {
-            override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(
-                when (listing.itemId) {
-                    "1" -> AiScore(6.0, 0.8, 0.9)
-                    "2" -> AiScore(9.0, 0.8, 0.95)
-                    else -> AiScore(2.0, 0.8, 0.05) // "no es lo que buscas"
-                }
-            )
-        }
         val draft = ChatDraft()
-        val vm = vm(backgroundScope, scorer, draft)
+        val vm = vm(backgroundScope, draft)
         val collector = backgroundScope.launchCollect(vm)
 
-        vm.onText("m920q 16gb")
-        vm.submit()
+        vm.search("  m920q 16gb ")
         vm.settle { it.results is Results.Loaded }
-        assertEquals(listOf("1", "2"), vm.state.value.visible.map { it.itemId })
+        assertEquals(listOf("1", "2"), vm.state.value.listings.map { it.itemId })
         assertEquals(Source.Text("m920q 16gb"), vm.state.value.source)
+        assertEquals("m920q 16gb", vm.query.text.toString())
+        vm.settle { it.recent == listOf("m920q 16gb") }
 
         vm.loadMore()
-        vm.settle { (it.results as? Results.Loaded)?.listings?.size == 3 }
+        vm.settle { it.listings.size == 3 }
+        assertEquals(listOf("1", "2", "3"), vm.state.value.listings.map { it.itemId }, "sin repetidos")
         assertTrue((vm.state.value.results as Results.Loaded).endReached)
-
-        vm.scoreLoaded()
-        vm.settle { it.scoring.scores.size == 3 && !it.scoring.running }
-        assertEquals(listOf("2", "1", "3"), vm.state.value.visible.map { it.itemId }, "ordena por puntaje IA")
-        vm.toggleHideIrrelevant()
-        assertEquals(listOf("2", "1"), vm.state.value.visible.map { it.itemId })
 
         vm.toggleSelect("1")
         vm.toggleSelect("2")
@@ -229,8 +228,7 @@ class SearchViewModelTest {
         vm.sendSelectionToChat()
         assertFalse(vm.state.value.selecting)
         assertEquals(setOf("1", "2"), draft.attached.value.map { it.itemId }.toSet())
-        val e = vm.oneShot.first()
-        assertEquals(SearchEvent.Attached(2, 2), e)
+        assertEquals(SearchEvent.Attached(2, 2), vm.oneShot.first())
         collector.cancel()
     }
 
@@ -238,12 +236,9 @@ class SearchViewModelTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = MockResponse.Builder().code(401).body("{}").build()
         }
-        val vm = vm(backgroundScope, object : Scorer {
-            override suspend fun score(query: String, listing: Listing): ApiResult<AiScore> = error("no se llama")
-        })
+        val vm = vm(backgroundScope)
         val collector = backgroundScope.launchCollect(vm)
-        vm.onText("x")
-        vm.submit()
+        vm.search("x")
         vm.settle { it.results is Results.Failed }
         assertEquals(ApiError.InvalidCredentials, (vm.state.value.results as Results.Failed).error)
         collector.cancel()
