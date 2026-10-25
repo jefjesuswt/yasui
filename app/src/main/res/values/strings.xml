@@ -76,4 +76,8 @@
     <string name="check_jev_prefix">Jev (Zen)</string>
     <string name="err_no_funds">No balance. Add funds in the OpenCode console</string>
     <string name="err_not_configured">Add your keys in More first</string>
+    <string name="secret_stored">Saved</string>
+    <string name="secret_stored_hint">Saved: ••••%1$s</string>
+    <string name="secret_replace_placeholder">Type to replace it</string>
+    <string name="secret_forget">Delete</string>
 </resources>

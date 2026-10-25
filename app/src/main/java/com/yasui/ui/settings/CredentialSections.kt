@@ -26,6 +26,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,10 +44,17 @@ import com.yasui.data.net.ApiError
 import com.yasui.data.opencode.OpenCodePlan
 
 @Composable
-fun EbaySection(form: EbayForm, onClientId: (String) -> Unit, onSecret: (String) -> Unit, onTest: () -> Unit, onSave: () -> Unit) {
+fun EbaySection(
+    form: EbayForm,
+    onClientId: (String) -> Unit,
+    onSecret: (String) -> Unit,
+    onForgetSecret: () -> Unit,
+    onTest: () -> Unit,
+    onSave: () -> Unit,
+) {
     FormColumn(help = stringResource(R.string.ebay_help)) {
         PlainField(form.clientId, onClientId, stringResource(R.string.ebay_client_id))
-        SecretField(form.clientSecret, onSecret, stringResource(R.string.ebay_client_secret))
+        SecretField(form.newSecret, onSecret, stringResource(R.string.ebay_client_secret), form.secretHint, form.secretStored, onForgetSecret)
         CheckLine(form.check, okText = stringResource(R.string.check_ok_ebay))
         FormButtons(
             canTest = form.complete && form.check != Check.Running,
@@ -61,12 +69,13 @@ fun EbaySection(form: EbayForm, onClientId: (String) -> Unit, onSecret: (String)
 fun OpenCodeSection(
     form: OpenCodeForm,
     onKey: (String) -> Unit,
+    onForgetKey: () -> Unit,
     onPlan: (OpenCodePlan) -> Unit,
     onTest: () -> Unit,
     onSave: () -> Unit,
 ) {
     FormColumn(help = stringResource(R.string.opencode_help)) {
-        SecretField(form.key, onKey, stringResource(R.string.opencode_key))
+        SecretField(form.newKey, onKey, stringResource(R.string.opencode_key), form.keyHint, form.keyStored, onForgetKey)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             OpenCodePlan.entries.forEachIndexed { i, plan ->
                 SegmentedButton(
@@ -85,7 +94,7 @@ fun OpenCodeSection(
         CheckLine(form.chatCheck, okText = stringResource(R.string.check_ok_chat))
         CheckLine(form.jevCheck, okText = stringResource(R.string.check_ok_jev), failPrefix = stringResource(R.string.check_jev_prefix))
         FormButtons(
-            canTest = form.key.isNotBlank() && !form.testing,
+            canTest = form.hasKey && !form.testing,
             canSave = form.dirty,
             onTest = onTest,
             onSave = onSave,
@@ -146,25 +155,51 @@ private fun PlainField(value: String, onChange: (String) -> Unit, label: String)
     )
 }
 
-// Oculto por defecto; el ojo lo muestra para revisar lo pegado.
+// Solo edita un valor NUEVO. Lo guardado no se carga aquí: se indica con sus
+// últimos 4 caracteres y se puede borrar. El ojo solo revisa lo que se está
+// escribiendo ahora (nada que ver si el campo está vacío).
 @Composable
-private fun SecretField(value: String, onChange: (String) -> Unit, label: String) {
+private fun SecretField(
+    value: String,
+    onChange: (String) -> Unit,
+    label: String,
+    storedHint: String?,
+    stored: Boolean,
+    onForget: () -> Unit,
+) {
     var visible by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
+        placeholder = if (stored) {
+            { Text(stringResource(R.string.secret_replace_placeholder)) }
+        } else null,
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        trailingIcon = {
-            IconButton(onClick = { visible = !visible }) {
-                Icon(
-                    if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                    stringResource(if (visible) R.string.hide_secret else R.string.show_secret),
-                )
+        trailingIcon = if (value.isNotEmpty()) {
+            {
+                IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                        stringResource(if (visible) R.string.hide_secret else R.string.show_secret),
+                    )
+                }
             }
-        },
+        } else null,
+        supportingText = if (stored && value.isEmpty()) {
+            {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (storedHint != null) stringResource(R.string.secret_stored_hint, storedHint)
+                        else stringResource(R.string.secret_stored),
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onForget) { Text(stringResource(R.string.secret_forget)) }
+                }
+            }
+        } else null,
         modifier = Modifier.fillMaxWidth(),
     )
 }
