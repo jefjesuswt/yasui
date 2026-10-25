@@ -150,4 +150,41 @@
     <string name="action_search">Search</string>
     <string name="list_view">List view</string>
     <string name="grid_view">Grid view</string>
+    <string name="tab_chat">Chat</string>
+    <string name="new_chat">New chat</string>
+    <string name="model_loading">Loading model…</string>
+    <string name="model_pick">Choose a model</string>
+    <string name="chat_empty_title">Ask the agent</string>
+    <string name="chat_empty_body">Describe what you want to buy. The agent searches eBay, scores the listings and explains its picks. Attach listings from Search to ask about them.</string>
+    <string name="suggest_minipc">Cheapest mini PC with 16GB RAM</string>
+    <string name="suggest_gpu">Used RTX 3060 under $250</string>
+    <string name="suggest_compare">Lenovo M720q or Dell OptiPlex Micro?</string>
+    <string name="agent_thinking">Thinking…</string>
+    <string name="chat_hint">Ask for a deal…</string>
+    <string name="chat_hint_attached">Ask about the attached listings…</string>
+    <string name="remove_attachment">Remove</string>
+    <string name="stop">Stop</string>
+    <string name="send">Send</string>
+    <string name="activity_searching">Searching eBay: %1$s</string>
+    <string name="activity_reading">Reading listing: %1$s</string>
+    <string name="activity_comparing">Building a comparison</string>
+    <string name="scores_unavailable">AI scores unavailable: check the OpenCode key and your Zen balance</string>
+    <string name="view_chat">View chat</string>
+    <plurals name="activity_scoring">
+        <item quantity="one">Scoring %d listing with AI</item>
+        <item quantity="other">Scoring %d listings with AI</item>
+    </plurals>
+    <string name="show_steps">Show steps</string>
+    <plurals name="summary_searches">
+        <item quantity="one">%d search</item>
+        <item quantity="other">%d searches</item>
+    </plurals>
+    <plurals name="summary_reads">
+        <item quantity="one">%d listing read</item>
+        <item quantity="other">%d listings read</item>
+    </plurals>
+    <plurals name="summary_steps">
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
+    </plurals>
 </resources>

@@ -65,6 +65,15 @@ class SpecParserTest {
         assertEquals(Specs(16, 512, "Intel Core i5-8500T", "Mini PC"), s)
     }
 
+    @Test fun implausibleRamAspectFallsBackToTitle() {
+        val s = SpecParser.parse(
+            "HP EliteDesk 705 G2 Mini AMD Pro A8-8600B 1.6GHz 16GB RAM 256GB SSD",
+            mapOf("Memory" to "256 GB", "SSD Capacity" to "256 GB"),
+        )
+        assertEquals(16, s.ramGb)
+        assertEquals(256, s.storageGb)
+    }
+
     @Test fun amdAndCeleron() {
         assertEquals("Ryzen 5 5600H", p("Beelink SER5 Mini PC Ryzen 5 5600H 16GB RAM 500GB SSD").cpu)
         assertEquals(500, p("Beelink SER5 Mini PC Ryzen 5 5600H 16GB RAM 500GB SSD").storageGb)

@@ -46,10 +46,13 @@
 - [ ] Pantalla de inicio con tres bloques, cada uno con UI propia: sugerencias, recomendaciones e histórico (búsquedas y chats)
 
 ## Etapa 4: OpenCode con tool calling
-- [ ] Adaptadores `/chat/completions` y `/messages` (streaming); en Go, `x-opencode-session` estable por conversación; `/responses` y Gemini salen como "pronto"
-- [ ] Herramientas de datos: `search_ebay`, `get_item`, `find_similar`; tope de búsquedas por turno
-- [ ] Herramientas de presentación: `show_products` (cards + rating + por qué), `show_comparison` (tabla), `show_chart` (barras, líneas, dispersión, radar)
-- [ ] Imágenes en el mensaje (solo modelos con entrada de imagen)
+- [x] Adaptadores `/chat/completions` y `/messages` con streaming SSE (probados con capturas reales de Go); `/responses` y Gemini salen como "pronto"
+- [x] Herramientas de datos: `search_ebay`, `get_item`; presupuesto por mensaje (8 búsquedas, 6 lecturas)
+- [x] Herramientas de presentación: `show_products` (tarjetas + puntaje Jev + porqué), `show_comparison` (tabla)
+- [x] En los últimos pasos solo herramientas de mostrar (quitarlas todas hace que DeepSeek escriba su sintaxis de llamada como texto)
+- [ ] `show_chart` (gráficas nativas: barras, líneas, dispersión, radar)
+- [ ] Imágenes en el mensaje (solo modelos con entrada de imagen) y búsqueda por foto desde el chat
+- [ ] Idioma de respuesta: pasar el del teléfono al prompt (hoy a veces mezcla inglés y español)
 
 ## Etapa 5: puntuación
 - [ ] Interfaz `Scorer`; `JevScorer` por OpenCode. Respuesta real: `answers.<id>.{noul | score, confidence, probabilities, legend}`; `score` es índice 0-based sobre `criteria` (con 10 niveles "1".."10": rating = score + 1). ~$0.00002 por anuncio
@@ -58,9 +61,10 @@
 - [ ] Laya (ONNX on-device): solo la interfaz, no implementar
 
 ## Etapa 6: chat
-- [ ] Selector de modelo por conversación (badges: imagen, precio)
-- [ ] Adjuntos: fotos, productos (cards), varios a la vez desde el catálogo
-- [ ] Bloques ricos: cards con rating, tabla comparativa, gráficas nativas en Compose (desde JSON, sin HTML)
+- [x] Pestaña Chat; selector de modelo (chip arriba, guarda el modelo por defecto)
+- [x] Adjuntos desde el catálogo (chips con foto, quitar); aviso "Ver chat" en el catálogo
+- [x] Bloques: tarjetas con puntaje y porqué, tabla comparativa, panel de pasos plegable
+- [x] Estados: pensando, pasos en curso, detener, error con reintentar, nuevo chat
+- [x] Verificado en emulador con DeepSeek V4.1 Flash por Go: búsqueda + puntaje + comparación de adjuntos
 - [ ] Historial de chats (Room). De eBay solo id + título + imagen + precio con fecha; nada del vendedor; refrescar al abrir
-- [ ] Estados: escribiendo, llamando herramienta, error (key inválida, rate limit, sin resultados), reintentar
 - [ ] Revisar en la licencia de eBay los límites de caché de datos de listados antes de guardar historial

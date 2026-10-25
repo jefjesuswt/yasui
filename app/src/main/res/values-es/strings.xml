@@ -149,4 +149,41 @@
     <string name="action_search">Buscar</string>
     <string name="list_view">Vista de lista</string>
     <string name="grid_view">Vista de cuadrícula</string>
+    <string name="tab_chat">Chat</string>
+    <string name="new_chat">Nuevo chat</string>
+    <string name="model_loading">Cargando modelo…</string>
+    <string name="model_pick">Elige un modelo</string>
+    <string name="chat_empty_title">Pregúntale al agente</string>
+    <string name="chat_empty_body">Describe lo que quieres comprar. El agente busca en eBay, puntúa los anuncios y te explica sus elecciones. Adjunta anuncios desde Buscar para preguntar por ellos.</string>
+    <string name="suggest_minipc">La mini PC más barata con 16GB de RAM</string>
+    <string name="suggest_gpu">RTX 3060 usada por menos de $250</string>
+    <string name="suggest_compare">¿Lenovo M720q o Dell OptiPlex Micro?</string>
+    <string name="agent_thinking">Pensando…</string>
+    <string name="chat_hint">Pide una oferta…</string>
+    <string name="chat_hint_attached">Pregunta por los anuncios adjuntos…</string>
+    <string name="remove_attachment">Quitar</string>
+    <string name="stop">Detener</string>
+    <string name="send">Enviar</string>
+    <string name="activity_searching">Buscando en eBay: %1$s</string>
+    <string name="activity_reading">Leyendo anuncio: %1$s</string>
+    <string name="activity_comparing">Armando la comparativa</string>
+    <string name="scores_unavailable">Puntaje IA no disponible: revisa la clave de OpenCode y tu saldo de Zen</string>
+    <string name="view_chat">Ver chat</string>
+    <plurals name="activity_scoring">
+        <item quantity="one">Puntuando %d anuncio con IA</item>
+        <item quantity="other">Puntuando %d anuncios con IA</item>
+    </plurals>
+    <string name="show_steps">Ver pasos</string>
+    <plurals name="summary_searches">
+        <item quantity="one">%d búsqueda</item>
+        <item quantity="other">%d búsquedas</item>
+    </plurals>
+    <plurals name="summary_reads">
+        <item quantity="one">%d anuncio leído</item>
+        <item quantity="other">%d anuncios leídos</item>
+    </plurals>
+    <plurals name="summary_steps">
+        <item quantity="one">%d paso</item>
+        <item quantity="other">%d pasos</item>
+    </plurals>
 </resources>

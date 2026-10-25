@@ -8,6 +8,8 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import com.yasui.data.AppearanceRepository
 import com.yasui.data.DataStoreAppearanceRepository
 import com.yasui.data.opencode.JevScorer
+import com.yasui.data.opencode.LlmClient
+import com.yasui.data.opencode.OpenCodeChatClient
 import com.yasui.domain.Scorer
 import dagger.Binds
 import dagger.Module
@@ -36,4 +38,7 @@ abstract class BindingsModule {
     // Jev hoy; Laya (ONNX en el teléfono) se enchufa aquí cuando exista.
     @Binds
     abstract fun scorer(impl: JevScorer): Scorer
+
+    @Binds
+    abstract fun llm(impl: OpenCodeChatClient): LlmClient
 }

@@ -19,6 +19,11 @@ All notable changes to this project are documented here. The format follows
   secrets can be deleted. Connection tests use the saved value internally.
 
 ### Added
+- Chat tab with a shopping agent (OpenCode, streaming, tool calling): it
+  runs several concrete eBay searches, reads listings to verify specs,
+  shows its picks as cards scored 1-10 by Jev with a short reason, and
+  builds comparison tables. Model picker in the chat, listings attached
+  from Search, collapsible step panel, stop, retry and new chat.
 - Catalog: eBay search with sort, price, condition, Buy It Now and
   free-shipping filters, infinite scroll and a two-column grid of listing
   cards (image, total cost to the courier ZIP, seller rating, parsed specs,

@@ -1,0 +1,241 @@
+package com.yasui.data.agent
+
+import android.util.Log
+import com.yasui.data.AgentPrefs
+import com.yasui.data.ebay.EbayBrowse
+import com.yasui.data.opencode.ChatModel
+import com.yasui.data.opencode.LlmClient
+import com.yasui.domain.AgentEvent
+import com.yasui.domain.ApiError
+import com.yasui.domain.ApiResult
+import com.yasui.domain.ChatBlock
+import com.yasui.domain.ComparisonRow
+import com.yasui.domain.Listing
+import com.yasui.domain.LlmEvent
+import com.yasui.domain.RatedListing
+import com.yasui.domain.Scorer
+import com.yasui.domain.ToolActivity
+import com.yasui.domain.ToolCall
+import com.yasui.domain.Turn
+import com.yasui.domain.scoreAll
+import com.yasui.domain.toAgentJson
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+
+// Una conversación: historial para el modelo y los anuncios que ya vio
+// (por id), para que show_* pueda referirse a ellos. Solo memoria.
+class AgentSession(val id: String = UUID.randomUUID().toString()) {
+    val turns = mutableListOf<Turn>()
+    val seen = linkedMapOf<String, Listing>()
+}
+
+@Singleton
+class ShoppingAgent @Inject constructor(
+    private val llm: LlmClient,
+    private val ebay: EbayBrowse,
+    private val scorer: Scorer,
+    private val agent: AgentPrefs,
+    private val json: Json,
+) {
+    // Un turno del usuario hasta que el modelo responde sin pedir herramientas.
+    fun run(session: AgentSession, model: ChatModel, text: String, attachments: List<Listing>): Flow<AgentEvent> = flow {
+        attachments.forEach { session.seen[it.itemId] = it }
+        session.turns += Turn.User(text, attachments)
+        val settings = agent.settings.first()
+        val system = systemPrompt(settings.courierCountry, settings.courierZip)
+
+        var wroteText = false
+        val budget = SearchBudget()
+        for (step in 1..MAX_STEPS) {
+            // Al final solo herramientas para mostrar: le obliga a presentar lo
+            // que tiene. Quitarlas todas hace que algunos modelos (DeepSeek)
+            // escriban su sintaxis de llamada como texto.
+            val tools = if (step <= MAX_STEPS - PRESENT_STEPS) AgentTools.all else AgentTools.presentation
+            var done: LlmEvent.Completed? = null
+            var failed: ApiError? = null
+            var stepText = false
+            llm.stream(model, session.id, system, session.turns, tools).collect { e ->
+                when (e) {
+                    is LlmEvent.TextDelta -> {
+                        // Cada paso es un párrafo: sin esto, "...barata.Buenas pistas".
+                        if (!stepText && wroteText) emit(AgentEvent.TextDelta("\n\n"))
+                        stepText = true
+                        wroteText = true
+                        emit(AgentEvent.TextDelta(e.text))
+                    }
+                    is LlmEvent.Completed -> done = e
+                    is LlmEvent.Failed -> failed = e.error
+                }
+            }
+            failed?.let { emit(AgentEvent.Failed(it)); return@flow }
+            val reply = done ?: run {
+                Log.w(TAG, "el modelo cerró sin respuesta completa (paso $step)")
+                emit(AgentEvent.Failed(ApiError.Parse("respuesta vacía")))
+                return@flow
+            }
+            session.turns += Turn.Assistant(reply.text, reply.toolCalls)
+            if (reply.toolCalls.isEmpty()) {
+                emit(AgentEvent.Done)
+                return@flow
+            }
+            for (call in reply.toolCalls) {
+                val result = execute(call, session, text, budget)
+                session.turns += Turn.ToolResult(call.id, call.name, result)
+            }
+        }
+        emit(AgentEvent.Done)
+    }
+
+    // Devuelve el texto que verá el modelo como resultado de la herramienta.
+    private suspend fun FlowCollector<AgentEvent>.execute(call: ToolCall, session: AgentSession, userText: String, budget: SearchBudget): String {
+        val args = runCatching { json.parseToJsonElement(call.arguments).jsonObject }.getOrElse {
+            return error("arguments are not valid JSON")
+        }
+        return when (call.name) {
+            AgentTools.SEARCH ->
+                if (budget.searches-- > 0) search(args, session) else error(BUDGET_EXHAUSTED)
+            AgentTools.GET_ITEM ->
+                if (budget.reads-- > 0) getItem(args, session) else error(BUDGET_EXHAUSTED)
+            AgentTools.SHOW_PRODUCTS -> showProducts(args, session, userText)
+            AgentTools.SHOW_COMPARISON -> showComparison(args, session)
+            else -> error("unknown tool ${call.name}")
+        }
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.search(args: JsonObject, session: AgentSession): String {
+        val q = searchQueryFrom(args)
+        if (q.q.isBlank()) return error("query is required")
+        val activity = ToolActivity.Searching(q.q)
+        emit(AgentEvent.ToolStarted(activity))
+        return when (val r = ebay.search(q)) {
+            is ApiResult.Err -> {
+                emit(AgentEvent.ToolFinished(activity, ok = false))
+                error("search failed: ${r.error}")
+            }
+            is ApiResult.Ok -> {
+                emit(AgentEvent.ToolFinished(activity, ok = true))
+                r.value.listings.forEach { session.seen[it.itemId] = it }
+                buildJsonObject {
+                    put("total_matches", r.value.total)
+                    putJsonArray("items") { r.value.listings.forEach { add(it.toAgentJson()) } }
+                }.toString()
+            }
+        }
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.getItem(args: JsonObject, session: AgentSession): String {
+        val id = args.str("item_id") ?: return error("item_id is required")
+        val activity = ToolActivity.ReadingItem(session.seen[id]?.title ?: id)
+        emit(AgentEvent.ToolStarted(activity))
+        return when (val r = ebay.getItem(id)) {
+            is ApiResult.Err -> {
+                emit(AgentEvent.ToolFinished(activity, ok = false))
+                error("get_item failed: ${r.error}")
+            }
+            is ApiResult.Ok -> {
+                emit(AgentEvent.ToolFinished(activity, ok = true))
+                val d = r.value
+                session.seen[d.listing.itemId] = d.listing
+                buildJsonObject {
+                    put("listing", d.listing.toAgentJson())
+                    putJsonObject("item_specifics") { d.aspects.entries.take(30).forEach { (k, v) -> put(k, v) } }
+                    d.conditionNote?.let { put("condition_note", it.take(400)) }
+                    d.description?.let { put("description", it.take(600)) }
+                }.toString()
+            }
+        }
+    }
+
+    // Puntúa con Jev lo que el modelo eligió y lo muestra como tarjetas.
+    private suspend fun FlowCollector<AgentEvent>.showProducts(args: JsonObject, session: AgentSession, userText: String): String {
+        val picks = showItemsFrom(args).mapNotNull { p -> session.seen[p.itemId]?.let { it to p.reason } }
+        if (picks.isEmpty()) return error("none of the item_ids are known; use ids from search results")
+        val activity = ToolActivity.Scoring(picks.size)
+        emit(AgentEvent.ToolStarted(activity))
+        val scores = scorer.scoreAll(userText, picks.map { it.first })
+        val rated = picks.map { (l, reason) -> RatedListing(l, (scores[l.itemId] as? ApiResult.Ok)?.value, reason) }
+        emit(AgentEvent.ToolFinished(activity, ok = true))
+        emit(AgentEvent.Block(ChatBlock.Products(args.str("title"), rated)))
+        return buildJsonObject {
+            put("shown", rated.size)
+            putJsonArray("scores") {
+                rated.forEach { r ->
+                    addJsonObject {
+                        put("item_id", r.listing.itemId)
+                        r.score?.let { put("ai_rating_1_10", Math.round(it.rating * 10) / 10.0); put("is_what_user_asked_prob", it.relevant) }
+                            ?: put("ai_rating_1_10", "unavailable")
+                    }
+                }
+            }
+            put("note", "Cards are on screen. Briefly comment the best pick; do not repeat card data.")
+        }.toString()
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.showComparison(args: JsonObject, session: AgentSession): String {
+        val ids = args["item_ids"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty()
+            .mapNotNull { it.jsonPrimitive.contentOrNull }
+        val listings = ids.mapNotNull { session.seen[it] }
+        if (listings.size < 2) return error("need 2-4 known item_ids")
+        val rows = args["rows"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty().mapNotNull { el ->
+            val o = el as? JsonObject ?: return@mapNotNull null
+            val values = o["values"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty()
+                .map { it.jsonPrimitive.contentOrNull.orEmpty() }
+            ComparisonRow(o.str("label").orEmpty(), values.take(listings.size))
+        }
+        emit(AgentEvent.ToolStarted(ToolActivity.Comparing))
+        emit(AgentEvent.ToolFinished(ToolActivity.Comparing, ok = true))
+        emit(AgentEvent.Block(ChatBlock.Comparison(args.str("title"), listings.take(4), rows)))
+        return """{"shown":true}"""
+    }
+
+    private fun error(msg: String) = buildJsonObject { put("error", msg) }.toString()
+
+    // Tope por turno del usuario: suficiente para comparar modelos sin barrer eBay.
+    private class SearchBudget {
+        var searches = MAX_SEARCHES
+        var reads = MAX_READS
+    }
+
+    companion object {
+        const val MAX_STEPS = 12
+        const val PRESENT_STEPS = 2
+        const val MAX_SEARCHES = 8
+        const val MAX_READS = 6
+        private const val BUDGET_EXHAUSTED = "search budget for this message is used up; present your best picks now with show_products"
+        private const val TAG = "YasuiAgent"
+    }
+}
+
+// Instrucciones del agente (en inglés: los modelos siguen mejor; responde en
+// el idioma del usuario).
+fun systemPrompt(country: String, zip: String): String = """
+You are Yasui, a shopping agent that finds the best eBay deals for one person.
+They ship to a courier in ${country.ifBlank { "US" }}${if (zip.isBlank()) "" else " $zip"}; every total_usd already includes shipping there.
+
+How to work:
+1. Turn vague requests into several specific searches (concrete models, generations, specs), at most about 6 per message. Use category_id when you know it (179 = desktops and mini PCs).
+2. Judge by total_usd. Watch out for parts and accessories, and for listings with "variations" (price shown is for one configuration only).
+3. Use get_item to confirm key specs when the title is ambiguous.
+4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal.
+5. When 2-4 finalists are close, or the user asks to compare, use show_comparison.
+6. Keep text short and do not repeat what the cards already show. Use the user's language.
+7. Ask one clarifying question only if it is essential (for example budget or condition).
+8. You never buy anything; the user buys on eBay.
+Listings the user attached appear inside <attached_listings>; their "id" works with every tool.
+""".trimIndent()

@@ -10,8 +10,8 @@ import com.yasui.data.AppearanceRepository
 import com.yasui.data.ebay.EbayAuth
 import com.yasui.data.isValidZip
 import com.yasui.domain.ApiError
+import com.yasui.ui.common.ModelsState
 import com.yasui.domain.ApiResult
-import com.yasui.data.opencode.ChatModel
 import com.yasui.data.opencode.ChatProbe
 import com.yasui.data.opencode.OpenCodePlan
 import com.yasui.data.opencode.ModelCatalog
@@ -76,12 +76,6 @@ data class CourierForm(
     val valid: Boolean get() = isValidZip(country, zip)
 }
 
-sealed interface ModelsState {
-    data object Closed : ModelsState
-    data object Loading : ModelsState
-    data class Loaded(val models: List<ChatModel>) : ModelsState
-    data class Failed(val error: ApiError) : ModelsState
-}
 
 data class Forms(
     val ebay: EbayForm = EbayForm(),

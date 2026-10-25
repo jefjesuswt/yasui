@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yasui.R
+import com.yasui.ui.common.errorText
 import com.yasui.domain.ApiError
 import com.yasui.data.opencode.OpenCodePlan
 
@@ -244,17 +245,6 @@ private fun FormButtons(canTest: Boolean, canSave: Boolean, onTest: () -> Unit, 
     }
 }
 
-@Composable
-fun errorText(e: ApiError): String = when (e) {
-    ApiError.InvalidCredentials -> stringResource(R.string.err_invalid)
-    ApiError.NoFunds -> stringResource(R.string.err_no_funds)
-    ApiError.NotConfigured -> stringResource(R.string.err_not_configured)
-    is ApiError.RateLimited -> e.retryAfterSeconds?.let { stringResource(R.string.err_rate_after, it) }
-        ?: stringResource(R.string.err_rate)
-    is ApiError.Network -> stringResource(R.string.err_network)
-    is ApiError.Http -> stringResource(R.string.err_http, e.code)
-    is ApiError.Parse -> stringResource(R.string.err_parse)
-}
 
 private val OpenCodePlan.label: Int
     get() = when (this) {
