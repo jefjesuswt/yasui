@@ -70,10 +70,12 @@ interface SettingsActions {
     fun onEbayClientSecret(v: String)
     fun testEbay()
     fun saveEbay()
+    fun forgetEbaySecret()
     fun onOpenCodeKey(v: String)
     fun setPlan(plan: OpenCodePlan)
     fun testOpenCode()
     fun saveOpenCode()
+    fun forgetOpenCodeKey()
     fun openModels(refresh: Boolean = false)
     fun closeModels()
     fun pickModel(id: String)
@@ -106,10 +108,10 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
                 Group(stringResource(R.string.settings_ebay)) {
-                    EbaySection(f.ebay, actions::onEbayClientId, actions::onEbayClientSecret, actions::testEbay, actions::saveEbay)
+                    EbaySection(f.ebay, actions::onEbayClientId, actions::onEbayClientSecret, actions::forgetEbaySecret, actions::testEbay, actions::saveEbay)
                 }
                 Group(stringResource(R.string.settings_opencode)) {
-                    OpenCodeSection(f.openCode, actions::onOpenCodeKey, actions::setPlan, actions::testOpenCode, actions::saveOpenCode)
+                    OpenCodeSection(f.openCode, actions::onOpenCodeKey, actions::forgetOpenCodeKey, actions::setPlan, actions::testOpenCode, actions::saveOpenCode)
                     PrefRow(
                         icon = Icons.Filled.SmartToy, title = stringResource(R.string.settings_model),
                         sub = f.modelId ?: stringResource(R.string.model_none),

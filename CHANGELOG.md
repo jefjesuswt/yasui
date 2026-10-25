@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Saved secrets (eBay client secret, OpenCode key) are never loaded back
+  into Settings: the field starts empty and shows only the last 4
+  characters, the eye toggle only reveals what is being typed, and saved
+  secrets can be deleted. Connection tests use the saved value internally.
+
+### Changed
+- Saved secrets (eBay client secret, OpenCode key) are never loaded back
+  into Settings: the field starts empty and shows only the last 4
+  characters, the eye toggle only reveals what is being typed, and saved
+  secrets can be deleted. Connection tests use the saved value internally.
+
 ### Added
 - Project base: Material 3 theme and shared components from Nimbo, Hilt DI,
   type-safe NavHost (Search, More), DataStore-backed appearance settings.

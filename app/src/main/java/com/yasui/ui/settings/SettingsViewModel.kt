@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yasui.BuildConfig
 import com.yasui.data.AgentPrefs
+import com.yasui.data.AgentSettings
 import com.yasui.data.AppLocale
 import com.yasui.data.AppearanceRepository
 import com.yasui.data.ebay.EbayAuth
@@ -16,6 +17,8 @@ import com.yasui.data.opencode.OpenCodePlan
 import com.yasui.data.opencode.ModelCatalog
 import com.yasui.data.opencode.SystemOneClient
 import com.yasui.data.secrets.SecretStore
+import com.yasui.data.secrets.Secrets
+import com.yasui.data.secrets.secretHint
 import com.yasui.domain.Appearance
 import com.yasui.domain.Seed
 import com.yasui.domain.ThemeMode
@@ -38,26 +41,31 @@ sealed interface Check {
     data class Failed(val error: ApiError) : Check
 }
 
+// Los secretos guardados nunca vuelven a la UI: el campo empieza vacío y solo
+// tiene lo que se escribe ahora; de lo guardado se ve `hint` (últimos 4).
 data class EbayForm(
     val clientId: String = "",
-    val clientSecret: String = "",
-    val stored: Boolean = false,
+    val newSecret: String = "",
+    val secretHint: String? = null,
+    val secretStored: Boolean = false,
     val dirty: Boolean = false,
     val check: Check = Check.Idle,
 ) {
-    val complete: Boolean get() = clientId.isNotBlank() && clientSecret.isNotBlank()
+    val complete: Boolean get() = clientId.isNotBlank() && (newSecret.isNotBlank() || secretStored)
 }
 
 data class OpenCodeForm(
-    val key: String = "",
+    val newKey: String = "",
+    val keyHint: String? = null,
+    val keyStored: Boolean = false,
     val plan: OpenCodePlan = OpenCodePlan.ZEN,
-    val stored: Boolean = false,
     val dirty: Boolean = false,
     // Chat por el plan elegido; Jev siempre por Zen (su saldo).
     val chatCheck: Check = Check.Idle,
     val jevCheck: Check = Check.Idle,
 ) {
     val testing: Boolean get() = chatCheck == Check.Running || jevCheck == Check.Running
+    val hasKey: Boolean get() = newKey.isNotBlank() || keyStored
 }
 
 data class CourierForm(
@@ -118,14 +126,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             val s = secrets.secrets.first()
             val a = agent.settings.first()
-            forms.update {
-                it.copy(
-                    ebay = EbayForm(s.ebayClientId, s.ebayClientSecret, stored = s.hasEbay),
-                    openCode = OpenCodeForm(s.openCodeKey, a.plan, stored = s.hasOpenCode),
-                    courier = CourierForm(a.courierCountry, a.courierZip),
-                    modelId = a.modelId,
-                )
-            }
+            forms.update { initialForms(s, a) }
         }
     }
 
@@ -142,29 +143,47 @@ class SettingsViewModel @Inject constructor(
     }
 
     override fun onEbayClientSecret(v: String) = forms.update {
-        it.copy(ebay = it.ebay.copy(clientSecret = v.trim(), dirty = true, check = Check.Idle))
+        it.copy(ebay = it.ebay.copy(newSecret = v.trim(), dirty = true, check = Check.Idle))
     }
 
+    // Campo vacío = probar con el secreto guardado (se lee aquí, no sube a la UI).
     override fun testEbay() {
         val f = forms.value.ebay
         if (!f.complete) return
         setEbayCheck(Check.Running)
         viewModelScope.launch {
-            setEbayCheck(ebayAuth.requestToken(f.clientId, f.clientSecret).toCheck())
+            val secret = f.newSecret.ifBlank { secrets.secrets.first().ebayClientSecret }
+            setEbayCheck(ebayAuth.requestToken(f.clientId, secret).toCheck())
         }
     }
 
     override fun saveEbay() = launch {
         val f = forms.value.ebay
-        secrets.saveEbay(f.clientId, f.clientSecret)
+        val secret = f.newSecret.ifBlank { secrets.secrets.first().ebayClientSecret }
+        secrets.saveEbay(f.clientId, secret)
         forms.update {
-            it.copy(ebay = it.ebay.copy(stored = f.complete, dirty = false), message = SettingsMessage.EBAY_SAVED)
+            it.copy(
+                ebay = it.ebay.copy(
+                    newSecret = "",
+                    secretHint = secretHint(secret),
+                    secretStored = secret.isNotBlank(),
+                    dirty = false,
+                ),
+                message = SettingsMessage.EBAY_SAVED,
+            )
+        }
+    }
+
+    override fun forgetEbaySecret() = launch {
+        secrets.clearEbaySecret()
+        forms.update {
+            it.copy(ebay = it.ebay.copy(newSecret = "", secretHint = null, secretStored = false, check = Check.Idle))
         }
     }
 
     // OpenCode
     override fun onOpenCodeKey(v: String) = forms.update {
-        it.copy(openCode = it.openCode.copy(key = v.trim(), dirty = true, chatCheck = Check.Idle, jevCheck = Check.Idle))
+        it.copy(openCode = it.openCode.copy(newKey = v.trim(), dirty = true, chatCheck = Check.Idle, jevCheck = Check.Idle))
     }
 
     override fun setPlan(plan: OpenCodePlan) = launch {
@@ -179,25 +198,41 @@ class SettingsViewModel @Inject constructor(
 
     override fun testOpenCode() {
         val f = forms.value.openCode
-        if (f.key.isBlank()) return
+        if (!f.hasKey) return
         forms.update { it.copy(openCode = it.openCode.copy(chatCheck = Check.Running, jevCheck = Check.Running)) }
         viewModelScope.launch {
-            val r = chatProbe.probe(f.key, f.plan).toCheck()
-            forms.update { it.copy(openCode = it.openCode.copy(chatCheck = r)) }
-        }
-        viewModelScope.launch {
-            val r = systemOne.probe(f.key).toCheck()
-            forms.update { it.copy(openCode = it.openCode.copy(jevCheck = r)) }
+            val key = f.newKey.ifBlank { secrets.secrets.first().openCodeKey }
+            launch {
+                val r = chatProbe.probe(key, f.plan).toCheck()
+                forms.update { it.copy(openCode = it.openCode.copy(chatCheck = r)) }
+            }
+            launch {
+                val r = systemOne.probe(key).toCheck()
+                forms.update { it.copy(openCode = it.openCode.copy(jevCheck = r)) }
+            }
         }
     }
 
     override fun saveOpenCode() = launch {
-        val key = forms.value.openCode.key
+        val key = forms.value.openCode.newKey
+        if (key.isBlank()) return@launch
         secrets.saveOpenCode(key)
         forms.update {
             it.copy(
-                openCode = it.openCode.copy(stored = key.isNotBlank(), dirty = false),
+                openCode = it.openCode.copy(newKey = "", keyHint = secretHint(key), keyStored = true, dirty = false),
                 message = SettingsMessage.OPENCODE_SAVED,
+            )
+        }
+    }
+
+    override fun forgetOpenCodeKey() = launch {
+        secrets.clearOpenCode()
+        forms.update {
+            it.copy(
+                openCode = it.openCode.copy(
+                    newKey = "", keyHint = null, keyStored = false,
+                    chatCheck = Check.Idle, jevCheck = Check.Idle,
+                )
             )
         }
     }
@@ -255,3 +290,20 @@ private fun ApiResult<*>.toCheck(): Check = when (this) {
     is ApiResult.Ok -> Check.Ok
     is ApiResult.Err -> Check.Failed(error)
 }
+
+// Estado inicial de los formularios. De los secretos solo pasan "hay uno
+// guardado" y sus últimos 4 caracteres: nunca el valor.
+fun initialForms(s: Secrets, a: AgentSettings): Forms = Forms(
+    ebay = EbayForm(
+        clientId = s.ebayClientId,
+        secretHint = secretHint(s.ebayClientSecret),
+        secretStored = s.ebayClientSecret.isNotBlank(),
+    ),
+    openCode = OpenCodeForm(
+        keyHint = secretHint(s.openCodeKey),
+        keyStored = s.hasOpenCode,
+        plan = a.plan,
+    ),
+    courier = CourierForm(a.courierCountry, a.courierZip),
+    modelId = a.modelId,
+)

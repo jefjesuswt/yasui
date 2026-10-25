@@ -24,6 +24,10 @@ data class Secrets(
     val hasOpenCode: Boolean get() = openCodeKey.isNotBlank()
 }
 
+// Lo único que la UI ve de un secreto guardado: sus últimos 4 caracteres.
+fun secretHint(secret: String): String? =
+    secret.trim().takeIf { it.length >= 8 }?.takeLast(4)
+
 // JSON en claro; AeadSerializer lo cifra antes de tocar disco.
 object SecretsSerializer : Serializer<Secrets> {
     private val json = Json { ignoreUnknownKeys = true }
@@ -50,5 +54,13 @@ class SecretStore @Inject constructor(private val store: DataStore<Secrets>) {
 
     suspend fun saveOpenCode(key: String) {
         store.updateData { it.copy(openCodeKey = key.trim()) }
+    }
+
+    suspend fun clearEbaySecret() {
+        store.updateData { it.copy(ebayClientSecret = "") }
+    }
+
+    suspend fun clearOpenCode() {
+        store.updateData { it.copy(openCodeKey = "") }
     }
 }

@@ -75,4 +75,8 @@
     <string name="check_jev_prefix">Jev (Zen)</string>
     <string name="err_no_funds">Sin saldo. Carga fondos en la consola de OpenCode</string>
     <string name="err_not_configured">Primero añade tus claves en Más</string>
+    <string name="secret_stored">Guardada</string>
+    <string name="secret_stored_hint">Guardada: ••••%1$s</string>
+    <string name="secret_replace_placeholder">Escribe para reemplazarla</string>
+    <string name="secret_forget">Borrar</string>
 </resources>
