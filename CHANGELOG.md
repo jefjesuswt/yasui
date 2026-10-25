@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- Chat redesign (v2, `docs/design/`): replies without a bubble, steps on one
+  collapsible line, picks as a card carousel with the best one marked,
+  comparison table that highlights the winning value per row, follow-up
+  suggestions from the agent, and a pill composer with attach button and
+  model chip. New attach sheet with recently seen listings.
 - Saved secrets (eBay client secret, OpenCode key) are never loaded back
   into Settings: the field starts empty and shows only the last 4
   characters, the eye toggle only reveals what is being typed, and saved

@@ -153,8 +153,8 @@
     <string name="new_chat">Nuevo chat</string>
     <string name="model_loading">Cargando modelo…</string>
     <string name="model_pick">Elige un modelo</string>
-    <string name="chat_empty_title">Pregúntale al agente</string>
-    <string name="chat_empty_body">Describe lo que quieres comprar. El agente busca en eBay, puntúa los anuncios y te explica sus elecciones. Adjunta anuncios desde Buscar para preguntar por ellos.</string>
+    <string name="chat_empty_title">¿Qué quieres comprar hoy?</string>
+    <string name="chat_empty_body">Busco en eBay, comparo los anuncios y te digo cuál conviene, con el envío a tu courier incluido.</string>
     <string name="suggest_minipc">La mini PC más barata con 16GB de RAM</string>
     <string name="suggest_gpu">RTX 3060 usada por menos de $250</string>
     <string name="suggest_compare">¿Lenovo M720q o Dell OptiPlex Micro?</string>
@@ -185,5 +185,24 @@
     <plurals name="summary_steps">
         <item quantity="one">%d paso</item>
         <item quantity="other">%d pasos</item>
+    </plurals>
+    <string name="my_picks">Mis elecciones</string>
+    <string name="best_pick">Recomendada</string>
+    <string name="attach">Adjuntar</string>
+    <string name="attach_title">Añadir al mensaje</string>
+    <string name="attach_camera">Cámara</string>
+    <string name="attach_photos">Fotos</string>
+    <string name="attach_search">Desde Buscar</string>
+    <string name="attach_recent">Vistos hace poco</string>
+    <string name="attach_none">Quitar adjuntos</string>
+    <string name="suggest_minipc_hint">Varias marcas</string>
+    <string name="suggest_gpu_hint">Con presupuesto</string>
+    <string name="suggest_compare_hint">Comparar</string>
+    <string name="suggest_monitor">Monitor de 27 pulgadas 1440p usado</string>
+    <string name="suggest_monitor_hint">Mejor precio</string>
+    <plurals name="attach_n">
+        <item quantity="one">Adjuntar %1$d</item>
+        <item quantity="many">Adjuntar %1$d</item>
+        <item quantity="other">Adjuntar %1$d</item>
     </plurals>
 </resources>

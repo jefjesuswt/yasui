@@ -9,6 +9,7 @@ import com.yasui.data.AgentPrefs
 import com.yasui.data.agent.AgentSession
 import com.yasui.data.agent.ShoppingAgent
 import com.yasui.data.chat.ChatDraft
+import com.yasui.data.chat.RecentListings
 import com.yasui.data.opencode.ChatModel
 import com.yasui.data.opencode.ModelCatalog
 import com.yasui.domain.AgentEvent
@@ -68,7 +69,12 @@ sealed interface ChatMessage {
         val parts: List<AgentPart> = emptyList(),
         val running: Boolean = true,
         val error: ApiError? = null,
-    ) : ChatMessage
+    ) : ChatMessage {
+        // Preguntas para seguir: las del último bloque de productos.
+        val followUps: List<String>
+            get() = parts.lastOrNull { it is AgentPart.Block && it.block is ChatBlock.Products }
+                ?.let { ((it as AgentPart.Block).block as ChatBlock.Products).followUps }.orEmpty()
+    }
 }
 
 // Sin modelo elegido o fuera del catálogo del plan: hay que elegir uno.
@@ -81,6 +87,8 @@ sealed interface ModelChoice {
 data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
     val attachments: List<Listing> = emptyList(),
+    // Vistos hace poco en Buscar, para la hoja de adjuntar.
+    val recent: List<Listing> = emptyList(),
     val running: Boolean = false,
     val model: ModelChoice = ModelChoice.Loading,
     val models: ModelsState = ModelsState.Closed,
@@ -90,6 +98,7 @@ data class ChatUiState(
 class ChatViewModel @Inject constructor(
     private val agent: ShoppingAgent,
     private val draft: ChatDraft,
+    private val recentListings: RecentListings,
     private val prefs: AgentPrefs,
     private val catalog: ModelCatalog,
 ) : ViewModel() {
@@ -101,7 +110,9 @@ class ChatViewModel @Inject constructor(
     private var job: Job? = null
     private var nextId = 0L
 
-    val state: StateFlow<ChatUiState> = combine(ui, draft.attached) { s, attached -> s.copy(attachments = attached) }
+    val state: StateFlow<ChatUiState> = combine(ui, draft.attached, recentListings.items) { s, attached, recent ->
+        s.copy(attachments = attached, recent = recent)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatUiState())
 
     init {
@@ -150,6 +161,13 @@ class ChatViewModel @Inject constructor(
     }
 
     fun removeAttachment(itemId: String) = draft.remove(itemId)
+
+    // Hoja de adjuntar: los marcados entran, los desmarcados de la lista salen.
+    fun applyRecent(selected: Set<String>) {
+        val (keep, drop) = recentListings.items.value.partition { it.itemId in selected }
+        drop.forEach { draft.remove(it.itemId) }
+        draft.attach(keep)
+    }
 
     fun openModels(refresh: Boolean = false) {
         ui.update { it.copy(models = ModelsState.Loading) }

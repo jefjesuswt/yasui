@@ -9,6 +9,7 @@ import com.yasui.data.AgentPrefs
 import com.yasui.data.AppearanceRepository
 import com.yasui.data.SearchHistory
 import com.yasui.data.chat.ChatDraft
+import com.yasui.data.chat.RecentListings
 import com.yasui.data.ebay.EbayBrowse
 import com.yasui.domain.ApiError
 import com.yasui.domain.ApiResult
@@ -105,6 +106,7 @@ sealed interface SearchEvent {
 class SearchViewModel @Inject constructor(
     private val ebay: EbayBrowse,
     private val draft: ChatDraft,
+    private val recentListings: RecentListings,
     private val history: SearchHistory,
     private val appearance: AppearanceRepository,
     agent: AgentPrefs,
@@ -226,6 +228,7 @@ class SearchViewModel @Inject constructor(
                 is Source.Text -> ebay.search(ui.value.filters.toQuery(source.q))
                 is Source.Similar -> ebay.searchSimilar(source.to, ui.value.filters.toQuery(""))
             }
+            if (r is ApiResult.Ok) recentListings.seen(r.value.listings.take(6))
             ui.update {
                 it.copy(
                     results = when (r) {

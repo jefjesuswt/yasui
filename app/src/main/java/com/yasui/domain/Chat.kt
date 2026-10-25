@@ -24,14 +24,16 @@ sealed interface LlmEvent {
 
 // Bloques ricos que el agente pide mostrar con sus herramientas.
 sealed interface ChatBlock {
-    data class Products(val title: String?, val items: List<RatedListing>) : ChatBlock
+    // `followUps`: preguntas cortas que el agente propone para seguir.
+    data class Products(val title: String?, val items: List<RatedListing>, val followUps: List<String> = emptyList()) : ChatBlock
     data class Comparison(val title: String?, val listings: List<Listing>, val rows: List<ComparisonRow>) : ChatBlock
 }
 
 // `score` null = Jev no disponible (sin key, sin saldo); se muestra sin puntaje.
 data class RatedListing(val listing: Listing, val score: AiScore?, val reason: String)
 
-data class ComparisonRow(val label: String, val values: List<String>)
+// `best`: columna ganadora en esta fila (índice), si el agente la marcó.
+data class ComparisonRow(val label: String, val values: List<String>, val best: Int? = null)
 
 // Lo que la UI ve del agente mientras trabaja.
 sealed interface AgentEvent {

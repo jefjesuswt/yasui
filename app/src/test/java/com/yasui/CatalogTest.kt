@@ -9,6 +9,7 @@ import com.yasui.data.SearchHistory
 import com.yasui.data.matchRecent
 import com.yasui.data.pushRecent
 import com.yasui.data.chat.ChatDraft
+import com.yasui.data.chat.RecentListings
 import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayAuth
 import com.yasui.data.ebay.EbayBrowse
@@ -198,7 +199,7 @@ class SearchViewModelTest {
         val prefs = PreferenceDataStoreFactory.create(scope = scope) { File(dir, "p.preferences_pb") }
         val agent = AgentPrefs(prefs)
         val browse = EbayBrowse(http, json, endpoints, EbayTokens(EbayAuth(http, json, endpoints), secrets, Clock { 0 }), agent)
-        return SearchViewModel(browse, draft, SearchHistory(prefs), DataStoreAppearanceRepository(prefs), agent, SavedStateHandle())
+        return SearchViewModel(browse, draft, RecentListings(), SearchHistory(prefs), DataStoreAppearanceRepository(prefs), agent, SavedStateHandle())
     }
 
     // Espera real (la red simulada corre en IO), con tope para no colgar el test.

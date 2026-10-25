@@ -237,7 +237,7 @@ fun ListingRow(
 
 // Etiquetas compartidas por rejilla y lista.
 @Composable
-private fun SpecBadges(listing: Listing, score: AiScore?, withCpu: Boolean) {
+internal fun SpecBadges(listing: Listing, score: AiScore?, withCpu: Boolean) {
     val cs = MaterialTheme.colorScheme
     listing.specs.ramGb?.let { InfoBadge(stringResource(R.string.spec_ram, it), Icons.Filled.Memory) }
     listing.specs.storageGb?.let { InfoBadge(storageText(it), Icons.Filled.Storage) }
@@ -257,7 +257,7 @@ private fun MenuItem(icon: ImageVector, label: String, onClick: () -> Unit) =
     DropdownMenuItem(text = { Text(label) }, leadingIcon = { Icon(icon, null) }, onClick = onClick)
 
 @Composable
-private fun ShippingLine(l: Listing, modifier: Modifier = Modifier) {
+internal fun ShippingLine(l: Listing, modifier: Modifier = Modifier) {
     val ship = l.shipping
     Text(
         when {

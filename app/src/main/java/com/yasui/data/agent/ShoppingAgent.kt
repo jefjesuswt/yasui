@@ -171,7 +171,7 @@ class ShoppingAgent @Inject constructor(
         val scores = scorer.scoreAll(userText, picks.map { it.first })
         val rated = picks.map { (l, reason) -> RatedListing(l, (scores[l.itemId] as? ApiResult.Ok)?.value, reason) }
         emit(AgentEvent.ToolFinished(activity, ok = true))
-        emit(AgentEvent.Block(ChatBlock.Products(args.str("title"), rated)))
+        emit(AgentEvent.Block(ChatBlock.Products(args.str("title"), rated, followUpsFrom(args))))
         return buildJsonObject {
             put("shown", rated.size)
             putJsonArray("scores") {
@@ -196,7 +196,7 @@ class ShoppingAgent @Inject constructor(
             val o = el as? JsonObject ?: return@mapNotNull null
             val values = o["values"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty()
                 .map { it.jsonPrimitive.contentOrNull.orEmpty() }
-            ComparisonRow(o.str("label").orEmpty(), values.take(listings.size))
+            ComparisonRow(o.str("label").orEmpty(), values.take(listings.size), o.num("best")?.toInt()?.takeIf { it in values.indices })
         }
         emit(AgentEvent.ToolStarted(ToolActivity.Comparing))
         emit(AgentEvent.ToolFinished(ToolActivity.Comparing, ok = true))
@@ -232,9 +232,9 @@ How to work:
 1. Turn vague requests into several specific searches (concrete models, generations, specs), at most about 6 per message. Use category_id when you know it (179 = desktops and mini PCs).
 2. Judge by total_usd. Watch out for parts and accessories, and for listings with "variations" (price shown is for one configuration only).
 3. Use get_item to confirm key specs when the title is ambiguous.
-4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal.
+4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups.
 5. When 2-4 finalists are close, or the user asks to compare, use show_comparison.
-6. Keep text short and do not repeat what the cards already show. Use the user's language.
+6. Keep text short and do not repeat what the cards already show. Use the user's language. No emojis.
 7. Ask one clarifying question only if it is essential (for example budget or condition).
 8. You never buy anything; the user buys on eBay.
 Listings the user attached appear inside <attached_listings>; their "id" works with every tool.

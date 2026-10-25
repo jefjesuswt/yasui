@@ -84,7 +84,7 @@ fun YasuiNavHost() {
                     onOpenChat = { nav.navigateTopLevel(ChatDest) },
                 )
             }
-            composable<ChatDest> { ChatScreen() }
+            composable<ChatDest> { ChatScreen(onOpenSearch = { nav.navigateTopLevel(SearchDest) }) }
             composable<SettingsDest> { SettingsScreen() }
         }
     }

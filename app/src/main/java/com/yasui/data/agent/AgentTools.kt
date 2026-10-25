@@ -60,6 +60,11 @@ object AgentTools {
                 "and returns the scores. Give each a 1-2 line reason in the user's language.",
             schema(required = listOf("items")) {
                 string("title", "Short heading for the cards")
+                putJsonObject("follow_ups") {
+                    put("type", "array")
+                    put("description", "2-3 very short follow-up questions the user may tap next, in their language")
+                    putJsonObject("items") { put("type", "string") }
+                }
                 putJsonObject("items") {
                     put("type", "array")
                     putJsonObject("items") {
@@ -86,6 +91,10 @@ object AgentTools {
                         putJsonObject("properties") {
                             putJsonObject("label") { put("type", "string") }
                             putJsonObject("values") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                            putJsonObject("best") {
+                                put("type", "integer")
+                                put("description", "0-based index of the clearly better value in this row; omit if tied or subjective")
+                            }
                         }
                         putJsonArray("required") { add("label"); add("values") }
                     }
@@ -120,6 +129,11 @@ fun searchQueryFrom(args: JsonObject): SearchQuery = SearchQuery(
 )
 
 data class ShowItem(val itemId: String, val reason: String)
+
+fun followUpsFrom(args: JsonObject): List<String> =
+    args["follow_ups"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty()
+        .mapNotNull { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()?.trim()?.takeIf { s -> s.isNotEmpty() && s.length <= 60 } }
+        .take(3)
 
 fun showItemsFrom(args: JsonObject): List<ShowItem> =
     args["items"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty().mapNotNull { el ->
