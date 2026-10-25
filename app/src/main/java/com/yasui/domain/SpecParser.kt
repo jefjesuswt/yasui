@@ -30,7 +30,9 @@ object SpecParser {
     fun parse(title: String, aspects: Map<String, String> = emptyMap()): Specs {
         val fromTitle = fromTitle(title)
         return Specs(
-            ramGb = aspectGb(aspects, "RAM Size", "Memory") ?: fromTitle.ramGb,
+            // Los aspects los rellena el vendedor: una RAM imposible (p. ej. el
+            // disco en "Memory") se descarta y manda el título.
+            ramGb = aspectGb(aspects, "RAM Size", "Memory")?.takeIf { it in RAM_SIZES } ?: fromTitle.ramGb,
             storageGb = aspectGb(aspects, "SSD Capacity", "Hard Drive Capacity") ?: fromTitle.storageGb,
             cpu = aspects["Processor"]?.takeIf { it.isNotBlank() } ?: fromTitle.cpu,
             formFactor = aspects["Form Factor"]?.takeIf { it.isNotBlank() } ?: fromTitle.formFactor,

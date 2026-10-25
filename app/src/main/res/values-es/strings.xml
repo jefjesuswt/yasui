@@ -149,4 +149,84 @@
     <string name="action_search">Buscar</string>
     <string name="list_view">Vista de lista</string>
     <string name="grid_view">Vista de cuadrícula</string>
+    <string name="tab_chat">Chat</string>
+    <string name="new_chat">Nuevo chat</string>
+    <string name="model_loading">Cargando modelo…</string>
+    <string name="model_pick">Elige un modelo</string>
+    <string name="chat_empty_title">¿Qué quieres comprar hoy?</string>
+    <string name="chat_empty_body">Busco en eBay, comparo los anuncios y te digo cuál conviene, con el envío a tu courier incluido.</string>
+    <string name="suggest_minipc">La mini PC más barata con 16GB de RAM</string>
+    <string name="suggest_gpu">RTX 3060 usada por menos de $250</string>
+    <string name="suggest_compare">¿Lenovo M720q o Dell OptiPlex Micro?</string>
+    <string name="agent_thinking">Pensando…</string>
+    <string name="chat_hint">Pide una oferta…</string>
+    <string name="chat_hint_attached">Pregunta por los anuncios adjuntos…</string>
+    <string name="remove_attachment">Quitar</string>
+    <string name="stop">Detener</string>
+    <string name="send">Enviar</string>
+    <string name="activity_searching">Buscando en eBay: %1$s</string>
+    <string name="activity_reading">Leyendo anuncio: %1$s</string>
+    <string name="activity_comparing">Armando la comparativa</string>
+    <string name="scores_unavailable">Puntaje IA no disponible: revisa la clave de OpenCode y tu saldo de Zen</string>
+    <string name="view_chat">Ver chat</string>
+    <plurals name="activity_scoring">
+        <item quantity="one">Puntuando %d anuncio con IA</item>
+        <item quantity="other">Puntuando %d anuncios con IA</item>
+    </plurals>
+    <string name="show_steps">Ver pasos</string>
+    <plurals name="summary_searches">
+        <item quantity="one">%d búsqueda</item>
+        <item quantity="other">%d búsquedas</item>
+    </plurals>
+    <plurals name="summary_reads">
+        <item quantity="one">%d anuncio leído</item>
+        <item quantity="other">%d anuncios leídos</item>
+    </plurals>
+    <plurals name="summary_steps">
+        <item quantity="one">%d paso</item>
+        <item quantity="other">%d pasos</item>
+    </plurals>
+    <string name="my_picks">Mis elecciones</string>
+    <string name="best_pick">Recomendada</string>
+    <string name="attach">Adjuntar</string>
+    <string name="attach_title">Añadir al mensaje</string>
+    <string name="attach_camera">Cámara</string>
+    <string name="attach_photos">Fotos</string>
+    <string name="attach_search">Desde Buscar</string>
+    <string name="attach_recent">Vistos hace poco</string>
+    <string name="attach_none">Quitar adjuntos</string>
+    <string name="suggest_minipc_hint">Varias marcas</string>
+    <string name="suggest_gpu_hint">Con presupuesto</string>
+    <string name="suggest_compare_hint">Comparar</string>
+    <string name="suggest_monitor">Monitor de 27 pulgadas 1440p usado</string>
+    <string name="suggest_monitor_hint">Mejor precio</string>
+    <plurals name="attach_n">
+        <item quantity="one">Adjuntar %1$d</item>
+        <item quantity="many">Adjuntar %1$d</item>
+        <item quantity="other">Adjuntar %1$d</item>
+    </plurals>
+    <string name="settings_tavily">Investigación web (Tavily)</string>
+    <string name="tavily_key">API key de Tavily</string>
+    <string name="tavily_help">Permite al agente investigar modelos, reseñas y opiniones de Reddit antes de buscar en eBay. Plan gratis: 1000 búsquedas al mes en tavily.com. Se guarda cifrada solo en este teléfono.</string>
+    <string name="check_ok_tavily">Tavily: conectado</string>
+    <string name="saved_tavily">Key de Tavily guardada</string>
+    <string name="sources">Fuentes</string>
+    <string name="activity_web">Investigando: %1$s</string>
+    <string name="activity_web_site">Buscando en %1$s: %2$s</string>
+    <string name="activity_page">Leyendo %1$s</string>
+    <plurals name="summary_web">
+        <item quantity="one">%1$d búsqueda web</item>
+        <item quantity="many">%1$d búsquedas web</item>
+        <item quantity="other">%1$d búsquedas web</item>
+    </plurals>
+    <plurals name="summary_pages">
+        <item quantity="one">%1$d página leída</item>
+        <item quantity="many">%1$d páginas leídas</item>
+        <item quantity="other">%1$d páginas leídas</item>
+    </plurals>
+    <plurals name="more_sources">
+        <item quantity="one">%1$d fuente más</item>
+        <item quantity="many">%1$d fuentes más</item>
+        <item quantity="other">%1$d fuentes más</item>
+    </plurals>
 </resources>

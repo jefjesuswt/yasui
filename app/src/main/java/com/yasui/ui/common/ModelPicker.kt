@@ -1,4 +1,4 @@
-package com.yasui.ui.settings
+package com.yasui.ui.common
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +41,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yasui.R
 import com.yasui.data.opencode.ChatModel
-import com.yasui.ui.common.InfoBadge
+import com.yasui.domain.ApiError
 import java.util.Locale
+
+// Estado del selector de modelos (Ajustes y chat).
+sealed interface ModelsState {
+    data object Closed : ModelsState
+    data object Loading : ModelsState
+    data class Loaded(val models: List<ChatModel>) : ModelsState
+    data class Failed(val error: ApiError) : ModelsState
+}
 
 // Hoja con el catálogo: buscador, badges (imagen, gratis, precio) y los que
 // aún no tienen adaptador en gris con "Pronto".

@@ -1,0 +1,245 @@
+package com.yasui.data.agent
+
+import com.yasui.domain.ChatBlock
+import com.yasui.domain.ConditionGroup
+import com.yasui.domain.SearchQuery
+import com.yasui.domain.SearchSort
+import com.yasui.domain.ToolSpec
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+
+// Herramientas que ve el modelo. Las de datos (search_ebay, get_item) traen
+// anuncios; las de presentación (show_*) dibujan bloques en el chat.
+object AgentTools {
+    const val SEARCH = "search_ebay"
+    const val GET_ITEM = "get_item"
+    const val SHOW_PRODUCTS = "show_products"
+    const val SHOW_COMPARISON = "show_comparison"
+    const val SHOW_TABLE = "show_table"
+    const val WEB_SEARCH = "web_search"
+    const val READ_PAGES = "read_pages"
+
+    const val MAX_SEARCH_LIMIT = 30
+    const val MAX_SHOWN = 8
+
+    const val MAX_TABLE_ROWS = 10
+    const val MAX_TABLE_COLUMNS = 5
+    const val MAX_PAGES = 3
+
+    // Solo mostrar: para los últimos pasos del turno.
+    val presentation: List<ToolSpec> get() = all.filter { it.name in setOf(SHOW_PRODUCTS, SHOW_COMPARISON, SHOW_TABLE) }
+
+    // Las de investigación solo si hay key de Tavily.
+    fun forTurn(web: Boolean): List<ToolSpec> = if (web) all + research else all
+
+    val research: List<ToolSpec> = listOf(
+        ToolSpec(
+            WEB_SEARCH,
+            "Search the web for research before shopping: which models fit the user's criteria, real-world " +
+                "opinions, known problems, typical used prices. Use sites=[\"reddit.com\"] for community opinions.",
+            schema(required = listOf("query")) {
+                string("query", "What to look up, in English for better results")
+                putJsonObject("sites") {
+                    put("type", "array")
+                    put("description", "Only these domains, e.g. [\"reddit.com\"] or [\"techpowerup.com\"]; omit for the whole web")
+                    putJsonObject("items") { put("type", "string") }
+                }
+                boolean("recent", "Only pages from the last year")
+            },
+        ),
+        ToolSpec(
+            READ_PAGES,
+            "Read up to $MAX_PAGES pages from web_search results when the snippets are not enough.",
+            schema(required = listOf("urls")) {
+                putJsonObject("urls") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                string("focus", "What you are looking for in those pages")
+            },
+        ),
+    )
+
+    val all: List<ToolSpec> = listOf(
+        ToolSpec(
+            SEARCH,
+            "Search eBay US listings. Prices include shipping to the user's courier. Run several specific " +
+                "searches (concrete models and specs) rather than one generic query.",
+            schema(required = listOf("query")) {
+                string("query", "Keywords, e.g. \"lenovo m920q 16gb\"")
+                number("min_price", "Minimum item price in USD")
+                number("max_price", "Maximum item price in USD")
+                enumArray("conditions", listOf("new", "refurbished", "used"), "Allowed conditions; omit for any (parts excluded)")
+                string("category_id", "eBay category id, e.g. 179 for desktops and mini PCs")
+                boolean("free_shipping", "Only listings with free shipping")
+                enumString("sort", listOf("best_match", "total_low", "total_high", "newest"), "Order; total includes shipping")
+                integer("limit", "How many listings (1-$MAX_SEARCH_LIMIT, default 20)")
+            },
+        ),
+        ToolSpec(
+            GET_ITEM,
+            "Get full details of one listing (item specifics, condition notes, description) to verify specs.",
+            schema(required = listOf("item_id")) { string("item_id", "The listing id from search results") },
+        ),
+        ToolSpec(
+            SHOW_PRODUCTS,
+            "Show listings to the user as cards, best first (up to $MAX_SHOWN). The app scores each one 1-10 " +
+                "and returns the scores. Give each a 1-2 line reason in the user's language.",
+            schema(required = listOf("items")) {
+                string("title", "Short heading for the cards")
+                putJsonObject("follow_ups") {
+                    put("type", "array")
+                    put("description", "2-3 very short follow-up questions the user may tap next, in their language")
+                    putJsonObject("items") { put("type", "string") }
+                }
+                putJsonObject("items") {
+                    put("type", "array")
+                    putJsonObject("items") {
+                        put("type", "object")
+                        putJsonObject("properties") {
+                            putJsonObject("item_id") { put("type", "string") }
+                            putJsonObject("reason") { put("type", "string") }
+                        }
+                        putJsonArray("required") { add("item_id"); add("reason") }
+                    }
+                }
+            },
+        ),
+        ToolSpec(
+            SHOW_TABLE,
+            "Show a compact summary table inside the chat: candidate models, specs, a metric you computed " +
+                "(e.g. USD per GB of VRAM), research findings. 2-$MAX_TABLE_COLUMNS short columns, up to $MAX_TABLE_ROWS rows.",
+            schema(required = listOf("columns", "rows")) {
+                string("title", "Short heading")
+                putJsonObject("columns") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                putJsonObject("rows") {
+                    put("type", "array")
+                    put("description", "Each row is an array of cell strings, same order as columns")
+                    putJsonObject("items") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                }
+                integer("highlight_row", "0-based index of the recommended row")
+                string("note", "One short line under the table (caveat or how the metric was computed)")
+            },
+        ),
+        ToolSpec(
+            SHOW_COMPARISON,
+            "Show a comparison table of 2-4 listings: one row per attribute, one value per listing (same order as item_ids).",
+            schema(required = listOf("item_ids", "rows")) {
+                string("title", "Short heading for the table")
+                putJsonObject("item_ids") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                putJsonObject("rows") {
+                    put("type", "array")
+                    putJsonObject("items") {
+                        put("type", "object")
+                        putJsonObject("properties") {
+                            putJsonObject("label") { put("type", "string") }
+                            putJsonObject("values") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                            putJsonObject("best") {
+                                put("type", "integer")
+                                put("description", "0-based index of the clearly better value in this row; omit if tied or subjective")
+                            }
+                        }
+                        putJsonArray("required") { add("label"); add("values") }
+                    }
+                }
+            },
+        ),
+    )
+}
+
+// Pura: argumentos de search_ebay → consulta. Valores raros se ignoran.
+fun searchQueryFrom(args: JsonObject): SearchQuery = SearchQuery(
+    q = args.str("query").orEmpty(),
+    priceMin = args.num("min_price")?.toBigDecimal(),
+    priceMax = args.num("max_price")?.toBigDecimal(),
+    conditions = args["conditions"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty().mapNotNull {
+        when (it.jsonPrimitive.contentOrNull?.lowercase()) {
+            "new" -> ConditionGroup.NEW
+            "refurbished" -> ConditionGroup.REFURBISHED
+            "used" -> ConditionGroup.USED
+            else -> null
+        }
+    }.toSet(),
+    categoryIds = listOfNotNull(args.str("category_id")?.takeIf { it.all(Char::isDigit) }),
+    freeShipping = args["free_shipping"]?.jsonPrimitive?.booleanOrNull == true,
+    sort = when (args.str("sort")) {
+        "total_low" -> SearchSort.TOTAL_ASC
+        "total_high" -> SearchSort.TOTAL_DESC
+        "newest" -> SearchSort.NEWLY_LISTED
+        else -> SearchSort.BEST_MATCH
+    },
+    limit = (args["limit"]?.jsonPrimitive?.intOrNull ?: 20).coerceIn(1, AgentTools.MAX_SEARCH_LIMIT),
+)
+
+data class ShowItem(val itemId: String, val reason: String)
+
+// Pura: argumentos de show_table → bloque, recortado a lo que cabe en el chat.
+fun tableFrom(args: JsonObject): ChatBlock.Table? {
+    val columns = args.strings("columns").take(AgentTools.MAX_TABLE_COLUMNS).map { it.take(24) }
+    if (columns.size < 2) return null
+    val rows = args["rows"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty().mapNotNull { row ->
+        val cells = runCatching { row.jsonArray }.getOrNull() ?: return@mapNotNull null
+        List(columns.size) { i -> cells.getOrNull(i)?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }.orEmpty().take(40) }
+    }.take(AgentTools.MAX_TABLE_ROWS)
+    if (rows.isEmpty()) return null
+    return ChatBlock.Table(
+        title = args.str("title"),
+        columns = columns,
+        rows = rows,
+        highlight = args.num("highlight_row")?.toInt()?.takeIf { it in rows.indices },
+        note = args.str("note")?.take(240),
+    )
+}
+
+// Dominios de web_search: solo el host ("https://www.reddit.com/r/x" → "reddit.com").
+fun sitesFrom(args: JsonObject): List<String> = args.strings("sites").mapNotNull { hostOf(it) }.distinct().take(5)
+
+fun hostOf(url: String): String? =
+    url.trim().substringAfter("://").substringBefore('/').substringBefore('?').removePrefix("www.").lowercase()
+        .takeIf { it.contains('.') && it.all { c -> c.isLetterOrDigit() || c == '.' || c == '-' } }
+
+internal fun JsonObject.strings(k: String): List<String> =
+    this[k]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty()
+        .mapNotNull { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()?.trim()?.takeIf { s -> s.isNotEmpty() } }
+
+fun followUpsFrom(args: JsonObject): List<String> =
+    args["follow_ups"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty()
+        .mapNotNull { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()?.trim()?.takeIf { s -> s.isNotEmpty() && s.length <= 60 } }
+        .take(3)
+
+fun showItemsFrom(args: JsonObject): List<ShowItem> =
+    args["items"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty().mapNotNull { el ->
+        val o = el as? JsonObject ?: return@mapNotNull null
+        val id = o.str("item_id") ?: return@mapNotNull null
+        ShowItem(id, o.str("reason").orEmpty())
+    }.take(AgentTools.MAX_SHOWN)
+
+internal fun JsonObject.str(k: String): String? = this[k]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
+internal fun JsonObject.num(k: String): Double? = this[k]?.let { runCatching { it.jsonPrimitive.doubleOrNull }.getOrNull() }
+
+private fun schema(required: List<String>, props: JsonObjectBuilder.() -> Unit): JsonObject = buildJsonObject {
+    put("type", "object")
+    putJsonObject("properties", props)
+    putJsonArray("required") { required.forEach { add(it) } }
+}
+
+private fun JsonObjectBuilder.string(name: String, desc: String) = putJsonObject(name) { put("type", "string"); put("description", desc) }
+private fun JsonObjectBuilder.number(name: String, desc: String) = putJsonObject(name) { put("type", "number"); put("description", desc) }
+private fun JsonObjectBuilder.integer(name: String, desc: String) = putJsonObject(name) { put("type", "integer"); put("description", desc) }
+private fun JsonObjectBuilder.boolean(name: String, desc: String) = putJsonObject(name) { put("type", "boolean"); put("description", desc) }
+private fun JsonObjectBuilder.enumString(name: String, values: List<String>, desc: String) = putJsonObject(name) {
+    put("type", "string"); put("description", desc); putJsonArray("enum") { values.forEach { add(it) } }
+}
+private fun JsonObjectBuilder.enumArray(name: String, values: List<String>, desc: String) = putJsonObject(name) {
+    put("type", "array"); put("description", desc)
+    putJsonObject("items") { put("type", "string"); putJsonArray("enum") { values.forEach { add(it) } } }
+}

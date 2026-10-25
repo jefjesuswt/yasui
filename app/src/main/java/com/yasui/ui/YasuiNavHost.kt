@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -30,22 +32,25 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.yasui.R
+import com.yasui.ui.chat.ChatScreen
 import com.yasui.ui.search.SearchScreen
 import com.yasui.ui.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
 // Rutas tipadas. Los destinos de primer nivel salen en la navbar.
 @Serializable data object SearchDest
+@Serializable data object ChatDest
 @Serializable data object SettingsDest
 
 private data class TopLevel(val route: Any, val label: Int, val on: ImageVector, val off: ImageVector)
 
 private val TopLevels = listOf(
     TopLevel(SearchDest, R.string.tab_search, Icons.Filled.Search, Icons.Outlined.Search),
+    TopLevel(ChatDest, R.string.tab_chat, Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
     TopLevel(SettingsDest, R.string.tab_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz),
 )
 
-// Navbar estilo Mihon (como Nimbo), pero con back stack real: cada pestaña
+// Navbar estilo Mihon (como Nimbo): Buscar · Chat · Más, pero con back stack real: cada pestaña
 // guarda y restaura su estado y "atrás" vuelve a Buscar antes de salir.
 @Composable
 fun YasuiNavHost() {
@@ -73,7 +78,13 @@ fun YasuiNavHost() {
             startDestination = SearchDest,
             modifier = Modifier.padding(pad).consumeWindowInsets(pad),
         ) {
-            composable<SearchDest> { SearchScreen(onOpenSettings = { nav.navigateTopLevel(SettingsDest) }) }
+            composable<SearchDest> {
+                SearchScreen(
+                    onOpenSettings = { nav.navigateTopLevel(SettingsDest) },
+                    onOpenChat = { nav.navigateTopLevel(ChatDest) },
+                )
+            }
+            composable<ChatDest> { ChatScreen(onOpenSearch = { nav.navigateTopLevel(SearchDest) }) }
             composable<SettingsDest> { SettingsScreen() }
         }
     }

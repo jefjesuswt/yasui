@@ -19,9 +19,12 @@ data class Secrets(
     val ebayClientId: String = "",
     val ebayClientSecret: String = "",
     val openCodeKey: String = "",
+    // Búsqueda web del agente (Tavily).
+    val tavilyKey: String = "",
 ) {
     val hasEbay: Boolean get() = ebayClientId.isNotBlank() && ebayClientSecret.isNotBlank()
     val hasOpenCode: Boolean get() = openCodeKey.isNotBlank()
+    val hasTavily: Boolean get() = tavilyKey.isNotBlank()
 }
 
 // Lo único que la UI ve de un secreto guardado: sus últimos 4 caracteres.
@@ -62,5 +65,13 @@ class SecretStore @Inject constructor(private val store: DataStore<Secrets>) {
 
     suspend fun clearOpenCode() {
         store.updateData { it.copy(openCodeKey = "") }
+    }
+
+    suspend fun saveTavily(key: String) {
+        store.updateData { it.copy(tavilyKey = key.trim()) }
+    }
+
+    suspend fun clearTavily() {
+        store.updateData { it.copy(tavilyKey = "") }
     }
 }

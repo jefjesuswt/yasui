@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasui.R
+import com.yasui.ui.common.ModelPickerSheet
+import com.yasui.ui.common.ModelsState
 import com.yasui.data.opencode.OpenCodePlan
 import com.yasui.domain.Seed
 import com.yasui.domain.ThemeMode
@@ -76,6 +78,10 @@ interface SettingsActions {
     fun testOpenCode()
     fun saveOpenCode()
     fun forgetOpenCodeKey()
+    fun onTavilyKey(v: String)
+    fun testTavily()
+    fun saveTavily()
+    fun forgetTavilyKey()
     fun openModels(refresh: Boolean = false)
     fun closeModels()
     fun pickModel(id: String)
@@ -117,6 +123,9 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                         sub = f.modelId ?: stringResource(R.string.model_none),
                         onClick = { actions.openModels() }
                     )
+                }
+                Group(stringResource(R.string.settings_tavily)) {
+                    TavilySection(f.tavily, actions::onTavilyKey, actions::forgetTavilyKey, actions::testTavily, actions::saveTavily)
                 }
                 Group(stringResource(R.string.settings_courier)) {
                     CourierSection(f.courier, actions::onCountry, actions::onZip, actions::saveCourier)
@@ -195,6 +204,7 @@ private val SettingsMessage.text: Int
     get() = when (this) {
         SettingsMessage.EBAY_SAVED -> R.string.saved_ebay
         SettingsMessage.OPENCODE_SAVED -> R.string.saved_opencode
+        SettingsMessage.TAVILY_SAVED -> R.string.saved_tavily
         SettingsMessage.COURIER_SAVED -> R.string.saved_courier
         SettingsMessage.MODEL_SAVED -> R.string.saved_model
     }

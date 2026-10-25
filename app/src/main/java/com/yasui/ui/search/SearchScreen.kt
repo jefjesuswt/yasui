@@ -60,6 +60,7 @@ import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSearchBarState
@@ -96,7 +97,7 @@ import com.yasui.ui.common.EmptyState
 import com.yasui.ui.common.ListingCard
 import com.yasui.ui.common.ListingRow
 import com.yasui.ui.common.YasuiTopBar
-import com.yasui.ui.settings.errorText
+import com.yasui.ui.common.errorText
 import java.math.BigDecimal
 import kotlinx.coroutines.launch
 
@@ -105,7 +106,7 @@ import kotlinx.coroutines.launch
 // completa con el historial.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onOpenSettings: () -> Unit, vm: SearchViewModel = hiltViewModel()) {
+fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, vm: SearchViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
     val res = LocalResources.current
@@ -115,8 +116,13 @@ fun SearchScreen(onOpenSettings: () -> Unit, vm: SearchViewModel = hiltViewModel
     LaunchedEffect(vm) {
         vm.oneShot.collect { e ->
             when (e) {
-                is SearchEvent.Attached ->
-                    snack.showSnackbar(res.getQuantityString(R.plurals.attached_to_chat, e.total, e.added, e.total))
+                is SearchEvent.Attached -> {
+                    val r = snack.showSnackbar(
+                        res.getQuantityString(R.plurals.attached_to_chat, e.total, e.added, e.total),
+                        actionLabel = res.getString(R.string.view_chat),
+                    )
+                    if (r == SnackbarResult.ActionPerformed) onOpenChat()
+                }
             }
         }
     }

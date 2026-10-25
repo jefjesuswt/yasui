@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yasui.R
+import com.yasui.ui.common.errorText
 import com.yasui.domain.ApiError
 import com.yasui.data.opencode.OpenCodePlan
 
@@ -95,6 +96,20 @@ fun OpenCodeSection(
         CheckLine(form.jevCheck, okText = stringResource(R.string.check_ok_jev), failPrefix = stringResource(R.string.check_jev_prefix))
         FormButtons(
             canTest = form.hasKey && !form.testing,
+            canSave = form.dirty,
+            onTest = onTest,
+            onSave = onSave,
+        )
+    }
+}
+
+@Composable
+fun TavilySection(form: TavilyForm, onKey: (String) -> Unit, onForgetKey: () -> Unit, onTest: () -> Unit, onSave: () -> Unit) {
+    FormColumn(help = stringResource(R.string.tavily_help)) {
+        SecretField(form.newKey, onKey, stringResource(R.string.tavily_key), form.keyHint, form.keyStored, onForgetKey)
+        CheckLine(form.check, okText = stringResource(R.string.check_ok_tavily))
+        FormButtons(
+            canTest = form.hasKey && form.check != Check.Running,
             canSave = form.dirty,
             onTest = onTest,
             onSave = onSave,
@@ -244,17 +259,6 @@ private fun FormButtons(canTest: Boolean, canSave: Boolean, onTest: () -> Unit, 
     }
 }
 
-@Composable
-fun errorText(e: ApiError): String = when (e) {
-    ApiError.InvalidCredentials -> stringResource(R.string.err_invalid)
-    ApiError.NoFunds -> stringResource(R.string.err_no_funds)
-    ApiError.NotConfigured -> stringResource(R.string.err_not_configured)
-    is ApiError.RateLimited -> e.retryAfterSeconds?.let { stringResource(R.string.err_rate_after, it) }
-        ?: stringResource(R.string.err_rate)
-    is ApiError.Network -> stringResource(R.string.err_network)
-    is ApiError.Http -> stringResource(R.string.err_http, e.code)
-    is ApiError.Parse -> stringResource(R.string.err_parse)
-}
 
 private val OpenCodePlan.label: Int
     get() = when (this) {

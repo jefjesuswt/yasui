@@ -6,7 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Web research for the agent with Tavily (key in Settings, stored
+  encrypted): `web_search` (whole web or specific sites such as Reddit)
+  and `read_pages`, with a per-message budget. The agent turns
+  open-ended requests into criteria and a metric before searching eBay.
+- `show_table`: compact summary tables inside the chat (candidate models,
+  computed metrics), with the recommended row highlighted.
+- Sources block at the end of an answer that used web research.
+
 ### Changed
+- Chat redesign (v2, `docs/design/`): replies without a bubble, steps on one
+  collapsible line, picks as a card carousel with the best one marked,
+  comparison table that highlights the winning value per row, follow-up
+  suggestions from the agent, and a pill composer with attach button and
+  model chip. New attach sheet with recently seen listings.
 - Saved secrets (eBay client secret, OpenCode key) are never loaded back
   into Settings: the field starts empty and shows only the last 4
   characters, the eye toggle only reveals what is being typed, and saved
@@ -19,6 +33,11 @@ All notable changes to this project are documented here. The format follows
   secrets can be deleted. Connection tests use the saved value internally.
 
 ### Added
+- Chat tab with a shopping agent (OpenCode, streaming, tool calling): it
+  runs several concrete eBay searches, reads listings to verify specs,
+  shows its picks as cards scored 1-10 by Jev with a short reason, and
+  builds comparison tables. Model picker in the chat, listings attached
+  from Search, collapsible step panel, stop, retry and new chat.
 - Catalog: eBay search with sort, price, condition, Buy It Now and
   free-shipping filters, infinite scroll and a two-column grid of listing
   cards (image, total cost to the courier ZIP, seller rating, parsed specs,

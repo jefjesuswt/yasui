@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yasui · Chat v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: Material 3 "Ocean" oscuro, los mismos de ui/theme/Theme.kt. */
+:root{
+  --surface:#111315; --c-low:#191C1E; --c:#1D2022; --c-high:#282A2D; --c-highest:#333538;
+  --on:#E2E2E5; --on-var:#C3C6CF; --outline:#8D9099; --outline-var:#43474E;
+  --primary:#ADC6FF; --on-primary:#102F60; --p-cont:#294786; --on-p-cont:#D8E2FF;
+  --s-cont:#3E4759; --on-s-cont:#D9E2F3; --t-cont:#523F60; --on-t-cont:#F0DBFF;
+  --err-cont:#93000A; --on-err-cont:#FFDAD6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0A0B0C;color:var(--on);font-family:"Roboto Flex",system-ui,sans-serif;padding:32px 16px 64px}
+h1.page{font-weight:500;font-size:22px;margin:0 auto 6px;max-width:1720px}
+p.lead{color:var(--on-var);font-size:14px;margin:0 auto 28px;max-width:1720px;line-height:1.5}
+.board{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;max-width:1720px;margin:0 auto}
+.frame{width:390px}
+.frame>h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--on-var);margin-bottom:10px}
+.phone{position:relative;width:390px;height:844px;background:var(--surface);border-radius:36px;overflow:hidden;
+  box-shadow:0 0 0 1px #24272a,0 30px 80px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.status{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:13px;color:var(--on-var)}
+/* Barra superior: título del chat + modelo, sin caja. */
+.top{height:56px;display:flex;align-items:center;gap:8px;padding:0 8px 0 4px}
+.icon-btn{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;color:var(--on-var)}
+.icon-btn svg{width:22px;height:22px}
+.top .title{flex:1;min-width:0;text-align:center}
+.top .title b{display:block;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .title span{font-size:12px;color:var(--on-var)}
+.scroll{flex:1;overflow:hidden;padding:4px 20px 0}
+/* Composer: pastilla con adjuntos dentro, + y modelo abajo, enviar redondo. */
+.composer{margin:8px 12px 10px;background:var(--c-high);border-radius:28px;padding:12px 10px 10px 16px;box-shadow:0 0 0 1px var(--outline-var)}
+.composer .field{font-size:16px;color:var(--on-var);padding:2px 4px 10px 0;min-height:28px}
+.composer .field.typed{color:var(--on)}
+.composer .row{display:flex;align-items:center;gap:8px}
+.round{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;background:var(--c-highest);color:var(--on)}
+.round svg{width:20px;height:20px}
+.model{height:36px;border-radius:18px;padding:0 12px 0 10px;display:flex;align-items:center;gap:6px;background:var(--c-highest);font-size:14px;color:var(--on)}
+.model svg{width:16px;height:16px;color:var(--primary)}
+.send{margin-left:auto;width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:var(--primary);color:var(--on-primary)}
+.send.off{background:var(--c-highest);color:var(--outline)}
+.send svg{width:20px;height:20px}
+.nav{height:72px;background:var(--c);display:flex;justify-content:space-around;align-items:center;font-size:12px;color:var(--on-var)}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.nav i{width:56px;height:30px;border-radius:15px;display:grid;place-items:center}
+.nav .on i{background:var(--s-cont);color:var(--on-s-cont)}
+.nav .on{color:var(--on)}
+.nav svg{width:22px;height:22px}
+/* Inicio */
+.hello{padding:72px 4px 0}
+.hello .mark{width:44px;height:44px;border-radius:22px;background:var(--p-cont);display:grid;place-items:center;margin-bottom:20px}
+.hello .mark svg{width:24px;height:24px;color:var(--on-p-cont)}
+.hello h3{font-size:30px;line-height:1.15;font-weight:450;letter-spacing:-.01em}
+.hello p{color:var(--on-var);font-size:15px;line-height:1.5;margin-top:10px}
+.sugg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:28px}
+.sugg div{background:var(--c);border-radius:20px;padding:14px;min-height:104px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 0 1px var(--outline-var)}
+.sugg svg{width:20px;height:20px;color:var(--primary)}
+.sugg b{font-weight:500;font-size:14px;line-height:1.35}
+.sugg span{font-size:12px;color:var(--on-var)}
+/* Mensajes */
+.user{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:8px 0 22px}
+.bubble{background:var(--c-high);border-radius:22px 22px 6px 22px;padding:11px 15px;font-size:15.5px;line-height:1.45;max-width:300px}
+.thumbs{display:flex;gap:8px}
+.thumb{width:64px;height:64px;border-radius:14px;background:var(--c-highest);position:relative;overflow:hidden;box-shadow:0 0 0 1px var(--outline-var)}
+.thumb .px{position:absolute;inset:10px 14px;border-radius:6px;background:linear-gradient(160deg,#2c2f33,#15171a)}
+.thumb .px:after{content:"";position:absolute;left:6px;top:8px;width:4px;height:22px;border-radius:2px;background:#c0392b}
+.thumb small{position:absolute;bottom:4px;left:6px;right:6px;font-size:9.5px;color:var(--on);background:rgba(17,19,21,.75);border-radius:6px;padding:1px 4px;text-align:center}
+.agent{font-size:15.5px;line-height:1.6;margin-bottom:14px}
+.agent b{font-weight:600}
+.steps{display:flex;align-items:center;gap:8px;color:var(--on-var);font-size:14px;margin:4px 0 14px}
+.steps svg{width:16px;height:16px}
+.steps .chev{margin-left:-2px;opacity:.8}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--outline-var);border-top-color:var(--primary)}
+.live{display:flex;flex-direction:column;gap:7px;margin:-4px 0 16px 6px;padding-left:14px;border-left:2px solid var(--outline-var);font-size:13px;color:var(--on-var)}
+.live div{display:flex;align-items:center;gap:8px}
+.live svg{width:14px;height:14px;color:var(--primary)}
+.live .now{color:var(--on)}
+.caret{display:inline-block;width:8px;height:16px;background:var(--primary);border-radius:2px;vertical-align:-2px;margin-left:2px}
+/* Elecciones: carrusel de tarjetas compactas */
+.label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--on-var);margin:4px 0 10px}
+.picks{display:flex;gap:12px;overflow:hidden;margin:0 -20px 16px;padding:0 20px}
+.pick{flex:0 0 250px;background:var(--c);border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px var(--outline-var)}
+.pick.best{box-shadow:0 0 0 2px var(--primary)}
+.pick .img{height:120px;background:linear-gradient(150deg,#2a2d31,#121416);position:relative}
+.pick .img:after{content:"";position:absolute;left:96px;top:22px;width:70px;height:78px;border-radius:8px;background:linear-gradient(160deg,#3a3e44,#1b1d20);box-shadow:inset 3px 0 0 #c0392b}
+.score{position:absolute;left:10px;top:10px;z-index:1;display:flex;align-items:center;gap:4px;padding:4px 9px;border-radius:12px;font-weight:700;font-size:14px;background:var(--primary);color:var(--on-primary)}
+.score.mid{background:var(--s-cont);color:var(--on-s-cont)}
+.score svg{width:13px;height:13px}
+.tag{position:absolute;right:10px;top:10px;z-index:1;font-size:11px;font-weight:600;padding:4px 8px;border-radius:10px;background:var(--p-cont);color:var(--on-p-cont)}
+.pick .body{padding:12px 14px 14px}
+.pick .t{font-size:13.5px;line-height:1.35;height:36px;overflow:hidden}
+.pick .price{display:flex;align-items:baseline;gap:6px;margin-top:8px}
+.pick .price b{font-size:20px;font-weight:600}
+.pick .price span{font-size:11.5px;color:var(--on-var)}
+.chips{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.chip{font-size:11px;padding:3px 7px;border-radius:7px;background:var(--s-cont);color:var(--on-s-cont)}
+.chip.warn{background:var(--t-cont);color:var(--on-t-cont)}
+.why{margin-top:10px;padding-top:10px;border-top:1px solid var(--outline-var);font-size:12.5px;line-height:1.45;color:var(--on-var)}
+/* Comparativa */
+.cmp{background:var(--c);border-radius:22px;padding:14px;box-shadow:0 0 0 1px var(--outline-var);margin-bottom:16px}
+.cmp h4{font-weight:500;font-size:15px;margin-bottom:10px}
+.cmp table{width:100%;border-collapse:collapse;font-size:12.5px}
+.cmp th{font-weight:500;text-align:left;color:var(--on);padding:0 6px 8px 0}
+.cmp td{padding:8px 6px 8px 0;border-top:1px solid var(--outline-var);vertical-align:top;line-height:1.35}
+.cmp td:first-child{color:var(--on-var);width:30%}
+.cmp .win{color:var(--primary);font-weight:600}
+.follow{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
+.follow div{font-size:13px;padding:8px 12px;border-radius:16px;box-shadow:0 0 0 1px var(--outline-var);color:var(--on)}
+/* Hoja de adjuntar */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--c-low);border-radius:28px 28px 0 0;padding:10px 16px 28px}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--outline);margin:0 auto 18px;opacity:.6}
+.sheet h5{font-size:16px;font-weight:500;text-align:center;margin-bottom:18px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.opts div{border-radius:18px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;box-shadow:0 0 0 1px var(--outline-var)}
+.opts svg{width:24px;height:24px;color:var(--primary)}
+.recent{margin-top:18px}
+.recent .label{margin-bottom:8px}
+.ritem{display:flex;align-items:center;gap:12px;padding:8px 4px}
+.ritem .thumb{width:48px;height:48px;border-radius:12px}
+.ritem b{font-weight:500;font-size:14px;display:block}
+.ritem span{font-size:12px;color:var(--on-var)}
+.ritem .ck{margin-left:auto;width:22px;height:22px;border-radius:11px;border:2px solid var(--outline)}
+.ritem .ck.on{background:var(--primary);border-color:var(--primary)}
+.sheet .go{margin-top:14px;height:48px;border-radius:24px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:600;font-size:15px}
+.notes{max-width:1720px;margin:36px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.notes div{background:#131517;border-radius:16px;padding:16px;box-shadow:0 0 0 1px #24272a;font-size:13.5px;line-height:1.55;color:var(--on-var)}
+.notes b{color:var(--on);font-weight:600;display:block;margin-bottom:4px}
+@media (max-width:440px){.frame,.phone{width:100%}}
+</style>
+</head>
+<body>
+<h1 class="page">Yasui · Chat v2</h1>
+<p class="lead">Estructura de chat moderno (respuesta sin burbuja, pasos en una línea plegable, barra de escritura en pastilla con modelo y adjuntos) sobre los tokens de Yasui: Material 3 Ocean en oscuro y Roboto Flex. Datos de una prueba real con DeepSeek V4.1 Flash por OpenCode Go.</p>
+
+<div class="board">
+
+<!-- 1. Inicio -->
+<section class="frame">
+<h2>1 · Inicio</h2>
+<div class="phone">
+  <div class="status"><span>3:32</span><span>87%</span></div>
+  <div class="top">
+    <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16"/></svg></div>
+    <div class="title"><b>Nuevo chat</b></div>
+    <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+  </div>
+  <div class="scroll">
+    <div class="hello">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></div>
+      <h3>¿Qué quieres comprar hoy?</h3>
+      <p>Busco en eBay, comparo los anuncios y te digo cuál conviene, con el envío a tu courier incluido.</p>
+    </div>
+    <div class="sugg">
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><b>Mini PC con 16GB, la más barata</b><span>Varias marcas</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/></svg><b>RTX 3060 usada por menos de $250</b><span>Con presupuesto</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><b>¿M720q u OptiPlex Micro?</b><span>Comparar</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-9 9"/></svg><b>Buscar algo por foto</b><span>Desde la cámara</span></div>
+    </div>
+  </div>
+  <div class="composer">
+    <div class="field">Pide una oferta…</div>
+    <div class="row">
+      <div class="round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+      <div class="model"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2Z"/></svg>DeepSeek V4.1 Flash<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--on-var)"><path d="m6 9 6 6 6-6"/></svg></div>
+      <div class="send off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+    </div>
+  </div>
+  <div class="nav">
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></i>Buscar</div>
+    <div class="on"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2Z" transform="translate(-1 0)"/></svg></i>Chat</div>
+    <div><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></i>Más</div>
+  </div>
+</div>
+</section>
+
+<!-- 2. Trabajando -->
+<section class="frame">
+<h2>2 · Trabajando</h2>
+<div class="phone">
+  <div class="status"><span>3:33</span><span>87%</span></div>
+  <div class="top">
+    <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16"/></svg></div>
+    <div class="title"><b>Comparar dos M720q</b><span>DeepSeek V4.1 Flash</span></div>
+    <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+  </div>
+  <div class="scroll">
+    <div class="user">
+      <div class="thumbs">
+        <div class="thumb"><div class="px"></div><small>$180</small></div>
+        <div class="thumb"><div class="px"></div><small>$249.99</small></div>
+      </div>
+      <div class="bubble">Compara estos dos y dime cuál compro</div>
+    </div>
+    <div class="agent">Voy a revisar los dos anuncios para confirmar qué incluye cada uno.</div>
+    <div class="steps"><div class="spin"></div>Leyendo anuncios · 1 de 2<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="live">
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></svg>Lenovo M720q Tiny i7-8700T 1x16GB</div>
+      <div class="now"><div class="spin" style="width:14px;height:14px"></div>ThinkCentre M720Q Tiny i5-9500T 16GB</div>
+    </div>
+    <div class="agent">El i7 trae <b>más CPU por menos dinero</b>, pero el anuncio no incluye fuente de alimentación<span class="caret"></span></div>
+  </div>
+  <div class="composer">
+    <div class="field">Pregunta algo más…</div>
+    <div class="row">
+      <div class="round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+      <div class="model"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2Z"/></svg>DeepSeek V4.1 Flash</div>
+      <div class="send"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></div>
+    </div>
+  </div>
+  <div class="nav">
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></i>Buscar</div>
+    <div class="on"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2Z" transform="translate(-1 0)"/></svg></i>Chat</div>
+    <div><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></i>Más</div>
+  </div>
+</div>
+</section>
+
+<!-- 3. Resultados -->
+<section class="frame">
+<h2>3 · Resultados</h2>
+<div class="phone">
+  <div class="status"><span>3:34</span><span>86%</span></div>
+  <div class="top">
+    <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16"/></svg></div>
+    <div class="title"><b>Mini PC con 16GB</b><span>DeepSeek V4.1 Flash</span></div>
+    <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+  </div>
+  <div class="scroll">
+    <div class="steps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="color:var(--primary)"><path d="m5 12 5 5 9-10"/></svg>8 búsquedas · 4 anuncios leídos<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></div>
+    <div class="agent">La opción real más barata con 16GB es un <b>Intel NUC a $67.76</b> con envío. Viene sin sistema operativo.</div>
+    <div class="label">Mis elecciones</div>
+    <div class="picks">
+      <div class="pick best">
+        <div class="img"><span class="score"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2Z"/></svg>7.5</span><span class="tag">Más barata</span></div>
+        <div class="body">
+          <div class="t">Intel NUC5i5MYHE · i5-5300U · 16GB RAM · 128GB SSD</div>
+          <div class="price"><b>$67.76</b><span>incl. $7.76 envío</span></div>
+          <div class="chips"><span class="chip">16 GB RAM</span><span class="chip">128 GB</span><span class="chip warn">Sin SO</span></div>
+          <div class="why">Verificado: i5, 16GB y dos discos. Nada la mejora en precio.</div>
+        </div>
+      </div>
+      <div class="pick">
+        <div class="img"><span class="score mid"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2Z"/></svg>8.1</span></div>
+        <div class="body">
+          <div class="t">Intel NUC 6th Gen i3 · NUC6i3SYH · 16GB · 240GB SSD</div>
+          <div class="price"><b>$79.99</b><span>envío gratis</span></div>
+          <div class="chips"><span class="chip">16 GB RAM</span><span class="chip">240 GB</span></div>
+          <div class="why">$12 más y ya trae Windows 11 Pro.</div>
+        </div>
+      </div>
+    </div>
+    <div class="cmp">
+      <h4>NUC i5 frente a NUC i3</h4>
+      <table>
+        <tr><th></th><th>NUC i5</th><th>NUC i3</th></tr>
+        <tr><td>Total</td><td class="win">$67.76</td><td>$79.99</td></tr>
+        <tr><td>CPU</td><td class="win">i5-5300U</td><td>i3-6100U</td></tr>
+        <tr><td>Disco</td><td>128 GB</td><td class="win">240 GB</td></tr>
+        <tr><td>Sistema</td><td>No incluido</td><td class="win">Windows 11 Pro</td></tr>
+      </table>
+    </div>
+    <div class="follow"><div>¿Y con 32GB?</div><div>Solo con Windows</div><div>Menos de $60</div></div>
+  </div>
+  <div class="composer">
+    <div class="field">Pregunta algo más…</div>
+    <div class="row">
+      <div class="round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+      <div class="model"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2Z"/></svg>DeepSeek V4.1 Flash</div>
+      <div class="send off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+    </div>
+  </div>
+  <div class="nav">
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></i>Buscar</div>
+    <div class="on"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2Z" transform="translate(-1 0)"/></svg></i>Chat</div>
+    <div><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></i>Más</div>
+  </div>
+</div>
+</section>
+
+<!-- 4. Adjuntar -->
+<section class="frame">
+<h2>4 · Adjuntar</h2>
+<div class="phone">
+  <div class="status"><span>3:35</span><span>86%</span></div>
+  <div class="top">
+    <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16"/></svg></div>
+    <div class="title"><b>Nuevo chat</b></div>
+    <div class="icon-btn"></div>
+  </div>
+  <div class="scroll"></div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="handle"></div>
+    <h5>Añadir al mensaje</h5>
+    <div class="opts">
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></svg>Cámara</div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-9 9"/></svg>Fotos</div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Desde Buscar</div>
+    </div>
+    <div class="recent">
+      <div class="label">Vistos hace poco</div>
+      <div class="ritem"><div class="thumb"><div class="px"></div></div><div><b>Lenovo M720q Tiny i7-8700T</b><span>$180.00 · envío gratis</span></div><div class="ck on"></div></div>
+      <div class="ritem"><div class="thumb"><div class="px"></div></div><div><b>ThinkCentre M720Q i5-9500T</b><span>$249.99 · envío gratis</span></div><div class="ck on"></div></div>
+      <div class="ritem"><div class="thumb"><div class="px"></div></div><div><b>Dell OptiPlex 3050 Micro</b><span>$92.40 · incl. $12 envío</span></div><div class="ck"></div></div>
+    </div>
+    <div class="go">Adjuntar 2</div>
+  </div>
+</div>
+</section>
+
+</div>
+
+<div class="notes">
+  <div><b>Respuesta sin burbuja</b>El agente escribe a todo el ancho, como un documento; solo tus mensajes van en burbuja (gris, no de color), a la derecha y con los adjuntos encima como miniaturas con precio.</div>
+  <div><b>Pasos en una línea</b>"8 búsquedas · 4 anuncios leídos ›" en lugar de un panel. Mientras trabaja se ve la línea con su spinner y, debajo, los pasos en curso con una guía vertical; al terminar se pliega sola.</div>
+  <div><b>Elecciones en carrusel</b>Tarjetas compactas que se deslizan en horizontal; la mejor con borde de color y etiqueta ("Más barata"). El puntaje va sobre la foto y el porqué al pie, separado por una línea fina.</div>
+  <div><b>Barra de escritura</b>Pastilla con el texto arriba y debajo: + (adjuntar), chip del modelo y enviar redondo, que se convierte en detener mientras el agente trabaja. Sugerencias para seguir encima de la barra al terminar.</div>
+</div>
+</body>
+</html>

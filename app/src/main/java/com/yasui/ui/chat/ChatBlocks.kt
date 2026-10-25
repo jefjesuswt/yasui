@@ -1,0 +1,422 @@
+package com.yasui.ui.chat
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.yasui.R
+import com.yasui.data.agent.hostOf
+import com.yasui.domain.ChatBlock
+import com.yasui.domain.RatedListing
+import com.yasui.domain.ToolActivity
+import com.yasui.ui.common.ScoreBadge
+import com.yasui.ui.common.ShippingLine
+import com.yasui.ui.common.SpecBadges
+import com.yasui.ui.common.formatMoney
+
+// Pasos del agente en una línea ("8 búsquedas · 4 anuncios leídos ›").
+// Trabajando: el paso actual y los últimos debajo, con una guía vertical.
+@Composable
+fun StepsLine(items: List<AgentPart.Activity>) {
+    val cs = MaterialTheme.colorScheme
+    val running = items.any { it.state == ActivityState.RUNNING }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val shown = when {
+        expanded -> items
+        running -> items.takeLast(VISIBLE_WHILE_RUNNING)
+        else -> emptyList()
+    }
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
+        Row(
+            Modifier.clip(MaterialTheme.shapes.small).clickable { expanded = !expanded }.padding(vertical = 6.dp, horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (running) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            else Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = cs.primary)
+            Text(
+                when {
+                    running -> runningText(items)
+                    // Un solo paso: dice qué hizo ("Puntuando 2 anuncios").
+                    items.size == 1 -> activityText(items.single().activity)
+                    else -> activitySummary(items)
+                },
+                style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 10.dp, end = 4.dp).weight(1f, fill = false),
+            )
+            Icon(
+                if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                stringResource(R.string.show_steps), Modifier.size(18.dp), tint = cs.onSurfaceVariant,
+            )
+        }
+        if (shown.isNotEmpty()) Row(Modifier.height(IntrinsicSize.Min).padding(start = 9.dp, top = 2.dp, bottom = 4.dp)) {
+            Box(Modifier.width(2.dp).fillMaxHeight().background(cs.outlineVariant))
+            Column(Modifier.padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                shown.forEach { a -> StepRow(a) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepRow(a: AgentPart.Activity) {
+    val cs = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        when (a.state) {
+            ActivityState.RUNNING -> CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            ActivityState.OK -> Icon(a.activity.icon, null, Modifier.size(14.dp), tint = cs.primary)
+            ActivityState.FAILED -> Icon(Icons.Filled.ErrorOutline, null, Modifier.size(14.dp), tint = cs.error)
+        }
+        Text(
+            activityText(a.activity),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (a.state == ActivityState.RUNNING) cs.onSurface else cs.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+private const val VISIBLE_WHILE_RUNNING = 3
+
+// Trabajando: qué hace ahora ("Leyendo anuncio: …").
+@Composable
+private fun runningText(items: List<AgentPart.Activity>): String =
+    items.lastOrNull { it.state == ActivityState.RUNNING }?.let { activityText(it.activity) } ?: activitySummary(items)
+
+@Composable
+private fun activitySummary(items: List<AgentPart.Activity>): String {
+    val searches = items.count { it.activity is ToolActivity.Searching }
+    val reads = items.count { it.activity is ToolActivity.ReadingItem }
+    val web = items.count { it.activity is ToolActivity.ResearchingWeb }
+    val pages = items.count { it.activity is ToolActivity.ReadingPage }
+    return listOfNotNull(
+        web.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_web, it, it) },
+        pages.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_pages, it, it) },
+        searches.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_searches, it, it) },
+        reads.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_reads, it, it) },
+    ).ifEmpty { listOf(pluralStringResource(R.plurals.summary_steps, items.size, items.size)) }.joinToString(" · ")
+}
+
+private val ToolActivity.icon: ImageVector
+    get() = when (this) {
+        is ToolActivity.Searching -> Icons.Filled.Search
+        is ToolActivity.ReadingItem -> Icons.Filled.Description
+        is ToolActivity.Scoring -> Icons.Filled.AutoAwesome
+        ToolActivity.Comparing -> Icons.AutoMirrored.Filled.CompareArrows
+        is ToolActivity.ResearchingWeb -> Icons.Filled.Public
+        is ToolActivity.ReadingPage -> Icons.AutoMirrored.Filled.Article
+    }
+
+@Composable
+private fun activityText(a: ToolActivity): String = when (a) {
+    is ToolActivity.Searching -> stringResource(R.string.activity_searching, a.query)
+    is ToolActivity.ReadingItem -> stringResource(R.string.activity_reading, a.title)
+    is ToolActivity.Scoring -> pluralStringResource(R.plurals.activity_scoring, a.count, a.count)
+    ToolActivity.Comparing -> stringResource(R.string.activity_comparing)
+    is ToolActivity.ResearchingWeb ->
+        if (a.site != null) stringResource(R.string.activity_web_site, a.site, a.query)
+        else stringResource(R.string.activity_web, a.query)
+    is ToolActivity.ReadingPage -> stringResource(R.string.activity_page, a.host)
+}
+
+// Elecciones del agente: carrusel de tarjetas; la primera es la recomendada.
+@Composable
+fun PicksBlock(block: ChatBlock.Products) {
+    val cs = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            block.title ?: stringResource(R.string.my_picks),
+            style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant,
+        )
+        // El carrusel llega al borde de la pantalla.
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = CHAT_GUTTER),
+            modifier = Modifier.bleed(CHAT_GUTTER),
+        ) {
+            itemsIndexed(block.items, key = { _, r -> r.listing.itemId }) { i, r -> PickCard(r, best = i == 0) }
+        }
+        if (block.items.any { it.score == null }) Text(
+            stringResource(R.string.scores_unavailable),
+            style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PickCard(r: RatedListing, best: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    val uri = LocalUriHandler.current
+    val l = r.listing
+    OutlinedCard(
+        onClick = { uri.openUri(l.url) },
+        shape = MaterialTheme.shapes.extraLarge,
+        border = if (best) BorderStroke(2.dp, cs.primary) else BorderStroke(1.dp, cs.outlineVariant),
+        modifier = Modifier.width(PICK_WIDTH),
+    ) {
+        Box(Modifier.fillMaxWidth().height(128.dp).background(cs.surfaceContainerHighest)) {
+            AsyncImage(l.imageUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(128.dp))
+            r.score?.let { ScoreBadge(it, Modifier.align(Alignment.TopStart).padding(10.dp)) }
+            if (best) Surface(
+                color = cs.primaryContainer, contentColor = cs.onPrimaryContainer,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+            ) {
+                Text(
+                    stringResource(R.string.best_pick), style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp)) {
+            Text(l.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                formatMoney(l.total ?: l.price), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            ShippingLine(l)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+                maxLines = 1, modifier = Modifier.padding(top = 8.dp),
+            ) { SpecBadges(l, r.score, withCpu = false) }
+            if (r.reason.isNotBlank()) {
+                HorizontalDivider(Modifier.padding(vertical = 10.dp), color = cs.outlineVariant)
+                Text(r.reason, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private val PICK_WIDTH = 256.dp
+
+// Ocupa también el margen lateral de la lista (para carruseles de borde a borde).
+private fun Modifier.bleed(gutter: Dp) = layout { measurable, constraints ->
+    val extra = gutter.roundToPx() * 2
+    val p = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra, maxWidth = constraints.maxWidth + extra))
+    layout(constraints.maxWidth, p.height) { p.place(-extra / 2, 0) }
+}
+
+// Tabla comparativa con scroll horizontal: una columna por anuncio; el valor
+// ganador de cada fila (si el agente lo marcó) va en primary.
+@Composable
+fun ComparisonBlock(block: ChatBlock.Comparison) {
+    val cs = MaterialTheme.colorScheme
+    val label = 104.dp
+    val col = 148.dp
+    OutlinedCard(
+        shape = MaterialTheme.shapes.extraLarge,
+        border = BorderStroke(1.dp, cs.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        block.title?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp))
+        }
+        Column(Modifier.horizontalScroll(rememberScrollState()).padding(16.dp)) {
+            Row {
+                Box(Modifier.width(label))
+                block.listings.forEach { l ->
+                    Column(Modifier.width(col).padding(end = 10.dp)) {
+                        AsyncImage(
+                            model = l.imageUrl, contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1.4f).clip(MaterialTheme.shapes.medium)
+                                .background(cs.surfaceContainerHighest),
+                        )
+                        Text(l.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, minLines = 2,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+            block.rows.forEach { row ->
+                HorizontalDivider(Modifier.width(label + col * block.listings.size).padding(vertical = 8.dp), color = cs.outlineVariant)
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(row.label, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.width(label))
+                    block.listings.indices.forEach { c ->
+                        val win = row.best == c
+                        Text(
+                            row.values.getOrNull(c).orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (win) cs.primary else cs.onSurface,
+                            fontWeight = if (win) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.width(col).padding(end = 10.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Tabla resumen en el chat: primera columna fija y legible, el resto con
+// scroll horizontal si no cabe; la fila recomendada en primaryContainer.
+@Composable
+fun TableBlock(block: ChatBlock.Table) {
+    val cs = MaterialTheme.colorScheme
+    val first = 128.dp
+    val col = 92.dp
+    OutlinedCard(
+        shape = MaterialTheme.shapes.extraLarge,
+        border = BorderStroke(1.dp, cs.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        block.title?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp))
+        }
+        Column(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 10.dp)) {
+            TableRow(block.columns, first, col, header = true, highlighted = false)
+            block.rows.forEachIndexed { i, row ->
+                TableRow(row, first, col, header = false, highlighted = i == block.highlight)
+            }
+        }
+        block.note?.let {
+            Text(
+                it, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableRow(cells: List<String>, first: Dp, col: Dp, header: Boolean, highlighted: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.clip(MaterialTheme.shapes.medium)
+            .background(if (highlighted) cs.primaryContainer else Color.Transparent)
+            .padding(horizontal = 8.dp, vertical = if (header) 6.dp else 9.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        cells.forEachIndexed { i, c ->
+            Text(
+                c,
+                style = if (header) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
+                color = when {
+                    header -> cs.onSurfaceVariant
+                    highlighted -> cs.onPrimaryContainer
+                    else -> cs.onSurface
+                },
+                fontWeight = if (highlighted || (i == 0 && !header)) FontWeight.SemiBold else FontWeight.Normal,
+                // Una nota larga en una celda no debe estirar toda la fila.
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(if (i == 0) first else col).padding(end = 8.dp),
+            )
+        }
+    }
+}
+
+// Fuentes que consultó el agente; tocar una la abre en el navegador.
+@Composable
+fun SourcesBlock(block: ChatBlock.Sources) {
+    val cs = MaterialTheme.colorScheme
+    val uri = LocalUriHandler.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val shown = if (expanded) block.items else block.items.take(VISIBLE_SOURCES)
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
+        Text(stringResource(R.string.sources), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
+        shown.forEach { s ->
+            val host = hostOf(s.url) ?: s.url
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { uri.openUri(s.url) }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val reddit = host.endsWith("reddit.com")
+                Surface(
+                    color = if (reddit) cs.tertiaryContainer else cs.surfaceContainerHighest,
+                    contentColor = if (reddit) cs.onTertiaryContainer else cs.onSurfaceVariant,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(host.first().uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                    Text(s.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(host, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                }
+            }
+        }
+        if (!expanded && block.items.size > VISIBLE_SOURCES) TextButton(onClick = { expanded = true }) {
+            Text(pluralStringResource(R.plurals.more_sources, block.items.size - VISIBLE_SOURCES, block.items.size - VISIBLE_SOURCES))
+        }
+    }
+}
+
+private const val VISIBLE_SOURCES = 3
+
+// Markdown mínimo que usan los modelos en el chat: **negrita**.
+fun simpleMarkdown(text: String): AnnotatedString = buildAnnotatedString {
+    var i = 0
+    while (i < text.length) {
+        val start = text.indexOf("**", i)
+        val end = if (start >= 0) text.indexOf("**", start + 2) else -1
+        if (start < 0 || end < 0) {
+            append(text.substring(i))
+            break
+        }
+        append(text.substring(i, start))
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(text.substring(start + 2, end)) }
+        i = end + 2
+    }
+}
