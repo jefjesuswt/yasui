@@ -1,7 +1,14 @@
 package com.yasui.data.agent
 
 import com.yasui.domain.ChatBlock
+import com.yasui.domain.ComparisonRow
 import com.yasui.domain.ConditionGroup
+import com.yasui.domain.WebSource
+import com.yasui.domain.ResultItem
+import com.yasui.domain.Metric
+import com.yasui.domain.Listing
+import com.yasui.domain.Candidate
+import com.yasui.domain.AiScore
 import com.yasui.domain.SearchQuery
 import com.yasui.domain.SearchSort
 import com.yasui.domain.ToolSpec
@@ -28,6 +35,7 @@ object AgentTools {
     const val SHOW_PRODUCTS = "show_products"
     const val SHOW_COMPARISON = "show_comparison"
     const val SHOW_TABLE = "show_table"
+    const val SHOW_RESULTS = "show_results"
     const val WEB_SEARCH = "web_search"
     const val READ_PAGES = "read_pages"
 
@@ -39,7 +47,7 @@ object AgentTools {
     const val MAX_PAGES = 3
 
     // Solo mostrar: para los últimos pasos del turno.
-    val presentation: List<ToolSpec> get() = all.filter { it.name in setOf(SHOW_PRODUCTS, SHOW_COMPARISON, SHOW_TABLE) }
+    val presentation: List<ToolSpec> get() = all.filter { it.name in setOf(SHOW_PRODUCTS, SHOW_COMPARISON, SHOW_TABLE, SHOW_RESULTS) }
 
     // Las de investigación solo si hay key de Tavily.
     fun forTurn(web: Boolean): List<ToolSpec> = if (web) all + research else all
@@ -131,6 +139,74 @@ object AgentTools {
             },
         ),
         ToolSpec(
+            SHOW_RESULTS,
+            "Optional full results screen for a bigger decision (after research, with 4+ listings). The chat answer " +
+                "must still be complete on its own; this only adds a link to a detailed view. Call it last, once per answer.",
+            schema(required = listOf("title", "verdict", "items")) {
+                string("title", "Short title, e.g. \"GPU with most VRAM per dollar\"")
+                string("verdict", "2-3 sentences: what to buy and why, in the user's language")
+                putJsonObject("criteria") { put("type", "array"); put("description", "The user's criteria as short chips"); putJsonObject("items") { put("type", "string") } }
+                putJsonObject("metric") {
+                    put("type", "object")
+                    putJsonObject("properties") {
+                        putJsonObject("name") { put("type", "string") }
+                        putJsonObject("unit") { put("type", "string"); put("description", "e.g. \"$/GB\"") }
+                        putJsonObject("lower_is_better") { put("type", "boolean") }
+                    }
+                }
+                putJsonObject("candidates") {
+                    put("type", "array")
+                    put("description", "Models considered in research, with the metric from real eBay totals")
+                    putJsonObject("items") {
+                        put("type", "object")
+                        putJsonObject("properties") {
+                            putJsonObject("model") { put("type", "string") }
+                            putJsonObject("detail") { put("type", "string"); put("description", "Key spec, e.g. \"16 GB · $289\"") }
+                            putJsonObject("typical_total") { put("type", "string") }
+                            putJsonObject("metric") { put("type", "number") }
+                            putJsonObject("note") { put("type", "string") }
+                            putJsonObject("rejected") { put("type", "boolean"); put("description", "Discarded; say why in note") }
+                        }
+                        putJsonArray("required") { add("model") }
+                    }
+                }
+                string("why_not_best", "Why the best raw metric is not the recommendation, if that is the case")
+                putJsonObject("items") {
+                    put("type", "array")
+                    put("description", "Listings, best first (up to ${MAX_SHOWN})")
+                    putJsonObject("items") {
+                        put("type", "object")
+                        putJsonObject("properties") {
+                            putJsonObject("item_id") { put("type", "string") }
+                            putJsonObject("metric") { put("type", "number") }
+                            putJsonObject("pros") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                            putJsonObject("cons") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                        }
+                        putJsonArray("required") { add("item_id") }
+                    }
+                }
+                putJsonObject("compare") {
+                    put("type", "object")
+                    put("description", "Side-by-side of the top 2-3 listings")
+                    putJsonObject("properties") {
+                        putJsonObject("item_ids") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                        putJsonObject("rows") {
+                            put("type", "array")
+                            putJsonObject("items") {
+                                put("type", "object")
+                                putJsonObject("properties") {
+                                    putJsonObject("label") { put("type", "string") }
+                                    putJsonObject("values") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+                                    putJsonObject("best") { put("type", "integer") }
+                                }
+                            }
+                        }
+                    }
+                }
+                putJsonObject("follow_ups") { put("type", "array"); putJsonObject("items") { put("type", "string") } }
+            },
+        ),
+        ToolSpec(
             SHOW_COMPARISON,
             "Show a comparison table of 2-4 listings: one row per attribute, one value per listing (same order as item_ids).",
             schema(required = listOf("item_ids", "rows")) {
@@ -199,6 +275,55 @@ fun tableFrom(args: JsonObject): ChatBlock.Table? {
         note = args.str("note")?.take(240),
     )
 }
+
+// Pura: argumentos de show_results → bloque. `seen` resuelve los ids; los
+// puntajes y las fuentes los pone la app (no el modelo).
+fun resultsFrom(
+    args: JsonObject,
+    seen: Map<String, Listing>,
+    scores: Map<String, AiScore>,
+    sources: List<WebSource>,
+): ChatBlock.Results? {
+    val items = args.objects("items").mapNotNull { o ->
+        val l = o.str("item_id")?.let { seen[it] } ?: return@mapNotNull null
+        ResultItem(l, scores[l.itemId], o.num("metric"), o.strings("pros").take(4), o.strings("cons").take(4))
+    }.distinctBy { it.listing.itemId }.take(AgentTools.MAX_SHOWN)
+    if (items.isEmpty()) return null
+    val metric = (args["metric"] as? JsonObject)?.let { m ->
+        m.str("name")?.let { Metric(it.take(40), m.str("unit").orEmpty().take(12), m["lower_is_better"]?.jsonPrimitive?.booleanOrNull ?: true) }
+    }
+    val compare = args["compare"] as? JsonObject
+    val compareIds = compare?.strings("item_ids").orEmpty().filter { it in seen }.distinct().take(3)
+    val rows = if (compareIds.size < 2) emptyList() else compare?.objects("rows").orEmpty().map { o ->
+        val values = o.strings("values")
+        ComparisonRow(o.str("label").orEmpty().take(24), List(compareIds.size) { values.getOrElse(it) { "" } }, o.num("best")?.toInt()?.takeIf { it in compareIds.indices })
+    }.take(12)
+    return ChatBlock.Results(
+        title = args.str("title").orEmpty().take(60),
+        verdict = args.str("verdict").orEmpty().take(600),
+        criteria = args.strings("criteria").take(6).map { it.take(30) },
+        metric = metric,
+        candidates = args.objects("candidates").mapNotNull { o ->
+            Candidate(
+                model = o.str("model")?.take(30) ?: return@mapNotNull null,
+                detail = o.str("detail").orEmpty().take(40),
+                typicalTotal = o.str("typical_total")?.take(16),
+                metric = o.num("metric"),
+                note = o.str("note")?.take(140),
+                rejected = o["rejected"]?.jsonPrimitive?.booleanOrNull == true,
+            )
+        }.take(10),
+        whyNotBest = args.str("why_not_best")?.take(400),
+        items = items,
+        compareIds = if (rows.isEmpty()) emptyList() else compareIds,
+        rows = rows,
+        sources = sources,
+        followUps = followUpsFrom(args),
+    )
+}
+
+private fun JsonObject.objects(k: String): List<JsonObject> =
+    this[k]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty().mapNotNull { it as? JsonObject }
 
 // Dominios de web_search: solo el host ("https://www.reddit.com/r/x" → "reddit.com").
 fun sitesFrom(args: JsonObject): List<String> = args.strings("sites").mapNotNull { hostOf(it) }.distinct().take(5)

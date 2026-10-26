@@ -40,7 +40,43 @@ sealed interface LlmEvent {
     ) : ChatBlock
     // Páginas que el agente consultó en este turno.
     @Serializable data class Sources(val items: List<WebSource>) : ChatBlock
+    // Vista completa para decidir (pantalla Resultados). En el chat solo es una entrada.
+    @Serializable data class Results(
+        val title: String,
+        val verdict: String,
+        val criteria: List<String>,
+        val metric: Metric?,
+        val candidates: List<Candidate>,
+        val whyNotBest: String?,
+        // Mejor primero; el primero es la recomendada.
+        val items: List<ResultItem>,
+        val compareIds: List<String>,
+        val rows: List<ComparisonRow>,
+        val sources: List<WebSource>,
+        val followUps: List<String>,
+    ) : ChatBlock
 }
+
+// La métrica con la que se ordena el pedido (p. ej. "$ por GB de VRAM").
+@Serializable data class Metric(val name: String, val unit: String, val lowerIsBetter: Boolean)
+
+// Modelo candidato de la investigación; `rejected` = descartado (con su motivo en `note`).
+@Serializable data class Candidate(
+    val model: String,
+    val detail: String,
+    val typicalTotal: String?,
+    val metric: Double?,
+    val note: String?,
+    val rejected: Boolean,
+)
+
+@Serializable data class ResultItem(
+    val listing: Listing,
+    val score: AiScore?,
+    val metric: Double?,
+    val pros: List<String>,
+    val cons: List<String>,
+)
 
 @Serializable data class WebSource(val title: String, val url: String)
 

@@ -35,6 +35,7 @@ import androidx.navigation.compose.rememberNavController
 import com.yasui.R
 import com.yasui.ui.chat.ChatScreen
 import com.yasui.ui.history.HistoryScreen
+import com.yasui.ui.results.ResultsScreen
 import com.yasui.ui.search.SearchScreen
 import com.yasui.ui.settings.SettingsScreen
 import kotlinx.serialization.Serializable
@@ -44,6 +45,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ChatGraph
 @Serializable data object ChatDest
 @Serializable data object HistoryDest
+@Serializable data object ResultsDest
 @Serializable data object SettingsDest
 
 private data class TopLevel(val route: Any, val label: Int, val on: ImageVector, val off: ImageVector)
@@ -94,9 +96,11 @@ fun YasuiNavHost() {
                     ChatScreen(
                         onOpenSearch = { nav.navigateTopLevel(SearchDest) },
                         onOpenHistory = { nav.navigate(HistoryDest) },
+                        onOpenResults = { nav.navigate(ResultsDest) },
                     )
                 }
                 composable<HistoryDest> { HistoryScreen(onBack = { nav.popBackStack() }, onOpened = { nav.popBackStack() }) }
+                composable<ResultsDest> { ResultsScreen(onBack = { nav.popBackStack() }, onAsk = { nav.popBackStack() }) }
             }
             composable<SettingsDest> { SettingsScreen() }
         }

@@ -110,7 +110,7 @@ internal val CHAT_GUTTER = 20.dp
 
 // El agente: conversación, adjuntos del catálogo y bloques ricos.
 @Composable
-fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, vm: ChatViewModel = hiltViewModel()) {
+fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResults: () -> Unit, vm: ChatViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     var attachSheet by rememberSaveable { mutableStateOf(false) }
@@ -153,6 +153,7 @@ fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, vm: ChatView
                                 last = m === s.messages.last(),
                                 onRetry = vm::retry,
                                 onFollowUp = vm::suggest,
+                                onOpenResults = { vm.openResults(it); onOpenResults() },
                             )
                         }
                     }
@@ -264,7 +265,13 @@ private fun Thumb(l: Listing, size: Dp) {
 
 // Respuesta del agente: sin burbuja, a todo el ancho.
 @Composable
-private fun AgentMessage(m: ChatMessage.Agent, last: Boolean, onRetry: () -> Unit, onFollowUp: (String) -> Unit) {
+private fun AgentMessage(
+    m: ChatMessage.Agent,
+    last: Boolean,
+    onRetry: () -> Unit,
+    onFollowUp: (String) -> Unit,
+    onOpenResults: (ChatBlock.Results) -> Unit,
+) {
     val cs = MaterialTheme.colorScheme
     val body = MaterialTheme.typography.bodyLarge
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -278,6 +285,7 @@ private fun AgentMessage(m: ChatMessage.Agent, last: Boolean, onRetry: () -> Uni
                         is ChatBlock.Comparison -> ComparisonBlock(b)
                         is ChatBlock.Table -> TableBlock(b)
                         is ChatBlock.Sources -> SourcesBlock(b)
+                        is ChatBlock.Results -> ResultsEntry(b, onOpen = { onOpenResults(b) })
                     }
                     is AgentPart.Activity, is AgentPart.Thinking -> StepsLine(listOf(p))
                 }

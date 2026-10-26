@@ -6,6 +6,7 @@ import com.yasui.data.ebay.EbayBrowse
 import com.yasui.data.opencode.ChatModel
 import com.yasui.data.opencode.LlmClient
 import com.yasui.domain.AgentEvent
+import com.yasui.domain.AiScore
 import com.yasui.domain.ApiError
 import com.yasui.domain.ApiResult
 import com.yasui.domain.ChatBlock
@@ -46,6 +47,8 @@ import kotlinx.serialization.json.putJsonObject
 class AgentSession(val id: String = UUID.randomUUID().toString()) {
     val turns = mutableListOf<Turn>()
     val seen = linkedMapOf<String, Listing>()
+    // Puntajes de Jev ya calculados: show_results no vuelve a pagar por ellos.
+    val scores = mutableMapOf<String, AiScore>()
 }
 
 @Singleton
@@ -124,9 +127,11 @@ class ShoppingAgent @Inject constructor(
                 if (budget.searches-- > 0) search(args, session) else error(BUDGET_EXHAUSTED)
             AgentTools.GET_ITEM ->
                 if (budget.reads-- > 0) getItem(args, session) else error(BUDGET_EXHAUSTED)
-            AgentTools.SHOW_PRODUCTS -> showProducts(args, session, userText)
+            AgentTools.SHOW_PRODUCTS -> showProducts(args, session, userText).also { budget.productsShown = true }
             AgentTools.SHOW_COMPARISON -> showComparison(args, session)
             AgentTools.SHOW_TABLE -> showTable(args)
+            AgentTools.SHOW_RESULTS -> showResults(args, session, userText, sources, chatPicks = !budget.productsShown)
+                .also { budget.productsShown = true }
             AgentTools.WEB_SEARCH ->
                 if (budget.webSearches-- > 0) webSearch(args, sources) else error(RESEARCH_EXHAUSTED)
             AgentTools.READ_PAGES ->
@@ -187,6 +192,7 @@ class ShoppingAgent @Inject constructor(
         emit(AgentEvent.ToolStarted(activity))
         val scores = scorer.scoreAll(userText, picks.map { it.first })
         val rated = picks.map { (l, reason) -> RatedListing(l, (scores[l.itemId] as? ApiResult.Ok)?.value, reason) }
+        rated.forEach { r -> r.score?.let { session.scores[r.listing.itemId] = it } }
         emit(AgentEvent.ToolFinished(activity, ok = true))
         emit(AgentEvent.Block(ChatBlock.Products(args.str("title"), rated, followUpsFrom(args))))
         return buildJsonObject {
@@ -225,6 +231,32 @@ class ShoppingAgent @Inject constructor(
         val table = tableFrom(args) ?: return error("need 2+ columns and at least one row")
         emit(AgentEvent.Block(table))
         return """{"shown":true}"""
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.showResults(
+        args: JsonObject,
+        session: AgentSession,
+        userText: String,
+        sources: Sources,
+        chatPicks: Boolean,
+    ): String {
+        val ids = showItemsFrom(args).map { it.itemId }.filter { it in session.seen && it !in session.scores }
+        if (ids.isNotEmpty()) {
+            val activity = ToolActivity.Scoring(ids.size)
+            emit(AgentEvent.ToolStarted(activity))
+            scorer.scoreAll(userText, ids.mapNotNull { session.seen[it] }).forEach { (id, r) -> (r as? ApiResult.Ok)?.let { session.scores[id] = it.value } }
+            emit(AgentEvent.ToolFinished(activity, ok = true))
+        }
+        val block = resultsFrom(args, session.seen, session.scores, sources.shown()) ?: return error("none of the item_ids are known")
+        // Sin carrusel previo, las elecciones también van en el chat: la vista
+        // completa es un extra, no el sitio de la respuesta.
+        if (chatPicks) emit(
+            AgentEvent.Block(
+                ChatBlock.Products(null, block.items.map { RatedListing(it.listing, it.score, it.pros.firstOrNull().orEmpty()) }, block.followUps)
+            )
+        )
+        emit(AgentEvent.Block(block))
+        return """{"shown":true,"note":"A link to the full results is on screen. Do not repeat it."}"""
     }
 
     private suspend fun FlowCollector<AgentEvent>.webSearch(args: JsonObject, sources: Sources): String {
@@ -288,6 +320,8 @@ class ShoppingAgent @Inject constructor(
         var reads = MAX_READS
         var webSearches = MAX_WEB_SEARCHES
         var pageReads = MAX_PAGE_READS
+        // Si ya hubo carrusel en este turno (el chat debe bastarse solo).
+        var productsShown = false
     }
 
     companion object {
@@ -319,9 +353,10 @@ How to work:
 3. Use get_item to confirm key specs when the title is ambiguous.
 4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups.
 5. When 2-4 finalists are close, or the user asks to compare, use show_comparison. For candidate models, metrics you computed or research findings, use show_table: the answer must be complete inside the chat.
-6. Keep text short and do not repeat what the cards already show. Use the user's language. No emojis.
-7. Ask one clarifying question only if it is essential (for example budget or condition).
-8. You never buy anything; the user buys on eBay.
+6. For open-ended requests (criteria rather than one known model) with 4+ good listings, finish with show_results: verdict, criteria, the metric and its value per listing, pros and cons, and a short compare of the top 2-3.
+7. Keep text short and do not repeat what the cards already show. Use the user's language. No emojis.
+8. Ask one clarifying question only if it is essential (for example budget or condition).
+9. You never buy anything; the user buys on eBay.
 Listings the user attached appear inside <attached_listings>; their "id" works with every tool.
 """.trimIndent()
 
@@ -332,6 +367,7 @@ Research first when the request is about criteria rather than one known model:
 - Then search eBay for each candidate model and compute the metric with real total_usd.
 - Show the candidates with show_table (model, key spec, typical eBay total, metric; highlight the best), then the actual listings with show_products.
 - Mention where a claim comes from in plain words ("owners on Reddit report..."); the app lists the sources.
+- If the decision is big (research done, 4+ good listings), finish with show_results for a detailed view. The chat answer must still stand on its own.
 """.trimIndent()
 
 private const val NO_RESEARCH_NOTE = "Web research is not available (no search key in Settings): rely on your own knowledge to pick candidate models, and say so briefly."

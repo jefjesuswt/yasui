@@ -27,8 +27,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
@@ -493,6 +495,55 @@ fun SourcesBlock(block: ChatBlock.Sources) {
 }
 
 private const val VISIBLE_SOURCES = 3
+
+// Entrada a la vista completa: no repite la recomendada, dice qué hay dentro.
+// El degradado (tertiary → primary) significa "vista completa" en toda la app.
+@Composable
+fun ResultsEntry(block: ChatBlock.Results, onOpen: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        onClick = onOpen,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.background(Brush.linearGradient(listOf(cs.tertiaryContainer, cs.primaryContainer)))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
+                block.items.take(3).forEachIndexed { i, r ->
+                    AsyncImage(
+                        r.listing.imageUrl, null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.padding(start = (i * 22).dp).size(40.dp).clip(CircleShape)
+                            .background(cs.surfaceContainerHighest),
+                    )
+                }
+            }
+            Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                Text(
+                    stringResource(R.string.results_open), style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold, color = cs.onPrimaryContainer,
+                )
+                Text(
+                    resultsContents(block), style = MaterialTheme.typography.labelMedium, color = cs.onPrimaryContainer.copy(alpha = 0.8f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Surface(color = cs.primary, contentColor = cs.onPrimary, shape = CircleShape, modifier = Modifier.size(40.dp)) {
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Filled.ArrowForward, null) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun resultsContents(b: ChatBlock.Results): String = listOfNotNull(
+    b.sources.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.results_sources, it, it) },
+    pluralStringResource(R.plurals.results_listings, b.items.size, b.items.size),
+    stringResource(R.string.results_compare).takeIf { b.rows.isNotEmpty() },
+).joinToString(" · ")
 
 // Markdown mínimo que usan los modelos en el chat: **negrita**.
 fun simpleMarkdown(text: String): AnnotatedString = buildAnnotatedString {

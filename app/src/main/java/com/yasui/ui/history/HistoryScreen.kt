@@ -289,13 +289,13 @@ private fun ChatMood.colors(): Pair<Color, Color> {
     }
 }
 
-// Forma expresiva de Material 3 según cómo salió: más "pétalos", mejor resultado.
+// Forma expresiva de Material 3 según cómo salió (no depender solo del color).
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ChatMood.shape(): Shape = when (this) {
-    ChatMood.GREAT -> MaterialShapes.Cookie9Sided
-    ChatMood.GOOD -> MaterialShapes.Cookie6Sided
-    ChatMood.TOUGH -> MaterialShapes.Sunny
+    ChatMood.GREAT -> MaterialShapes.Sunny
+    ChatMood.GOOD -> MaterialShapes.Cookie9Sided
+    ChatMood.TOUGH -> MaterialShapes.Clover4Leaf
     ChatMood.NONE -> MaterialShapes.Cookie4Sided
     ChatMood.OPEN -> MaterialShapes.Circle
 }.toShape()

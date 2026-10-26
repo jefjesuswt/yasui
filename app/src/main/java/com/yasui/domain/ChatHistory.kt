@@ -45,10 +45,11 @@ fun isStale(pricesAt: Long?, now: Long): Boolean = pricesAt != null && now - pri
 fun summarize(chat: SavedChat): ChatSummary {
     val lastAgent = chat.messages.lastOrNull { it is ChatMessage.Agent } as? ChatMessage.Agent
     val lastUser = chat.messages.lastOrNull { it is ChatMessage.User } as? ChatMessage.User
-    val agentText = lastAgent?.parts?.filterIsInstance<AgentPart.Text>()?.joinToString(" ") { it.text }?.let(::plainPreview).orEmpty()
+    // La conclusión: el último párrafo que escribió el agente, no el primero ("Voy a buscar...").
+    val agentText = lastAgent?.parts?.filterIsInstance<AgentPart.Text>()?.lastOrNull { it.text.isNotBlank() }?.text?.let(::plainPreview).orEmpty()
     val unanswered = chat.messages.lastOrNull() is ChatMessage.User || agentText.isEmpty()
-    val picks = lastProducts(chat.messages)
-    val best = picks?.items?.firstOrNull()
+    val picks = lastPicks(chat.messages)
+    val best = picks?.firstOrNull()
     return ChatSummary(
         id = chat.id,
         title = chat.title,
@@ -58,18 +59,18 @@ fun summarize(chat: SavedChat): ChatSummary {
         mood = moodOf(chat.messages),
         updatedAt = chat.updatedAt,
         pricesAt = chat.pricesAt,
-        thumbs = (picks?.items?.map { it.listing } ?: lastUser?.attachments.orEmpty()).mapNotNull { it.imageUrl }.take(MAX_THUMBS),
-        bestTotal = best?.listing?.let { it.total ?: it.price },
-        bestScore = best?.score?.rating,
+        thumbs = (picks?.map { it.first } ?: lastUser?.attachments.orEmpty()).mapNotNull { it.imageUrl }.take(MAX_THUMBS),
+        bestTotal = best?.first?.let { it.total ?: it.price },
+        bestScore = best?.second?.rating,
     )
 }
 
 fun moodOf(messages: List<ChatMessage>): ChatMood {
     val last = messages.lastOrNull()
     if (last !is ChatMessage.Agent || last.running || last.error != null) return ChatMood.OPEN
-    val picks = lastProducts(messages)
+    val picks = lastPicks(messages)
     if (picks != null) {
-        val score = picks.items.firstOrNull()?.score?.rating ?: return ChatMood.GOOD
+        val score = picks.firstOrNull()?.second?.rating ?: return ChatMood.GOOD
         return when {
             score >= GREAT_FROM -> ChatMood.GREAT
             score >= GOOD_FROM -> ChatMood.GOOD
@@ -105,6 +106,7 @@ fun listingsIn(messages: List<ChatMessage>): List<Listing> = messages.flatMap { 
             when (val b = p.block) {
                 is ChatBlock.Products -> b.items.map { it.listing }
                 is ChatBlock.Comparison -> b.listings
+                is ChatBlock.Results -> b.items.map { it.listing }
                 else -> emptyList()
             }
         }
@@ -134,6 +136,18 @@ fun refreshListings(messages: List<ChatMessage>, fresh: Map<String, Listing>, en
                             )
                         )
                     }
+                    is ChatBlock.Results -> b.items.filterNot { it.listing.itemId in ended }.takeIf { it.isNotEmpty() }?.let { items ->
+                        val keep = b.compareIds.indices.filter { b.compareIds[it] !in ended }
+                        AgentPart.Block(
+                            b.copy(
+                                items = items.map { it.copy(listing = up(it.listing)) },
+                                compareIds = if (keep.size < 2) emptyList() else keep.map { b.compareIds[it] },
+                                rows = if (keep.size < 2) emptyList() else b.rows.map { r ->
+                                    r.copy(values = keep.map { r.values.getOrElse(it) { "" } }, best = r.best?.let { keep.indexOf(it) }?.takeIf { it >= 0 })
+                                },
+                            )
+                        )
+                    }
                     else -> p
                 }
             })
@@ -147,10 +161,16 @@ fun expireToolResults(turns: List<Turn>): List<Turn> = turns.map {
     if (it is Turn.ToolResult) it.copy(content = """{"note":"old result removed; search again for current data"}""") else it
 }
 
-private fun lastProducts(messages: List<ChatMessage>): ChatBlock.Products? =
+// Las últimas elecciones (anuncio y puntaje), de un carrusel o de unos resultados.
+private fun lastPicks(messages: List<ChatMessage>): List<Pair<Listing, AiScore?>>? =
     messages.asReversed().firstNotNullOfOrNull { m ->
-        (m as? ChatMessage.Agent)?.parts?.lastOrNull { it is AgentPart.Block && it.block is ChatBlock.Products }
-            ?.let { (it as AgentPart.Block).block as ChatBlock.Products }
+        (m as? ChatMessage.Agent)?.parts?.asReversed()?.firstNotNullOfOrNull { p ->
+            when (val b = (p as? AgentPart.Block)?.block) {
+                is ChatBlock.Products -> b.items.map { it.listing to it.score }
+                is ChatBlock.Results -> b.items.map { it.listing to it.score }
+                else -> null
+            }
+        }
     }
 
 private fun plainPreview(s: String): String =

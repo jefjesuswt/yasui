@@ -80,6 +80,15 @@ class ChatAdaptersTest {
         assertEquals(text.toString(), done!!.text, "el razonamiento no entra en la respuesta")
     }
 
+    // GLM por Go: tool_calls, delta y choices pueden venir en null.
+    @Test fun completionsStreamToleratesNulls() {
+        val s = CompletionsStream(json)
+        assertEquals(null, s.onData("""{"choices":null}"""))
+        assertEquals(null, s.onData("""{"choices":[{"index":0,"delta":null}]}"""))
+        assertEquals(LlmEvent.TextDelta("Hi"), s.onData("""{"choices":[{"index":0,"delta":{"content":"Hi","tool_calls":null,"reasoning_content":null}}]}"""))
+        assertEquals("Hi", s.completed().text)
+    }
+
     @Test fun messagesStreamEmitsThinking() {
         val e = MessagesStream(json).onData("""{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Comparing VRAM"}}""")
         assertEquals(LlmEvent.ReasoningDelta("Comparing VRAM"), e)

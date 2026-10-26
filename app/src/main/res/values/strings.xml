@@ -270,4 +270,39 @@
         <item quantity="one">Prices updated · %1$d ended listing removed</item>
         <item quantity="other">Prices updated · %1$d ended listings removed</item>
     </plurals>
+    <string name="results_open">Full results</string>
+    <string name="results_compare">comparison</string>
+    <string name="results_none">Nothing to show</string>
+    <string name="results_tab_summary">Summary</string>
+    <string name="results_tab_research">Research</string>
+    <string name="results_tab_listings">Listings</string>
+    <string name="results_tab_compare">Compare</string>
+    <string name="results_verdict">Agent verdict</string>
+    <string name="results_chart_value">Metric vs score</string>
+    <string name="results_chart_hint">Further right, better on your metric. Higher, better Jev score.</string>
+    <string name="results_best_value">best value</string>
+    <string name="results_others">Others</string>
+    <string name="results_understood">What I understood</string>
+    <string name="results_candidates">Candidate models</string>
+    <string name="results_metric">Metric: %1$s</string>
+    <string name="results_lower_better">Lower is better</string>
+    <string name="results_higher_better">Higher is better</string>
+    <string name="results_why_not_best">Why the best number does not win</string>
+    <string name="results_sort_score">Score</string>
+    <string name="results_sort_metric">Metric</string>
+    <string name="results_sort_total">Total</string>
+    <string name="results_ask">Ask about these results</string>
+    <string name="open_in_ebay">Open on eBay</string>
+    <plurals name="results_sources">
+        <item quantity="one">%1$d source</item>
+        <item quantity="other">%1$d sources</item>
+    </plurals>
+    <plurals name="results_listings">
+        <item quantity="one">%1$d listing</item>
+        <item quantity="other">%1$d listings</item>
+    </plurals>
+    <plurals name="results_rows_won">
+        <item quantity="one">wins %1$d row</item>
+        <item quantity="other">wins %1$d rows</item>
+    </plurals>
 </resources>

@@ -9,7 +9,9 @@ import com.yasui.data.AgentPrefs
 import com.yasui.data.agent.AgentSession
 import com.yasui.data.agent.ShoppingAgent
 import com.yasui.data.chat.ChatDraft
+import com.yasui.data.chat.OpenResults
 import com.yasui.data.chat.RecentListings
+import com.yasui.data.chat.ResultsViewer
 import com.yasui.data.ebay.EbayBrowse
 import com.yasui.data.history.ChatRequest
 import com.yasui.data.history.ChatRequests
@@ -109,6 +111,7 @@ class ChatViewModel @Inject constructor(
     private val store: ChatStore,
     private val requests: ChatRequests,
     private val ebay: EbayBrowse,
+    private val viewer: ResultsViewer,
 ) : ViewModel() {
 
     val input = TextFieldState()
@@ -235,6 +238,8 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    fun openResults(block: ChatBlock.Results) = viewer.show(OpenResults(block, pricesAt))
+
     fun freshnessShown() = ui.update { if (it.freshness is Freshness.Updated) it.copy(freshness = Freshness.Fresh) else it }
 
     // Guarda el chat tal como está (al terminar cada respuesta, al detener, al actualizar).
@@ -321,7 +326,9 @@ class ChatViewModel @Inject constructor(
                         updateAgent { it.endThinking() }
                         addPart(AgentPart.Block(e.block))
                         // Se queda la hora más vieja: lo que diga el aviso de antigüedad.
-                        if (e.block is ChatBlock.Products || e.block is ChatBlock.Comparison) pricesAt = pricesAt ?: clock.nowMs()
+                        if (e.block is ChatBlock.Products || e.block is ChatBlock.Comparison || e.block is ChatBlock.Results) {
+                            pricesAt = pricesAt ?: clock.nowMs()
+                        }
                     }
                     is AgentEvent.Failed -> updateAgent { it.endThinking().copy(running = false, error = e.error, phase = AgentPhase.DONE) }
                     AgentEvent.Done -> updateAgent { it.endThinking().copy(running = false, phase = AgentPhase.DONE) }

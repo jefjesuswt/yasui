@@ -83,12 +83,13 @@ class CompletionsStream(private val json: Json) {
     // Devuelve el evento para la UI, si lo hay. `[DONE]` cierra.
     fun onData(data: String): LlmEvent? {
         if (data == "[DONE]") return completed()
-        val choice = json.parseToJsonElement(data).jsonObject["choices"]?.jsonArray?.firstOrNull()?.jsonObject ?: return null
-        val delta = choice["delta"]?.jsonObject ?: return null
-        delta["tool_calls"]?.jsonArray?.forEach { el ->
-            val c = el.jsonObject
+        // Algunos proveedores (GLM) mandan campos en null: se tratan como ausentes.
+        val choice = (json.parseToJsonElement(data).jsonObject["choices"] as? JsonArray)?.firstOrNull() as? JsonObject ?: return null
+        val delta = choice["delta"] as? JsonObject ?: return null
+        (delta["tool_calls"] as? JsonArray)?.forEach { el ->
+            val c = el as? JsonObject ?: return@forEach
             val i = c["index"]?.jsonPrimitive?.intOrNull ?: 0
-            val fn = c["function"]?.jsonObject
+            val fn = c["function"] as? JsonObject
             val cur = calls.getOrPut(i) { Triple("", "", StringBuilder()) }
             calls[i] = Triple(
                 c["id"]?.jsonPrimitive?.contentOrNull ?: cur.first,

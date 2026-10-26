@@ -13,6 +13,7 @@ import com.yasui.domain.ComparisonRow
 import com.yasui.domain.Listing
 import com.yasui.domain.Money
 import com.yasui.domain.RatedListing
+import com.yasui.domain.ResultItem
 import com.yasui.domain.STALE_AFTER_MS
 import com.yasui.domain.SavedChat
 import com.yasui.domain.SellerRating
@@ -81,12 +82,18 @@ class HistoryTest {
         assertEquals(ChatMood.NONE, moodOf(listOf(user, agent(AgentPart.Activity(ToolActivity.Searching("x"), ActivityState.OK), AgentPart.Text("Nada.")))))
         assertEquals(ChatMood.OPEN, moodOf(listOf(user)), "sin respuesta")
         assertEquals(ChatMood.OPEN, moodOf(listOf(user, agent(running = true))))
+        val results = AgentPart.Block(
+            ChatBlock.Results("t", "v", emptyList(), null, emptyList(), null,
+                listOf(ResultItem(gpu("a"), AiScore(7.4, null, 0.9), 11.4, emptyList(), emptyList())),
+                emptyList(), emptyList(), emptyList(), emptyList())
+        )
+        assertEquals(ChatMood.GOOD, moodOf(listOf(user, agent(AgentPart.Activity(ToolActivity.Searching("x"), ActivityState.OK), results))), "resultados cuentan como elecciones")
     }
 
     @Test fun summaryPreviewAndBest() {
         val chat = SavedChat(
             "c1", "GPU con más VRAM por dólar", 0, 10, 5,
-            listOf(ChatMessage.User(0, "gpu", emptyList()), agent(picks(8.7, "a", "b"), AgentPart.Text("La **RX 6800**   es la mejor."))),
+            listOf(ChatMessage.User(0, "gpu", emptyList()), agent(AgentPart.Text("Voy a buscar."), picks(8.7, "a", "b"), AgentPart.Text("La **RX 6800**   es la mejor."))),
             emptyList(),
         )
         val s = summarize(chat)
