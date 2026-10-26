@@ -2,6 +2,7 @@ package com.yasui.data
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.yasui.data.opencode.OpenCodePlan
@@ -18,6 +19,8 @@ data class AgentSettings(
     val modelId: String? = null,
     val courierCountry: String = "US",
     val courierZip: String = "",
+    // Ya se pidió el permiso de notificaciones (Android 13+): no insistir.
+    val notificationsAsked: Boolean = false,
 )
 
 // Validación por país. Solo EE. UU. tiene regla: 5 dígitos o ZIP+4.
@@ -34,6 +37,7 @@ class AgentPrefs @Inject constructor(private val store: DataStore<Preferences>) 
             modelId = p[MODEL],
             courierCountry = p[COUNTRY] ?: "US",
             courierZip = p[ZIP] ?: "",
+            notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
         )
     }
 
@@ -56,10 +60,15 @@ class AgentPrefs @Inject constructor(private val store: DataStore<Preferences>) 
         }
     }
 
+    suspend fun markNotificationsAsked() {
+        store.edit { it[NOTIFICATIONS_ASKED] = true }
+    }
+
     private companion object {
         val PLAN = stringPreferencesKey("opencode_plan")
         val MODEL = stringPreferencesKey("model_id")
         val COUNTRY = stringPreferencesKey("courier_country")
         val ZIP = stringPreferencesKey("courier_zip")
+        val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
     }
 }

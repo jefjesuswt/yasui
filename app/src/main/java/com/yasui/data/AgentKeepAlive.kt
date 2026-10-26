@@ -62,6 +62,8 @@ class AgentService : Service() {
             })
             .setOngoing(true)
             .setSilent(true)
+            // Android 12+ la retrasa 10 s por si el servicio es corto; aquí se ve al enviar.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
         ServiceCompat.startForeground(
             this, NOTIFICATION_ID, notification,

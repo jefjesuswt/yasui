@@ -1,80 +1,82 @@
 # PLAN.md — Yasui
 
-## Etapa 0: base
-- [x] Repo `yasui` (privado), rama `main`
-- [x] Logo A (etiqueta de precio) + icono adaptativo y monochrome
-- [x] Prueba Browse API en producción: token de aplicación + búsqueda con `X-EBAY-C-ENDUSERCTX` (HTTP 200)
-- [x] Tema y `ui/common` de Nimbo; arquitectura nueva (ADR 0001): Hilt, NavHost tipado, ViewModels, DataStore
-- [x] Build + tests verdes
-- [x] Rotar no pierde estado (emulador: búsqueda, resultados y puntajes sobreviven)
-- [ ] Verificar en celu: tema/semilla/idioma
+## Stage 0: foundation
+- [x] `yasui` repo (private), `main` branch
+- [x] Logo A (price tag) + adaptive and monochrome icon
+- [x] Browse API test in production: application token + search with `X-EBAY-C-ENDUSERCTX` (HTTP 200)
+- [x] Nimbo theme and `ui/common`; new architecture (ADR 0001): Hilt, typed NavHost, ViewModels, DataStore
+- [x] Build + tests green
+- [x] Rotation keeps state (emulator: search, results and scores survive)
+- [ ] Verify on the phone: theme/seed/language
 
-## Etapa 1: Ajustes + almacenamiento seguro
-- [x] `SecretStore`: DataStore + `AeadSerializer` (datastore-tink), keyset protegido por Android Keystore
-- [x] eBay: Client ID + Secret, "Probar conexión" (pide token de aplicación)
-- [x] OpenCode: API key, "Probar conexión" (pregunta `noul` mínima a `jev-1.13`)
-- [x] Modelo por defecto: catálogo = `/inference/v1/models` cruzado con models.dev (`opencode`): endpoint, tool calling, imagen, precio
-- [x] Courier: país + código postal (validado)
-- [x] Verificado en celu: eBay da token desde la app, catálogo real, claves y zip persisten tras reiniciar
-- [x] Plan Zen / Go en Ajustes: rutas `/inference/go/...`, catálogo `opencode-go`, `x-opencode-session` + User-Agent propio (Go lo exige)
-- [x] Key de Go probada por curl: chat OK por Go; Jev no existe en Go y en Zen da 402 (sin saldo)
-- [x] Saldo en Zen; en celu con plan Go: "Chat: connected" y "Jev: connected", catálogo de Go carga
-- ~~Cloudflare Workers AI~~: Jev va por OpenCode (`/inference/systemone/v1/systemone`, misma key)
+## Stage 1: Settings + secure storage
+- [x] `SecretStore`: DataStore + `AeadSerializer` (datastore-tink), keyset protected by the Android Keystore
+- [x] eBay: Client ID + Secret, "Test connection" (requests an application token)
+- [x] OpenCode: API key, "Test connection" (minimal `noul` question to `jev-1.13`)
+- [x] Default model: catalog = `/inference/v1/models` crossed with models.dev (`opencode`): endpoint, tool calling, image, price
+- [x] Courier: country + zip code (validated)
+- [x] Verified on the phone: eBay gives a token from the app, real catalog, keys and zip persist after restart
+- [x] Zen / Go plan in Settings: `/inference/go/...` routes, `opencode-go` catalog, `x-opencode-session` + custom User-Agent (Go requires it)
+- [x] Go key tested with curl: chat OK through Go; Jev does not exist in Go and returns 402 in Zen (no balance)
+- [x] Zen balance added; on the phone with the Go plan: "Chat: connected" and "Jev: connected", Go catalog loads
+- ~~Cloudflare Workers AI~~: Jev goes through OpenCode (`/inference/systemone/v1/systemone`, same key)
 
-## Etapa 2: cliente eBay
-- [x] Token OAuth cacheado y renovado al expirar
-- [x] `search` (limit/offset, filtros, sort), dedupe por item_id; `getItem`
-- [x] `Listing` normalizado + specs extraídas (RAM, CPU, almacenamiento)
-- [x] Verificar que el zip del courier cambia el envío en anuncios con envío calculado
-- [x] Buscar por foto: `search_by_image` responde con nuestro keyset (cliente hecho)
-- [x] Buscar similares: foto del anuncio (500 px) + su categoría + filtros del catálogo
-- Hallazgos reales: `sort=price` ordena por precio + envío al zip; el zip cambia el envío calculado (mismo item: $10.72 Miami, $15.43 Seattle); el aspect "RAM Size" lo rellena el vendedor y miente (Chromebit 2GB RAM/16GB eMMC sale en "16 GB") → validar con Jev; anuncios con variantes (`itemGroupType`) muestran el precio de una configuración cualquiera → marcados con `hasVariations`
+## Stage 2: eBay client
+- [x] OAuth token cached and renewed on expiry
+- [x] `search` (limit/offset, filters, sort), dedupe by item_id; `getItem`
+- [x] Normalized `Listing` + extracted specs (RAM, CPU, storage)
+- [x] Verify that the courier zip changes shipping on listings with calculated shipping
+- [x] Search by photo: `search_by_image` answers with our keyset (client done)
+- [x] Find similar: listing photo (500 px) + its category + catalog filters
+- Real findings: `sort=price` sorts by price + shipping to the zip; the zip changes calculated shipping (same item: $10.72 Miami, $15.43 Seattle); the "RAM Size" aspect is filled in by the seller and lies (a Chromebit 2GB RAM/16GB eMMC shows up as "16 GB") → validate with Jev; listings with variations (`itemGroupType`) show the price of an arbitrary configuration → flagged with `hasVariations`
 
-## Etapa 3: catálogo (solo buscar; la IA vive en el chat)
-- [x] Búsqueda con filtros (orden, precio, nuevo/reacondicionado/usado, comprar ya, envío gratis) y paginación al hacer scroll
-- [x] Vista rejilla / lista (se guarda): lista = tarjeta ancha y compacta con foto a todo el alto, precio grande, condición, vendedor y specs
-- [x] Rejilla de tarjetas verticales (`ui/common/ListingCard`): imagen cuadrada, total con envío, condición, vendedor, specs, variantes; acciones en el menú ⋮
-- [x] Acciones: similares (búsqueda por foto de eBay), preguntar al agente (borrador del chat), abrir en eBay
-- [x] Selección múltiple (mantener pulsado) → enviar al chat (`ChatDraft`, solo memoria)
-- [x] FAB "Buscar" como en Nimbo (se encoge al hacer scroll) que abre la búsqueda a pantalla completa (M3) con historial (`SearchHistory`, 20 recientes)
-- [x] Estados: vacío, cargando (centrado), sin resultados (quitar filtros), error con "Abrir ajustes"
-- ~~Puntaje Jev en el catálogo~~: el catálogo no usa IA; el puntaje lo da el agente en el chat
-- [x] Horizontal: NavigationRail en vez de barra inferior (ancho >= 600 dp o alto < 480 dp, sin dependencia nueva)
-- [x] Rail verificado en Pixel 9
-- [ ] Coil 3.5+ pide Kotlin 2.4: subir Kotlin cuando toque
+## Stage 3: catalog (search only; the AI lives in the chat)
+- [x] Search with filters (sort, price, new/refurbished/used, buy it now, free shipping) and pagination on scroll
+- [x] Grid / list view (remembered): list = wide compact card with full-height photo, large price, condition, seller and specs
+- [x] Grid of vertical cards (`ui/common/ListingCard`): square image, total with shipping, condition, seller, specs, variations; actions in the ⋮ menu
+- [x] Actions: similar (eBay image search), ask the agent (chat draft), open in eBay
+- [x] Multi-select (long press) → send to chat (`ChatDraft`, memory only)
+- [x] "Search" FAB like Nimbo (shrinks on scroll) that opens full-screen search (M3) with history (`SearchHistory`, 20 recent)
+- [x] States: empty, loading (centered), no results (clear filters), error with "Open settings"
+- ~~Jev score in the catalog~~: the catalog uses no AI; the agent gives the score in the chat
+- [x] Landscape: NavigationRail instead of the bottom bar (width >= 600 dp or height < 480 dp, no new dependency)
+- [x] Rail verified on a Pixel 9
+- [ ] Coil 3.5+ needs Kotlin 2.4: bump Kotlin when it fits
 
-## Home (más adelante)
-- [ ] Pantalla de inicio con tres bloques, cada uno con UI propia: sugerencias, recomendaciones e histórico (búsquedas y chats)
+## Home (later)
+- [ ] Home screen with three blocks, each with its own UI: suggestions, recommendations and history (searches and chats)
 
-## Etapa 4: OpenCode con tool calling
-- [x] Adaptadores `/chat/completions` y `/messages` con streaming SSE (probados con capturas reales de Go); `/responses` hecho (Muse, OpenAI); Gemini sale como "pronto"
-- [x] Herramientas de datos: `search_ebay`, `get_item`; presupuesto por mensaje (8 búsquedas, 6 lecturas)
-- [x] Herramientas de presentación: `show_products` (tarjetas + puntaje Jev + porqué), `show_comparison` (tabla)
-- [x] En los últimos pasos solo herramientas de mostrar (quitarlas todas hace que DeepSeek escriba su sintaxis de llamada como texto)
-- [x] Investigación web con Tavily (`web_search`, `read_pages`), `show_table`, bloque de fuentes
-- [x] Pantalla de resultados completos (veredicto, ranking, pros/contras, gráfica métrica vs puntaje)
-- [ ] `show_chart` (gráficas nativas: barras, líneas, dispersión, radar)
-- [ ] Imágenes en el mensaje (solo modelos con entrada de imagen) y búsqueda por foto desde el chat
-- [x] Idioma de respuesta: el de la app (`Locale.getDefault()`, respeta el idioma por app) va fijo en el prompt; solo cambia si el usuario escribe en otro
+## Stage 4: OpenCode with tool calling
+- [x] `/chat/completions` and `/messages` adapters with SSE streaming (tested with real Go captures); `/responses` done (Muse, OpenAI); Gemini shows as "soon"
+- [x] Data tools: `search_ebay`, `get_item`; per-message budget (8 searches, 6 reads)
+- [x] Presentation tools: `show_products` (cards + Jev score + reason), `show_comparison` (table)
+- [x] In the last steps only presentation tools (removing all of them makes DeepSeek write its call syntax as text)
+- [x] Web research with Tavily (`web_search`, `read_pages`), `show_table`, sources block
+- [x] Full results screen (verdict, ranking, pros/cons, metric vs score chart)
+- [ ] `show_chart` (native charts: bar, line, scatter, radar)
+- [ ] Images in the message (only models with image input) and search by photo from the chat
+- [x] Answer language: the app's (`Locale.getDefault()`, honors the per-app language) is pinned in the prompt; it only switches if the user writes in another one
 
-## Etapa 5: puntuación
-- [x] Interfaz `Scorer`; `JevScorer` por OpenCode. Respuesta real: `answers.<id>.{noul | score, confidence, probabilities, legend}`; `score` es índice 0-based sobre `criteria` (con 10 niveles "1".."10": rating = score + 1). ~$0.00002 por anuncio
-- ~~Alternativa: Jev por OpenRouter~~: descartada, Jev sigue solo por OpenCode
-- [x] Descarte por `noul` con alta confianza (`AiScore.irrelevant`, < 0.15)
-- [x] Fórmula documentada y ajustable (`ScoreWeights`, ADR 0002): poca confianza acerca a 5.5, poca relevancia acerca a 1
-- [ ] Recalibrar umbrales de `ScoreWeights` con más respuestas reales de Jev
-- [x] Laya (ONNX on-device): solo la interfaz, no implementar (`Scorer`)
+## Stage 5: scoring
+- [x] `Scorer` interface; `JevScorer` through OpenCode. Real response: `answers.<id>.{noul | score, confidence, probabilities, legend}`; `score` is a 0-based index over `criteria` (with 10 levels "1".."10": rating = score + 1). ~$0.00002 per listing
+- ~~Alternative: Jev through OpenRouter~~: dropped, Jev stays on OpenCode only
+- [x] Discard by `noul` with high confidence (`AiScore.irrelevant`, < 0.15)
+- [x] Documented, adjustable formula (`ScoreWeights`, ADR 0002): low confidence pulls toward 5.5, low relevance pulls toward 1
+- [ ] Recalibrate `ScoreWeights` thresholds with more real Jev responses
+- [x] Laya (ONNX on-device): interface only, not implemented (`Scorer`)
 
-## Etapa 6: chat
-- [x] Pestaña Chat; selector de modelo (chip arriba, guarda el modelo por defecto)
-- [x] Adjuntos desde el catálogo (chips con foto, quitar); aviso "Ver chat" en el catálogo
-- [x] Bloques: tarjetas con puntaje y porqué, tabla comparativa, panel de pasos plegable
-- [x] Estados: pensando, pasos en curso, detener, error con reintentar, nuevo chat
-- [x] Verificado en emulador con DeepSeek V4.1 Flash por Go: búsqueda + puntaje + comparación de adjuntos
-- [x] Historial de chats (archivos JSON + índice, no Room). De eBay solo id + título + imagen + precio con fecha; nada del vendedor; refrescar al abrir (> 6 h)
-- [x] El turno sobrevive a minimizar: foreground service `dataSync` mientras el agente corre (`AgentKeepAlive`)
-- [x] Error del turno como tarjeta (icono, título, detalle, reintentar tonal) en vez de la pastilla roja
-- [x] Títulos cortos con un modelo gratis del plan (`ChatTitles`, elegido del catálogo); si falla, el primer mensaje
-- [x] Verificado en Pixel 9: minimizar a mitad de turno, título generado, tarjeta de error
-- [ ] Pedir `POST_NOTIFICATIONS` (13+) para que se vea la notificación del servicio
-- [x] Revisar en la licencia de eBay los límites de caché de datos de listados antes de guardar historial
+## Stage 6: chat
+- [x] Chat tab; model picker (chip at the top, saves the default model)
+- [x] Attachments from the catalog (photo chips, remove); "View chat" notice in the catalog
+- [x] Blocks: cards with score and reason, comparison table, collapsible steps panel
+- [x] States: thinking, steps in progress, stop, error with retry, new chat
+- [x] Verified on the emulator with DeepSeek V4.1 Flash through Go: search + scoring + comparison of attachments
+- [x] Chat history (JSON files + index, not Room). From eBay only id + title + image + price with date; nothing about the seller; refresh on open (> 6 h)
+- [x] Review the eBay license limits on caching listing data before saving history
+- [x] The turn survives minimizing: `dataSync` foreground service while the agent runs (`AgentKeepAlive`)
+- [x] Turn error as a card (icon, title, detail, tonal retry) instead of the red pill
+- [x] Short titles from a free model of the plan (`ChatTitles`, picked from the catalog); on failure, the first message
+- [x] Verified on a Pixel 9: minimizing mid-turn, generated title, error card
+- [x] Request `POST_NOTIFICATIONS` (13+) on the first turn, only once
+- [x] Chat scroll: follow the bottom only when you are there; "jump to latest" button with a ring while writing
+- [x] Verified on a Pixel 9: permission, immediate notification, follow the bottom, button, minimizing without ANR

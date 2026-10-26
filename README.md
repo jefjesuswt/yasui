@@ -17,7 +17,7 @@ Not affiliated with eBay.
 3. It runs several eBay searches; every total includes shipping to your
    courier's zip code.
 4. Jev scores each listing from 1 to 10 and flags parts, accessories and
-   off-target results ([ADR 0002](docs/adr/0002-puntaje.md)).
+   off-target results ([ADR 0002](docs/adr/0002-scoring.md)).
 5. The best picks come back as cards, with a comparison table and, for
    bigger decisions, a full results screen.
 

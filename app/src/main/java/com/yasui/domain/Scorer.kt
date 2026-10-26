@@ -23,7 +23,7 @@ import kotlinx.coroutines.sync.withPermit
     }
 }
 
-// Ajuste del rating crudo del modelo (docs/adr/0002-puntaje.md). Por encima
+// Ajuste del rating crudo del modelo (docs/adr/0002-scoring.md). Por encima
 // de los umbrales no se toca; por debajo, poca confianza acerca el rating a
 // `neutral` y poca relevancia lo acerca a 1.
 // ponytail: umbrales sacados de una sola captura real de Jev (conf 0.56 en una
