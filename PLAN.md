@@ -61,7 +61,8 @@
 - [x] Interfaz `Scorer`; `JevScorer` por OpenCode. Respuesta real: `answers.<id>.{noul | score, confidence, probabilities, legend}`; `score` es índice 0-based sobre `criteria` (con 10 niveles "1".."10": rating = score + 1). ~$0.00002 por anuncio
 - ~~Alternativa: Jev por OpenRouter~~: descartada, Jev sigue solo por OpenCode
 - [x] Descarte por `noul` con alta confianza (`AiScore.irrelevant`, < 0.15)
-- [ ] Fórmula documentada y ajustable (`ScoreWeights`)
+- [x] Fórmula documentada y ajustable (`ScoreWeights`, ADR 0002): poca confianza acerca a 5.5, poca relevancia acerca a 1
+- [ ] Recalibrar umbrales de `ScoreWeights` con más respuestas reales de Jev
 - [x] Laya (ONNX on-device): solo la interfaz, no implementar (`Scorer`)
 
 ## Etapa 6: chat

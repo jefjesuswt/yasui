@@ -21,6 +21,7 @@ import com.yasui.data.opencode.parseJevScore
 import com.yasui.data.secrets.SecretStore
 import com.yasui.data.secrets.SecretsSerializer
 import com.yasui.domain.AiScore
+import com.yasui.domain.ScoreWeights
 import com.yasui.domain.ApiError
 import com.yasui.domain.ApiResult
 import com.yasui.domain.BuyingOption
@@ -143,6 +144,15 @@ class CatalogTest {
         assertEquals(0.56, s.confidence)
         assertFalse(s.irrelevant)
         assertTrue(AiScore(3.0, null, 0.05).irrelevant)
+    }
+
+    @Test fun weightsDampenUnsureOrOffTargetRatings() {
+        val w = ScoreWeights()
+        assertEquals(9.0, w.adjust(9.0, confidence = 0.56, relevant = 0.97), 1e-9, "seguro y relevante: intacto")
+        assertEquals(9.0, w.adjust(9.0, confidence = null, relevant = 0.9), 1e-9, "sin confianza: no se castiga")
+        assertEquals(7.25, w.adjust(9.0, confidence = 0.25, relevant = 1.0), 1e-9, "media confianza: a medio camino de 5.5")
+        assertEquals(5.0, w.adjust(9.0, confidence = 1.0, relevant = 0.25), 1e-9, "dudoso: a medio camino de 1")
+        assertEquals(1.0, w.adjust(9.0, confidence = 1.0, relevant = 0.0), 1e-9)
     }
 
     @Test fun scoreAllKeepsPerItemResults() = runTest {

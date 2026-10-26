@@ -26,6 +26,9 @@ All notable changes to this project are documented here. The format follows
 - Sources block at the end of an answer that used web research.
 
 ### Changed
+- Scores: an unsure answer from Jev moves the rating toward neutral and a
+  doubtful match moves it down (ADR 0002). Confident, relevant ratings are
+  unchanged.
 - The agent always answers in the app language (per-app language or the
   system one) instead of drifting into English after tool results.
 - Landscape and wide screens use a navigation rail instead of the bottom
