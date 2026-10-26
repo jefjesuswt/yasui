@@ -117,13 +117,12 @@ internal fun Welcome(recent: List<ChatSummary>?, onSuggest: (String) -> Unit, on
     }
 }
 
-// El logo sobre un halo en `primary` que gira despacio; el logo flota.
+// El logo, quieto, sobre un halo en `primary` que gira despacio.
 @Composable
 private fun Orb() {
     val cs = MaterialTheme.colorScheme
     val t = rememberInfiniteTransition("orb")
     val angle by t.animateFloat(0f, 360f, infiniteRepeatable(tween(5000, easing = LinearEasing)), "spin")
-    val lift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse), "float")
     Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize()
@@ -141,11 +140,7 @@ private fun Orb() {
         Box(Modifier.fillMaxSize().padding(8.dp).background(cs.surface, CircleShape))
         Icon(
             painterResource(R.drawable.ic_launcher_monochrome), contentDescription = null, tint = cs.primary,
-            modifier = Modifier.size(64.dp).graphicsLayer {
-                translationY = -3.dp.toPx() * lift
-                scaleX = 1f + 0.06f * lift
-                scaleY = 1f + 0.06f * lift
-            },
+            modifier = Modifier.size(64.dp),
         )
     }
 }
