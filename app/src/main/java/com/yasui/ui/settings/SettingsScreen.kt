@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
@@ -56,9 +57,9 @@ import com.yasui.ui.theme.color
 
 // Destino del NavHost: conecta el ViewModel con la pantalla sin estado.
 @Composable
-fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onOpenMemory: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    SettingsContent(state = state, actions = vm)
+    SettingsContent(state = state, actions = vm, onOpenMemory = onOpenMemory)
 }
 
 // Lo que la pantalla puede pedir. El ViewModel lo implementa; una preview o
@@ -93,7 +94,7 @@ interface SettingsActions {
 
 // Filas estilo Mihon (icono plano, sin círculo), igual que Nimbo.
 @Composable
-fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
+fun SettingsContent(state: SettingsUiState, actions: SettingsActions, onOpenMemory: () -> Unit) {
     // Diálogos abiertos: estado efímero de la pantalla, sobrevive a rotar.
     var themeDlg by rememberSaveable { mutableStateOf(false) }
     var langDlg by rememberSaveable { mutableStateOf(false) }
@@ -126,6 +127,13 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                 }
                 Group(stringResource(R.string.settings_tavily)) {
                     TavilySection(f.tavily, actions::onTavilyKey, actions::forgetTavilyKey, actions::testTavily, actions::saveTavily)
+                }
+                Group(stringResource(R.string.settings_memory)) {
+                    PrefRow(
+                        icon = Icons.Filled.Psychology, title = stringResource(R.string.settings_memory),
+                        sub = stringResource(R.string.memory_sub),
+                        onClick = onOpenMemory
+                    )
                 }
                 Group(stringResource(R.string.settings_courier)) {
                     CourierSection(f.courier, actions::onCountry, actions::onZip, actions::saveCourier)

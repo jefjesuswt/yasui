@@ -9,6 +9,7 @@ import com.yasui.data.agent.ShoppingAgent
 import com.yasui.data.agent.searchQueryFrom
 import com.yasui.data.agent.showItemsFrom
 import com.yasui.data.agent.systemPrompt
+import com.yasui.data.memory.MemoryStore
 import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayAuth
 import com.yasui.data.ebay.EbayBrowse
@@ -123,7 +124,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.6, 0.6, 0.97))
         }
         val prefs = prefs(backgroundScope)
-        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs), scorer, NoWeb, prefs, json)
+        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs), scorer, NoWeb, prefs, memoryStore(), json)
         val session = AgentSession()
 
         val events = agent.run(session, model("x"), "mini pc 16gb cheapest", emptyList()).toList()
@@ -177,7 +178,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
         }
         val prefs = prefs(backgroundScope)
-        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, web, prefs, json)
+        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, web, prefs, memoryStore(), json)
 
         val events = agent.run(AgentSession(), model("x"), "gpu with most vram per dollar", emptyList()).toList()
 
@@ -196,6 +197,37 @@ class AgentTest {
         assertEquals(AgentEvent.Done, events.last())
     }
 
+    @Test fun memoryIsSavedAndFrozenPerChat() = runTest {
+        val systems = mutableListOf<String>()
+        var step = 0
+        val llm = object : LlmClient {
+            override fun stream(model: ChatModel, sessionId: String, system: String, turns: List<Turn>, tools: List<ToolSpec>): Flow<LlmEvent> {
+                systems += system
+                step++
+                return flowOf(when (step) {
+                    1 -> LlmEvent.Completed("", listOf(ToolCall("m", AgentTools.MEMORY,
+                        """{"target":"user","operations":[{"action":"add","content":"Prefiere usado"}]}""")))
+                    else -> LlmEvent.Completed("Ok.", emptyList())
+                })
+            }
+        }
+        val scorer = object : Scorer {
+            override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
+        }
+        val prefs = prefs(backgroundScope)
+        val store = memoryStore()
+        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, NoWeb, prefs, store, json)
+        val session = AgentSession()
+        val events = agent.run(session, model("x"), "prefiero usado", emptyList()).toList()
+
+        assertTrue(events.any { it == AgentEvent.ToolFinished(ToolActivity.Remembering("user"), ok = true) })
+        assertEquals(listOf("Prefiere usado"), store.load().memory.user.map { it.text })
+        agent.run(session, model("x"), "otra", emptyList()).toList()
+        assertTrue(systems.all { "Prefiere usado" !in it }, "el mismo chat no ve el cambio (prompt congelado)")
+        agent.run(AgentSession(), model("x"), "nuevo chat", emptyList()).toList()
+        assertTrue("§ [1970-01-01] Prefiere usado" in systems.last(), "el siguiente chat sí")
+    }
+
     @Test fun withoutKeyNoResearchTools() = runTest {
         val offered = mutableListOf<String>()
         val llm = object : LlmClient {
@@ -208,7 +240,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
         }
         val prefs = prefs(backgroundScope)
-        ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, NoWeb, prefs, json)
+        ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, NoWeb, prefs, memoryStore(), json)
             .run(AgentSession(), model("x"), "hi", emptyList()).toList()
         assertTrue(AgentTools.WEB_SEARCH !in offered && AgentTools.SHOW_TABLE in offered)
     }
@@ -235,6 +267,7 @@ class AgentTest {
             JevScorer(SystemOneClient(http, json, endpoints), secrets),
             TavilyClient(http, json, endpoints, secrets),
             prefs,
+            memoryStore(),
             json,
         )
         val liveId = System.getenv("LIVE_MODEL") ?: "deepseek-v4.1-flash"
@@ -269,4 +302,6 @@ class AgentTest {
         override suspend fun search(query: String, domains: List<String>, recent: Boolean, max: Int) = ApiResult.Err(ApiError.NotConfigured)
         override suspend fun extract(urls: List<String>, focus: String?) = ApiResult.Err(ApiError.NotConfigured)
     }
+
+    private fun memoryStore() = MemoryStore(kotlin.io.path.createTempDirectory("mem").toFile(), json) { 0L }
 }

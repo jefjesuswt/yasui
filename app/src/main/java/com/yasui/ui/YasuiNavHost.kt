@@ -40,6 +40,7 @@ import androidx.navigation.compose.rememberNavController
 import com.yasui.R
 import com.yasui.ui.chat.ChatScreen
 import com.yasui.ui.history.HistoryScreen
+import com.yasui.ui.memory.MemoryScreen
 import com.yasui.ui.results.ResultsScreen
 import com.yasui.ui.search.SearchScreen
 import com.yasui.ui.settings.SettingsScreen
@@ -51,14 +52,16 @@ import kotlinx.serialization.Serializable
 @Serializable data object ChatDest
 @Serializable data object HistoryDest
 @Serializable data object ResultsDest
+@Serializable data object SettingsGraph
 @Serializable data object SettingsDest
+@Serializable data object MemoryDest
 
 private data class TopLevel(val route: Any, val label: Int, val on: ImageVector, val off: ImageVector)
 
 private val TopLevels = listOf(
     TopLevel(SearchDest, R.string.tab_search, Icons.Filled.Search, Icons.Outlined.Search),
     TopLevel(ChatGraph, R.string.tab_chat, Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
-    TopLevel(SettingsDest, R.string.tab_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz),
+    TopLevel(SettingsGraph, R.string.tab_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz),
 )
 
 // Navbar estilo Mihon (como Nimbo): Buscar · Chat · Más, pero con back stack real: cada pestaña
@@ -113,7 +116,7 @@ fun YasuiNavHost() {
             ) {
                 composable<SearchDest> {
                     SearchScreen(
-                        onOpenSettings = { nav.navigateTopLevel(SettingsDest) },
+                        onOpenSettings = { nav.navigateTopLevel(SettingsGraph) },
                         onOpenChat = { nav.navigateTopLevel(ChatGraph) },
                     )
                 }
@@ -129,7 +132,11 @@ fun YasuiNavHost() {
                     composable<HistoryDest> { HistoryScreen(onBack = { nav.popBackStack() }, onOpened = { nav.popBackStack() }) }
                     composable<ResultsDest> { ResultsScreen(onBack = { nav.popBackStack() }, onAsk = { nav.popBackStack() }) }
                 }
-                composable<SettingsDest> { SettingsScreen() }
+                // Memoria vive dentro de la pestaña Más: atrás vuelve a Ajustes.
+                navigation<SettingsGraph>(startDestination = SettingsDest) {
+                    composable<SettingsDest> { SettingsScreen(onOpenMemory = { nav.navigate(MemoryDest) }) }
+                    composable<MemoryDest> { MemoryScreen(onBack = { nav.popBackStack() }) }
+                }
             }
         }
     }

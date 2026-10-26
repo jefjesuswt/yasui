@@ -322,4 +322,20 @@
     <string name="agent_cut_title">Se cortó la conexión</string>
     <string name="agent_failed_title">No se pudo terminar la respuesta</string>
     <string name="jump_latest">Ir a lo último</string>
+    <string name="activity_remember_user">Guardé algo sobre ti</string>
+    <string name="activity_remember_notes">Anoté algo para después</string>
+    <string name="settings_memory">Memoria</string>
+    <string name="memory_sub">Perfil, notas y personalidad</string>
+    <string name="memory_user">Sobre ti</string>
+    <string name="memory_user_help">Lo que el agente sabe de ti. Un dato por párrafo.</string>
+    <string name="memory_notes">Notas del agente</string>
+    <string name="memory_notes_help">Lo que el agente anotó para después: courier, qué funcionó.</string>
+    <string name="memory_soul">Personalidad</string>
+    <string name="memory_soul_help">Cómo habla el agente. Solo tú la editas.</string>
+    <string name="memory_usage">%1$d / %2$d</string>
+    <string name="memory_saved">Memoria guardada</string>
+    <string name="memory_clear">Borrar memoria</string>
+    <string name="memory_clear_body">Borra el perfil y las notas y vuelve a la personalidad por defecto. No se puede deshacer.</string>
+    <string name="memory_next_chat">Los cambios se aplican desde el próximo chat.</string>
+    <string name="memory_over">Pasa del límite</string>
 </resources>

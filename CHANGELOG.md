@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Memory: the agent keeps a short profile of you and its own notes across
+  chats, and you set its personality. Everything stays on the phone and is
+  editable in Settings → Memory (ADR 0003).
 - Chat titles are written by a free model from your OpenCode plan (2 to 5
   words, in the app language) instead of copying the first message.
 - Chat history: saved on the phone only, with search, filters, an icon

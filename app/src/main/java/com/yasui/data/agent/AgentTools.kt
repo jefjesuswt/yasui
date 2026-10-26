@@ -12,6 +12,9 @@ import com.yasui.domain.AiScore
 import com.yasui.domain.SearchQuery
 import com.yasui.domain.SearchSort
 import com.yasui.domain.ToolSpec
+import com.yasui.domain.MemoryOp
+import com.yasui.domain.MemoryTarget
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
@@ -38,6 +41,7 @@ object AgentTools {
     const val SHOW_RESULTS = "show_results"
     const val WEB_SEARCH = "web_search"
     const val READ_PAGES = "read_pages"
+    const val MEMORY = "memory"
 
     const val MAX_SEARCH_LIMIT = 30
     const val MAX_SHOWN = 8
@@ -229,7 +233,45 @@ object AgentTools {
                 }
             },
         ),
+        ToolSpec(
+            MEMORY,
+            "Save, change or delete durable memory. target \"user\" = profile of the person (preferences, budget habits, " +
+                "how they like answers); target \"memory\" = your own notes (courier facts, what worked). One short fact per " +
+                "entry. All operations apply together or not at all; the size limit is checked on the final result.",
+            schema(required = listOf("target", "operations")) {
+                enumString("target", listOf("user", "memory"), "Which store to edit")
+                putJsonObject("operations") {
+                    put("type", "array")
+                    putJsonObject("items") {
+                        put("type", "object")
+                        putJsonObject("properties") {
+                            putJsonObject("action") { put("type", "string"); putJsonArray("enum") { add("add"); add("patch"); add("remove") } }
+                            putJsonObject("content") { put("type", "string"); put("description", "New text (add) or replacement for old_text (patch)") }
+                            putJsonObject("old_text") { put("type", "string"); put("description", "Unique substring of the entry to patch or remove") }
+                        }
+                        putJsonArray("required") { add("action") }
+                    }
+                }
+            },
+        ),
     )
+}
+
+// Pura: argumentos de memory → almacén y operaciones; null si no se entienden.
+fun memoryOpsFrom(args: JsonObject): Pair<MemoryTarget, List<MemoryOp>>? {
+    val target = MemoryTarget.of(args["target"]?.jsonPrimitive?.contentOrNull) ?: return null
+    val ops = (args["operations"] as? JsonArray)?.map { el ->
+        val o = el as? JsonObject ?: return null
+        val content = o["content"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val old = o["old_text"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        when (o["action"]?.jsonPrimitive?.contentOrNull) {
+            "add" -> MemoryOp.Add(content)
+            "patch" -> MemoryOp.Patch(old, content)
+            "remove" -> MemoryOp.Remove(old)
+            else -> return null
+        }
+    } ?: return null
+    return target to ops
 }
 
 // Pura: argumentos de search_ebay → consulta. Valores raros se ignoran.

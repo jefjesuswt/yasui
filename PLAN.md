@@ -43,6 +43,15 @@
 - [x] Rail verified on a Pixel 9
 - [ ] Coil 3.5+ needs Kotlin 2.4: bump Kotlin when it fits
 
+## Stage 7: memory (ADR 0003)
+- [x] `memory` tool (add/patch/remove, all-or-nothing batch) over `user` (1,375) and `memory` (2,200) stores; entries carry their last-change date
+- [x] Full store returns an error with usage and entries; the agent removes or merges the oldest; no automatic eviction
+- [x] Snapshot frozen per chat; SOUL (personality) written by the user only, with a default seed
+- [x] Scan: invisible Unicode, injection phrasing, keys, eBay listings/item ids
+- [x] Settings → Memory: edit the three files, usage bar, clear
+- [ ] Verify on the phone: agent saves a preference, next chat uses it, editing in Settings
+- [ ] Welcome view like Gema (gInm): orb with rotating halo, greeting shimmer, "For you" topics from history
+
 ## Home (later)
 - [ ] Home screen with three blocks, each with its own UI: suggestions, recommendations and history (searches and chats)
 

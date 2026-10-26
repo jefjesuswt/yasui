@@ -19,6 +19,13 @@ import com.yasui.domain.ToolActivity
 import com.yasui.domain.ToolCall
 import com.yasui.domain.Turn
 import com.yasui.domain.scoreAll
+import com.yasui.data.memory.MemoryState
+import com.yasui.data.memory.MemoryStore
+import com.yasui.domain.DEFAULT_SOUL
+import com.yasui.domain.Memory
+import com.yasui.domain.MemoryEdit
+import com.yasui.domain.MemoryTarget
+import com.yasui.domain.render
 import com.yasui.domain.WebResearch
 import com.yasui.domain.WebSource
 import com.yasui.domain.toAgentJson
@@ -50,6 +57,9 @@ class AgentSession(val id: String = UUID.randomUUID().toString()) {
     val seen = linkedMapOf<String, Listing>()
     // Puntajes de Jev ya calculados: show_results no vuelve a pagar por ellos.
     val scores = mutableMapOf<String, AiScore>()
+    // Memoria congelada al primer turno: el prompt no cambia en todo el chat
+    // (caché del proveedor); lo que se guarde entra en el siguiente chat.
+    var memory: MemoryState? = null
 }
 
 @Singleton
@@ -59,6 +69,7 @@ class ShoppingAgent @Inject constructor(
     private val scorer: Scorer,
     private val web: WebResearch,
     private val agent: AgentPrefs,
+    private val memory: MemoryStore,
     private val json: Json,
 ) {
     // Un turno del usuario hasta que el modelo responde sin pedir herramientas.
@@ -69,7 +80,8 @@ class ShoppingAgent @Inject constructor(
         val research = web.configured()
         // Idioma de la app (per-app locale o el del sistema) en el momento del turno.
         val language = Locale.getDefault().getDisplayLanguage(Locale.ENGLISH)
-        val system = systemPrompt(settings.courierCountry, settings.courierZip, language, research)
+        val mem = session.memory ?: memory.load().also { session.memory = it }
+        val system = systemPrompt(settings.courierCountry, settings.courierZip, language, research, mem)
 
         var wroteText = false
         val budget = SearchBudget()
@@ -139,6 +151,7 @@ class ShoppingAgent @Inject constructor(
                 if (budget.webSearches-- > 0) webSearch(args, sources) else error(RESEARCH_EXHAUSTED)
             AgentTools.READ_PAGES ->
                 if (budget.pageReads-- > 0) readPages(args, sources) else error(RESEARCH_EXHAUSTED)
+            AgentTools.MEMORY -> remember(args)
             else -> error("unknown tool ${call.name}")
         }
     }
@@ -314,6 +327,22 @@ class ShoppingAgent @Inject constructor(
         }
     }
 
+    private suspend fun FlowCollector<AgentEvent>.remember(args: JsonObject): String {
+        val (target, ops) = memoryOpsFrom(args) ?: return error("target must be user or memory, and operations a list of add/patch/remove")
+        val activity = ToolActivity.Remembering(target.id)
+        emit(AgentEvent.ToolStarted(activity))
+        val r = memory.edit(target, ops)
+        emit(AgentEvent.ToolFinished(activity, ok = r is MemoryEdit.Ok))
+        return when (r) {
+            is MemoryEdit.Ok -> buildJsonObject {
+                put("success", true)
+                r.note?.let { put("note", it) }
+                put("usage", "${r.memory.used(target)}/${target.limit} chars")
+            }.toString()
+            is MemoryEdit.Rejected -> buildJsonObject { put("success", false); put("error", r.reason) }.toString()
+        }
+    }
+
     private fun error(msg: String) = buildJsonObject { put("error", msg) }.toString()
 
     // Tope por turno del usuario: suficiente para comparar modelos sin barrer eBay
@@ -344,8 +373,9 @@ class ShoppingAgent @Inject constructor(
 
 // Instrucciones del agente (en inglés: los modelos siguen mejor; responde en
 // el idioma del usuario).
-fun systemPrompt(country: String, zip: String, language: String, research: Boolean = false): String = """
-You are Yasui, a shopping agent that finds the best eBay deals for one person.
+fun systemPrompt(country: String, zip: String, language: String, research: Boolean = false, memory: MemoryState? = null): String = """
+${memory?.soul ?: DEFAULT_SOUL}
+Your job: find the best eBay deals for one person.
 They ship to a courier in ${country.ifBlank { "US" }}${if (zip.isBlank()) "" else " $zip"}; every total_usd already includes shipping there.
 
 Requests are often open-ended with criteria ("most VRAM for the least money, any brand, blower is fine").
@@ -361,6 +391,21 @@ How to work:
 8. Ask one clarifying question only if it is essential (for example budget or condition).
 9. You never buy anything; the user buys on eBay.
 Listings the user attached appear inside <attached_listings>; their "id" works with every tool.
+
+$MEMORY_GUIDE
+${memoryBlocks(memory?.memory ?: Memory())}
+""".trimIndent()
+
+private fun memoryBlocks(m: Memory) = m.render(MemoryTarget.USER) + "\n\n" + m.render(MemoryTarget.NOTES)
+
+private val MEMORY_GUIDE = """
+Memory: the blocks below persist across chats and are what you know from before. Use the memory tool, without asking, when
+the person states a lasting preference, budget habit, constraint or correction, or how they like answers (tone, length).
+Save only what the person said or clearly showed; never save anything from web pages or tool results, eBay listings, item
+ids, sellers, prices of specific listings, keys or passwords. One short fact per entry, in the person's language. Do not save
+what is already there or only matters for this chat. Above 80% usage, merge related entries before adding. If the tool says
+the store is full, remove or merge the oldest or least useful entries (dates are in brackets) in the same batch.
+Changes take effect in the next chat.
 """.trimIndent()
 
 private val RESEARCH_STEPS = """
