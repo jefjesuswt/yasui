@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -148,9 +149,12 @@ fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResult
     }
     LaunchedEffect(list) {
         snapshotFlow { follow && !dragged && list.canScrollForward }.collect { behind ->
-            // Hasta el final aunque siga creciendo mientras baja.
+            // Hasta el final aunque siga creciendo mientras baja. Un paso por
+            // frame: sin frames (app minimizada) la lista no se mide y sin la
+            // espera el bucle giraba en el hilo principal hasta dar ANR.
             if (behind) while (follow && !dragged && list.canScrollForward) {
                 if (list.scrollBy(Float.MAX_VALUE / 4) == 0f) break
+                withFrameNanos { }
             }
         }
     }
