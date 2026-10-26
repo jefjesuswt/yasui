@@ -1,0 +1,90 @@
+package com.yasui.data.history
+
+import com.yasui.domain.ChatSummary
+import com.yasui.domain.SavedChat
+import com.yasui.domain.summarize
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+
+// Historial en archivos: un JSON por chat y un índice con los resúmenes para
+// listar sin abrir cada uno. Solo en el teléfono (allowBackup=false).
+class ChatStore(private val dir: File, private val json: Json) {
+    private val mutex = Mutex()
+    private val _summaries = MutableStateFlow<List<ChatSummary>?>(null)
+
+    // null = aún sin leer del disco.
+    val summaries: StateFlow<List<ChatSummary>?> = _summaries.asStateFlow()
+
+    suspend fun load() = io {
+        if (_summaries.value != null) return@io
+        _summaries.value = readIndex() ?: rebuildIndex()
+    }
+
+    suspend fun get(id: String): SavedChat? = io { read(chatFile(id)) }
+
+    suspend fun save(chat: SavedChat) = io {
+        write(chatFile(chat.id), json.encodeToString(SavedChat.serializer(), chat))
+        val list = (current().filterNot { it.id == chat.id } + summarize(chat)).sortedByDescending { it.updatedAt }
+        publish(list)
+    }
+
+    suspend fun delete(id: String) = io {
+        chatFile(id).delete()
+        publish(current().filterNot { it.id == id })
+    }
+
+    private fun current(): List<ChatSummary> = _summaries.value ?: readIndex() ?: rebuildIndex()
+
+    private fun publish(list: List<ChatSummary>) {
+        write(indexFile(), json.encodeToString(ListSerializer(ChatSummary.serializer()), list))
+        _summaries.value = list
+    }
+
+    private fun readIndex(): List<ChatSummary>? = try {
+        indexFile().takeIf { it.exists() }?.readText()?.let { json.decodeFromString(ListSerializer(ChatSummary.serializer()), it) }
+    } catch (e: SerializationException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+
+    // Índice perdido o de otra versión: se rehace con los chats que se puedan leer.
+    private fun rebuildIndex(): List<ChatSummary> =
+        dir.listFiles { f -> f.name.startsWith(PREFIX) && f.name.endsWith(".json") }.orEmpty()
+            .mapNotNull { read(it)?.let(::summarize) }.sortedByDescending { it.updatedAt }
+
+    private fun read(f: File): SavedChat? = try {
+        f.takeIf { it.exists() }?.readText()?.let { json.decodeFromString(SavedChat.serializer(), it) }
+    } catch (e: SerializationException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+
+    // Escribe a un temporal y renombra: un corte a mitad no deja un chat roto.
+    private fun write(f: File, text: String) {
+        dir.mkdirs()
+        val tmp = File(dir, f.name + ".tmp")
+        tmp.writeText(text)
+        if (!tmp.renameTo(f)) throw IOException("no se pudo guardar ${f.name}")
+    }
+
+    private fun chatFile(id: String) = File(dir, "$PREFIX${id.filter { it.isLetterOrDigit() || it == '-' }}.json")
+    private fun indexFile() = File(dir, "index.json")
+
+    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { mutex.withLock { block() } }
+
+    private companion object {
+        const val PREFIX = "chat-"
+    }
+}

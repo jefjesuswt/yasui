@@ -30,23 +30,27 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.yasui.R
 import com.yasui.ui.chat.ChatScreen
+import com.yasui.ui.history.HistoryScreen
 import com.yasui.ui.search.SearchScreen
 import com.yasui.ui.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
 // Rutas tipadas. Los destinos de primer nivel salen en la navbar.
 @Serializable data object SearchDest
+@Serializable data object ChatGraph
 @Serializable data object ChatDest
+@Serializable data object HistoryDest
 @Serializable data object SettingsDest
 
 private data class TopLevel(val route: Any, val label: Int, val on: ImageVector, val off: ImageVector)
 
 private val TopLevels = listOf(
     TopLevel(SearchDest, R.string.tab_search, Icons.Filled.Search, Icons.Outlined.Search),
-    TopLevel(ChatDest, R.string.tab_chat, Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
+    TopLevel(ChatGraph, R.string.tab_chat, Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
     TopLevel(SettingsDest, R.string.tab_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz),
 )
 
@@ -81,10 +85,19 @@ fun YasuiNavHost() {
             composable<SearchDest> {
                 SearchScreen(
                     onOpenSettings = { nav.navigateTopLevel(SettingsDest) },
-                    onOpenChat = { nav.navigateTopLevel(ChatDest) },
+                    onOpenChat = { nav.navigateTopLevel(ChatGraph) },
                 )
             }
-            composable<ChatDest> { ChatScreen(onOpenSearch = { nav.navigateTopLevel(SearchDest) }) }
+            // El historial vive dentro de la pestaña Chat: atrás vuelve al chat.
+            navigation<ChatGraph>(startDestination = ChatDest) {
+                composable<ChatDest> {
+                    ChatScreen(
+                        onOpenSearch = { nav.navigateTopLevel(SearchDest) },
+                        onOpenHistory = { nav.navigate(HistoryDest) },
+                    )
+                }
+                composable<HistoryDest> { HistoryScreen(onBack = { nav.popBackStack() }, onOpened = { nav.popBackStack() }) }
+            }
             composable<SettingsDest> { SettingsScreen() }
         }
     }

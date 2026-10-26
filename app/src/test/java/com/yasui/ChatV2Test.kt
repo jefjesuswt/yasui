@@ -9,11 +9,11 @@ import com.yasui.domain.Money
 import com.yasui.domain.SellerRating
 import com.yasui.domain.Specs
 import com.yasui.domain.ToolActivity
-import com.yasui.ui.chat.ActivityState
-import com.yasui.ui.chat.AgentPart
+import com.yasui.domain.ActivityState
+import com.yasui.domain.AgentPart
 import com.yasui.ui.chat.PartGroup
 import com.yasui.ui.chat.groupParts
-import com.yasui.ui.chat.ChatMessage
+import com.yasui.domain.ChatMessage
 import java.math.BigDecimal
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject

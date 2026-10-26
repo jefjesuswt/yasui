@@ -1,17 +1,18 @@
 package com.yasui.domain
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 // Historial neutral (sin formato de proveedor): cada adaptador lo traduce a
 // chat/completions o a messages.
-sealed interface Turn {
-    data class User(val text: String, val attachments: List<Listing> = emptyList()) : Turn
-    data class Assistant(val text: String, val toolCalls: List<ToolCall> = emptyList()) : Turn
-    data class ToolResult(val callId: String, val name: String, val content: String) : Turn
+@Serializable sealed interface Turn {
+    @Serializable data class User(val text: String, val attachments: List<Listing> = emptyList()) : Turn
+    @Serializable data class Assistant(val text: String, val toolCalls: List<ToolCall> = emptyList()) : Turn
+    @Serializable data class ToolResult(val callId: String, val name: String, val content: String) : Turn
 }
 
 // `arguments` es el JSON tal cual lo escribió el modelo.
-data class ToolCall(val id: String, val name: String, val arguments: String)
+@Serializable data class ToolCall(val id: String, val name: String, val arguments: String)
 
 data class ToolSpec(val name: String, val description: String, val parameters: JsonObject)
 
@@ -25,12 +26,12 @@ sealed interface LlmEvent {
 }
 
 // Bloques ricos que el agente pide mostrar con sus herramientas.
-sealed interface ChatBlock {
+@Serializable sealed interface ChatBlock {
     // `followUps`: preguntas cortas que el agente propone para seguir.
-    data class Products(val title: String?, val items: List<RatedListing>, val followUps: List<String> = emptyList()) : ChatBlock
-    data class Comparison(val title: String?, val listings: List<Listing>, val rows: List<ComparisonRow>) : ChatBlock
+    @Serializable data class Products(val title: String?, val items: List<RatedListing>, val followUps: List<String> = emptyList()) : ChatBlock
+    @Serializable data class Comparison(val title: String?, val listings: List<Listing>, val rows: List<ComparisonRow>) : ChatBlock
     // Tabla resumen libre (modelos, métricas): vive en el chat, sin otra pantalla.
-    data class Table(
+    @Serializable data class Table(
         val title: String?,
         val columns: List<String>,
         val rows: List<List<String>>,
@@ -38,16 +39,16 @@ sealed interface ChatBlock {
         val note: String?,
     ) : ChatBlock
     // Páginas que el agente consultó en este turno.
-    data class Sources(val items: List<WebSource>) : ChatBlock
+    @Serializable data class Sources(val items: List<WebSource>) : ChatBlock
 }
 
-data class WebSource(val title: String, val url: String)
+@Serializable data class WebSource(val title: String, val url: String)
 
 // `score` null = Jev no disponible (sin key, sin saldo); se muestra sin puntaje.
-data class RatedListing(val listing: Listing, val score: AiScore?, val reason: String)
+@Serializable data class RatedListing(val listing: Listing, val score: AiScore?, val reason: String)
 
 // `best`: columna ganadora en esta fila (índice), si el agente la marcó.
-data class ComparisonRow(val label: String, val values: List<String>, val best: Int? = null)
+@Serializable data class ComparisonRow(val label: String, val values: List<String>, val best: Int? = null)
 
 // Lo que la UI ve del agente mientras trabaja.
 sealed interface AgentEvent {
@@ -63,12 +64,12 @@ sealed interface AgentEvent {
 }
 
 // Qué está haciendo el agente, para el feedback visual.
-sealed interface ToolActivity {
-    data class Searching(val query: String) : ToolActivity
-    data class ReadingItem(val title: String) : ToolActivity
-    data class Scoring(val count: Int) : ToolActivity
-    data object Comparing : ToolActivity
+@Serializable sealed interface ToolActivity {
+    @Serializable data class Searching(val query: String) : ToolActivity
+    @Serializable data class ReadingItem(val title: String) : ToolActivity
+    @Serializable data class Scoring(val count: Int) : ToolActivity
+    @Serializable data object Comparing : ToolActivity
     // `site`: dominio al que se limitó la búsqueda (p. ej. reddit.com).
-    data class ResearchingWeb(val query: String, val site: String?) : ToolActivity
-    data class ReadingPage(val host: String) : ToolActivity
+    @Serializable data class ResearchingWeb(val query: String, val site: String?) : ToolActivity
+    @Serializable data class ReadingPage(val host: String) : ToolActivity
 }

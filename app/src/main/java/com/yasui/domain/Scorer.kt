@@ -1,5 +1,6 @@
 package com.yasui.domain
 
+import kotlinx.serialization.Serializable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -9,7 +10,7 @@ import kotlinx.coroutines.sync.withPermit
 // Lo que un modelo de decisión opina de un anuncio frente a lo que se busca.
 // `rating` 1..10; `relevant` = probabilidad de que sea el producto pedido
 // (no una pieza, accesorio u otra cosa).
-data class AiScore(
+@Serializable data class AiScore(
     val rating: Double,
     val confidence: Double?,
     val relevant: Double,

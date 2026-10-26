@@ -1,0 +1,162 @@
+package com.yasui.domain
+
+import kotlinx.serialization.Serializable
+
+// Tema del chat: decide el icono en el historial.
+@Serializable enum class ChatTopic { GPU, MINI_PC, LAPTOP, MONITOR, PHONE, AUDIO, OTHER }
+
+// Cómo salió: decide el color en el historial. Sale de los resultados, no del texto.
+@Serializable enum class ChatMood { GREAT, GOOD, TOUGH, NONE, OPEN }
+
+// Un chat guardado. `pricesAt` = cuándo se consultaron en eBay los anuncios
+// que muestra (para la regla de las 6 h de la licencia).
+@Serializable data class SavedChat(
+    val id: String,
+    val title: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val pricesAt: Long?,
+    val messages: List<ChatMessage>,
+    val turns: List<Turn>,
+)
+
+// Lo que muestra el listado sin abrir el chat entero.
+@Serializable data class ChatSummary(
+    val id: String,
+    val title: String,
+    val preview: String,
+    // La vista previa es el último mensaje del usuario (el agente no contestó).
+    val previewIsUser: Boolean,
+    val topic: ChatTopic,
+    val mood: ChatMood,
+    val updatedAt: Long,
+    val pricesAt: Long?,
+    val thumbs: List<String>,
+    val bestTotal: Money?,
+    val bestScore: Double?,
+)
+
+// Licencia de eBay §8.1(c): un anuncio mostrado no puede tener más de 6 h, o
+// hay que decir su antigüedad.
+const val STALE_AFTER_MS = 6 * 60 * 60 * 1000L
+
+fun isStale(pricesAt: Long?, now: Long): Boolean = pricesAt != null && now - pricesAt > STALE_AFTER_MS
+
+fun summarize(chat: SavedChat): ChatSummary {
+    val lastAgent = chat.messages.lastOrNull { it is ChatMessage.Agent } as? ChatMessage.Agent
+    val lastUser = chat.messages.lastOrNull { it is ChatMessage.User } as? ChatMessage.User
+    val agentText = lastAgent?.parts?.filterIsInstance<AgentPart.Text>()?.joinToString(" ") { it.text }?.let(::plainPreview).orEmpty()
+    val unanswered = chat.messages.lastOrNull() is ChatMessage.User || agentText.isEmpty()
+    val picks = lastProducts(chat.messages)
+    val best = picks?.items?.firstOrNull()
+    return ChatSummary(
+        id = chat.id,
+        title = chat.title,
+        preview = if (unanswered) lastUser?.text?.let(::plainPreview).orEmpty() else agentText,
+        previewIsUser = unanswered,
+        topic = topicOf(chat.title + " " + listingsIn(chat.messages).take(6).joinToString(" ") { it.title }),
+        mood = moodOf(chat.messages),
+        updatedAt = chat.updatedAt,
+        pricesAt = chat.pricesAt,
+        thumbs = (picks?.items?.map { it.listing } ?: lastUser?.attachments.orEmpty()).mapNotNull { it.imageUrl }.take(MAX_THUMBS),
+        bestTotal = best?.listing?.let { it.total ?: it.price },
+        bestScore = best?.score?.rating,
+    )
+}
+
+fun moodOf(messages: List<ChatMessage>): ChatMood {
+    val last = messages.lastOrNull()
+    if (last !is ChatMessage.Agent || last.running || last.error != null) return ChatMood.OPEN
+    val picks = lastProducts(messages)
+    if (picks != null) {
+        val score = picks.items.firstOrNull()?.score?.rating ?: return ChatMood.GOOD
+        return when {
+            score >= GREAT_FROM -> ChatMood.GREAT
+            score >= GOOD_FROM -> ChatMood.GOOD
+            else -> ChatMood.TOUGH
+        }
+    }
+    // Buscó en eBay y no mostró nada: no encontró lo que se pedía.
+    val searched = messages.any { m -> m is ChatMessage.Agent && m.parts.any { it is AgentPart.Activity && it.activity is ToolActivity.Searching } }
+    return if (searched) ChatMood.NONE else ChatMood.GOOD
+}
+
+// Palabras clave en el título y los anuncios; sin coincidencias, OTHER.
+fun topicOf(text: String): ChatTopic {
+    val t = text.lowercase()
+    return TOPIC_WORDS.firstOrNull { (_, words) -> words.any { it.containsMatchIn(t) } }?.first ?: ChatTopic.OTHER
+}
+
+private val TOPIC_WORDS: List<Pair<ChatTopic, List<Regex>>> = listOf(
+    ChatTopic.GPU to words("gpu", "rtx", "gtx", "radeon", "rx ?\\d{3,4}", "arc a\\d{3}", "vram", "tarjeta gr[aá]fica", "graphics card", "tesla [pkmv]\\d+"),
+    ChatTopic.MINI_PC to words("mini ?pc", "nuc", "optiplex", "thinkcentre", "elitedesk", "prodesk", "m\\d{3}q", "tiny"),
+    ChatTopic.LAPTOP to words("laptop", "notebook", "port[aá]til", "thinkpad", "macbook", "chromebook"),
+    ChatTopic.MONITOR to words("monitor", "pantalla", "display"),
+    ChatTopic.PHONE to words("phone", "tel[eé]fono", "celular", "iphone", "pixel \\d", "galaxy s"),
+    ChatTopic.AUDIO to words("aud[ií]fonos", "headphones?", "earbuds", "auriculares", "speaker", "parlante", "altavoz"),
+)
+
+private fun words(vararg w: String): List<Regex> = w.map { Regex("\\b$it\\b") }
+
+fun listingsIn(messages: List<ChatMessage>): List<Listing> = messages.flatMap { m ->
+    when (m) {
+        is ChatMessage.User -> m.attachments
+        is ChatMessage.Agent -> m.parts.filterIsInstance<AgentPart.Block>().flatMap { p ->
+            when (val b = p.block) {
+                is ChatBlock.Products -> b.items.map { it.listing }
+                is ChatBlock.Comparison -> b.listings
+                else -> emptyList()
+            }
+        }
+    }
+}.distinctBy { it.itemId }
+
+// Precios nuevos tras actualizar; los anuncios terminados se quitan (licencia §8.1(b)).
+fun refreshListings(messages: List<ChatMessage>, fresh: Map<String, Listing>, ended: Set<String>): List<ChatMessage> {
+    fun up(l: Listing) = fresh[l.itemId] ?: l
+    return messages.map { m ->
+        when (m) {
+            is ChatMessage.User -> m.copy(attachments = m.attachments.filterNot { it.itemId in ended }.map(::up))
+            is ChatMessage.Agent -> m.copy(parts = m.parts.mapNotNull { p ->
+                if (p !is AgentPart.Block) return@mapNotNull p
+                when (val b = p.block) {
+                    is ChatBlock.Products -> b.items.filterNot { it.listing.itemId in ended }.takeIf { it.isNotEmpty() }
+                        ?.let { AgentPart.Block(b.copy(items = it.map { r -> r.copy(listing = up(r.listing)) })) }
+                    is ChatBlock.Comparison -> {
+                        val keep = b.listings.indices.filter { b.listings[it].itemId !in ended }
+                        if (keep.size < 2) null
+                        else AgentPart.Block(
+                            b.copy(
+                                listings = keep.map { up(b.listings[it]) },
+                                rows = b.rows.map { r ->
+                                    r.copy(values = keep.map { r.values.getOrElse(it) { "" } }, best = r.best?.let { keep.indexOf(it) }?.takeIf { it >= 0 })
+                                },
+                            )
+                        )
+                    }
+                    else -> p
+                }
+            })
+        }
+    }
+}
+
+// Al retomar un chat viejo, los resultados de herramientas (datos de eBay y de
+// la web) ya no valen: el modelo debe volver a buscar.
+fun expireToolResults(turns: List<Turn>): List<Turn> = turns.map {
+    if (it is Turn.ToolResult) it.copy(content = """{"note":"old result removed; search again for current data"}""") else it
+}
+
+private fun lastProducts(messages: List<ChatMessage>): ChatBlock.Products? =
+    messages.asReversed().firstNotNullOfOrNull { m ->
+        (m as? ChatMessage.Agent)?.parts?.lastOrNull { it is AgentPart.Block && it.block is ChatBlock.Products }
+            ?.let { (it as AgentPart.Block).block as ChatBlock.Products }
+    }
+
+private fun plainPreview(s: String): String =
+    s.replace("**", "").replace(Regex("\\s+"), " ").trim().take(PREVIEW_CHARS)
+
+private const val GREAT_FROM = 8.0
+private const val GOOD_FROM = 6.5
+private const val MAX_THUMBS = 3
+private const val PREVIEW_CHARS = 160

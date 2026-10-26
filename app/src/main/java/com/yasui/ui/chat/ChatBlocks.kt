@@ -77,6 +77,8 @@ import com.yasui.data.agent.hostOf
 import com.yasui.domain.ChatBlock
 import com.yasui.domain.RatedListing
 import com.yasui.domain.ToolActivity
+import com.yasui.domain.AgentPart
+import com.yasui.domain.ActivityState
 import com.yasui.ui.common.ScoreBadge
 import com.yasui.ui.common.ShippingLine
 import com.yasui.ui.common.SpecBadges
