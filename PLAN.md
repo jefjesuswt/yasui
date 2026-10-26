@@ -78,5 +78,5 @@
 - [x] Verificado en Pixel 9: minimizar a mitad de turno, título generado, tarjeta de error
 - [x] Pedir `POST_NOTIFICATIONS` (13+) en el primer turno, una sola vez
 - [x] Scroll del chat: seguir el fondo solo si estás abajo; botón "ir a lo último" con anillo mientras escribe
-- [ ] Verificar en celu: permiso, seguir el fondo con thinking/texto alternando, botón
+- [x] Verificado en Pixel 9: permiso, notificación inmediata, seguir el fondo, botón, minimizar sin ANR
 - [x] Revisar en la licencia de eBay los límites de caché de datos de listados antes de guardar historial
