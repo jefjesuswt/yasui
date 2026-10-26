@@ -8,6 +8,7 @@ import com.yasui.data.agent.AgentTools
 import com.yasui.data.agent.ShoppingAgent
 import com.yasui.data.agent.searchQueryFrom
 import com.yasui.data.agent.showItemsFrom
+import com.yasui.data.agent.systemPrompt
 import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayAuth
 import com.yasui.data.ebay.EbayBrowse
@@ -70,6 +71,11 @@ class AgentTest {
     @After fun stop() {
         server.close()
         dir.deleteRecursively()
+    }
+
+    @Test fun promptPinsAppLanguage() {
+        val p = systemPrompt("US", "33101", "Spanish")
+        assertTrue("in Spanish, even when tool results are in English" in p)
     }
 
     @Test fun searchArgsAreSanitized() {

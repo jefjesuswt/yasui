@@ -22,6 +22,7 @@ import com.yasui.domain.scoreAll
 import com.yasui.domain.WebResearch
 import com.yasui.domain.WebSource
 import com.yasui.domain.toAgentJson
+import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -66,7 +67,9 @@ class ShoppingAgent @Inject constructor(
         session.turns += Turn.User(text, attachments)
         val settings = agent.settings.first()
         val research = web.configured()
-        val system = systemPrompt(settings.courierCountry, settings.courierZip, research)
+        // Idioma de la app (per-app locale o el del sistema) en el momento del turno.
+        val language = Locale.getDefault().getDisplayLanguage(Locale.ENGLISH)
+        val system = systemPrompt(settings.courierCountry, settings.courierZip, language, research)
 
         var wroteText = false
         val budget = SearchBudget()
@@ -341,7 +344,7 @@ class ShoppingAgent @Inject constructor(
 
 // Instrucciones del agente (en inglés: los modelos siguen mejor; responde en
 // el idioma del usuario).
-fun systemPrompt(country: String, zip: String, research: Boolean = false): String = """
+fun systemPrompt(country: String, zip: String, language: String, research: Boolean = false): String = """
 You are Yasui, a shopping agent that finds the best eBay deals for one person.
 They ship to a courier in ${country.ifBlank { "US" }}${if (zip.isBlank()) "" else " $zip"}; every total_usd already includes shipping there.
 
@@ -354,7 +357,7 @@ How to work:
 4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups.
 5. When 2-4 finalists are close, or the user asks to compare, use show_comparison. For candidate models, metrics you computed or research findings, use show_table: the answer must be complete inside the chat.
 6. For open-ended requests (criteria rather than one known model) with 4+ good listings, finish with show_results: verdict, criteria, the metric and its value per listing, pros and cons, and a short compare of the top 2-3.
-7. Keep text short and do not repeat what the cards already show. Use the user's language. No emojis.
+7. Keep text short and do not repeat what the cards already show. Write everything (text, reasons, follow-ups, tables) in $language, even when tool results are in English; switch only if the user writes in another language. No emojis.
 8. Ask one clarifying question only if it is essential (for example budget or condition).
 9. You never buy anything; the user buys on eBay.
 Listings the user attached appear inside <attached_listings>; their "id" works with every tool.

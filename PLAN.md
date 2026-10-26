@@ -39,26 +39,31 @@
 - [x] FAB "Buscar" como en Nimbo (se encoge al hacer scroll) que abre la búsqueda a pantalla completa (M3) con historial (`SearchHistory`, 20 recientes)
 - [x] Estados: vacío, cargando (centrado), sin resultados (quitar filtros), error con "Abrir ajustes"
 - ~~Puntaje Jev en el catálogo~~: el catálogo no usa IA; el puntaje lo da el agente en el chat
-- [ ] Horizontal: NavigationRail en vez de barra inferior (hoy se come el alto)
+- [x] Horizontal: NavigationRail en vez de barra inferior (ancho >= 600 dp o alto < 480 dp, sin dependencia nueva)
+- [ ] Verificar rail en emulador/celu (insets con navegación por gestos y por botones)
 - [ ] Coil 3.5+ pide Kotlin 2.4: subir Kotlin cuando toque
 
 ## Home (más adelante)
 - [ ] Pantalla de inicio con tres bloques, cada uno con UI propia: sugerencias, recomendaciones e histórico (búsquedas y chats)
 
 ## Etapa 4: OpenCode con tool calling
-- [x] Adaptadores `/chat/completions` y `/messages` con streaming SSE (probados con capturas reales de Go); `/responses` y Gemini salen como "pronto"
+- [x] Adaptadores `/chat/completions` y `/messages` con streaming SSE (probados con capturas reales de Go); `/responses` hecho (Muse, OpenAI); Gemini sale como "pronto"
 - [x] Herramientas de datos: `search_ebay`, `get_item`; presupuesto por mensaje (8 búsquedas, 6 lecturas)
 - [x] Herramientas de presentación: `show_products` (tarjetas + puntaje Jev + porqué), `show_comparison` (tabla)
 - [x] En los últimos pasos solo herramientas de mostrar (quitarlas todas hace que DeepSeek escriba su sintaxis de llamada como texto)
+- [x] Investigación web con Tavily (`web_search`, `read_pages`), `show_table`, bloque de fuentes
+- [x] Pantalla de resultados completos (veredicto, ranking, pros/contras, gráfica métrica vs puntaje)
 - [ ] `show_chart` (gráficas nativas: barras, líneas, dispersión, radar)
 - [ ] Imágenes en el mensaje (solo modelos con entrada de imagen) y búsqueda por foto desde el chat
-- [ ] Idioma de respuesta: pasar el del teléfono al prompt (hoy a veces mezcla inglés y español)
+- [x] Idioma de respuesta: el de la app (`Locale.getDefault()`, respeta el idioma por app) va fijo en el prompt; solo cambia si el usuario escribe en otro
 
 ## Etapa 5: puntuación
-- [ ] Interfaz `Scorer`; `JevScorer` por OpenCode. Respuesta real: `answers.<id>.{noul | score, confidence, probabilities, legend}`; `score` es índice 0-based sobre `criteria` (con 10 niveles "1".."10": rating = score + 1). ~$0.00002 por anuncio
-- [ ] Alternativa: Jev por OpenRouter (`/api/alpha/decisions`, modelo `typesafe/jev-1.13`, mismo formato)
-- [ ] Fórmula documentada y ajustable (`ScoreWeights`) + descarte por `noul` con alta confianza
-- [ ] Laya (ONNX on-device): solo la interfaz, no implementar
+- [x] Interfaz `Scorer`; `JevScorer` por OpenCode. Respuesta real: `answers.<id>.{noul | score, confidence, probabilities, legend}`; `score` es índice 0-based sobre `criteria` (con 10 niveles "1".."10": rating = score + 1). ~$0.00002 por anuncio
+- ~~Alternativa: Jev por OpenRouter~~: descartada, Jev sigue solo por OpenCode
+- [x] Descarte por `noul` con alta confianza (`AiScore.irrelevant`, < 0.15)
+- [x] Fórmula documentada y ajustable (`ScoreWeights`, ADR 0002): poca confianza acerca a 5.5, poca relevancia acerca a 1
+- [ ] Recalibrar umbrales de `ScoreWeights` con más respuestas reales de Jev
+- [x] Laya (ONNX on-device): solo la interfaz, no implementar (`Scorer`)
 
 ## Etapa 6: chat
 - [x] Pestaña Chat; selector de modelo (chip arriba, guarda el modelo por defecto)
@@ -66,5 +71,5 @@
 - [x] Bloques: tarjetas con puntaje y porqué, tabla comparativa, panel de pasos plegable
 - [x] Estados: pensando, pasos en curso, detener, error con reintentar, nuevo chat
 - [x] Verificado en emulador con DeepSeek V4.1 Flash por Go: búsqueda + puntaje + comparación de adjuntos
-- [ ] Historial de chats (Room). De eBay solo id + título + imagen + precio con fecha; nada del vendedor; refrescar al abrir
-- [ ] Revisar en la licencia de eBay los límites de caché de datos de listados antes de guardar historial
+- [x] Historial de chats (archivos JSON + índice, no Room). De eBay solo id + título + imagen + precio con fecha; nada del vendedor; refrescar al abrir (> 6 h)
+- [x] Revisar en la licencia de eBay los límites de caché de datos de listados antes de guardar historial

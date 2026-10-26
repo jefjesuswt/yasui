@@ -6,6 +6,7 @@ import com.yasui.domain.map
 import com.yasui.data.secrets.SecretStore
 import com.yasui.domain.AiScore
 import com.yasui.domain.Listing
+import com.yasui.domain.ScoreWeights
 import com.yasui.domain.Scorer
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -70,17 +71,15 @@ fun jevRequest(query: String, l: Listing): JsonObject = buildJsonObject {
 }
 
 // answers.fit.score es la posición (0 = primer criterio) ponderada por
-// probabilidad sobre "1".."10": rating = score + 1.
-fun parseJevScore(body: JsonObject): AiScore {
+// probabilidad sobre "1".."10": crudo = score + 1, luego `ScoreWeights`.
+fun parseJevScore(body: JsonObject, weights: ScoreWeights = ScoreWeights()): AiScore {
     val answers = body["answers"]?.jsonObject ?: error("jev: sin answers")
     val fit = answers[Q_FIT]?.jsonObject ?: error("jev: sin $Q_FIT")
     val relevant = answers[Q_RELEVANT]?.jsonObject ?: error("jev: sin $Q_RELEVANT")
     val score = fit["score"]?.jsonPrimitive?.doubleOrNull ?: error("jev: score no numérico")
-    return AiScore(
-        rating = (score + 1).coerceIn(1.0, 10.0),
-        confidence = fit["confidence"]?.jsonPrimitive?.doubleOrNull,
-        relevant = relevant["noul"]?.jsonPrimitive?.doubleOrNull ?: error("jev: noul no numérico"),
-    )
+    val confidence = fit["confidence"]?.jsonPrimitive?.doubleOrNull
+    val noul = relevant["noul"]?.jsonPrimitive?.doubleOrNull ?: error("jev: noul no numérico")
+    return AiScore(weights.adjust(score + 1, confidence, noul), confidence, noul)
 }
 
 private const val Q_RELEVANT = "relevant"
