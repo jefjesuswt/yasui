@@ -50,7 +50,8 @@
 - [x] Scan: invisible Unicode, injection phrasing, keys, eBay listings/item ids
 - [x] Settings → Memory: edit the three files, usage bar, clear
 - [ ] Verify on the phone: agent saves a preference, next chat uses it, editing in Settings
-- [ ] Welcome view like Gema (gInm): orb with rotating halo, greeting shimmer, "For you" topics from history
+- [x] Welcome view like Gema (gInm): orb with rotating halo, greeting shimmer, "For you" (recent chats) + fixed suggestions, staggered tiles, pulsing placeholders
+- [ ] Verify the welcome view on the phone (light and dark)
 
 ## Home (later)
 - [ ] Home screen with three blocks, each with its own UI: suggestions, recommendations and history (searches and chats)

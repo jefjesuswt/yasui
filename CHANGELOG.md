@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- New chat welcome: the logo over a slowly spinning halo, a greeting with a
+  one-time shimmer, and "For you" tiles that pick up your recent chats.
 - Memory: the agent keeps a short profile of you and its own notes across
   chats, and you set its personality. Everything stays on the phone and is
   editable in Settings → Memory (ADR 0003).

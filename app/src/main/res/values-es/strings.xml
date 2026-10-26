@@ -153,7 +153,6 @@
     <string name="new_chat">Nuevo chat</string>
     <string name="model_loading">Cargando modelo…</string>
     <string name="model_pick">Elige un modelo</string>
-    <string name="chat_empty_title">¿Qué quieres comprar hoy?</string>
     <string name="chat_empty_body">Busco en eBay, comparo los anuncios y te digo cuál conviene, con el envío a tu courier incluido.</string>
     <string name="suggest_minipc">La mini PC más barata con 16GB de RAM</string>
     <string name="suggest_gpu">RTX 3060 usada por menos de $250</string>
@@ -338,4 +337,10 @@
     <string name="memory_clear_body">Borra el perfil y las notas y vuelve a la personalidad por defecto. No se puede deshacer.</string>
     <string name="memory_next_chat">Los cambios se aplican desde el próximo chat.</string>
     <string name="memory_over">Pasa del límite</string>
+    <string name="greeting_1">¿Qué cazamos hoy?</string>
+    <string name="greeting_2">¿Qué quieres comprar hoy?</string>
+    <string name="greeting_3">Cuéntame qué necesitas</string>
+    <string name="welcome_for_you">Para ti</string>
+    <string name="welcome_to_start">Para empezar</string>
+    <string name="welcome_resume">Retomar</string>
 </resources>
