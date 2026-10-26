@@ -100,6 +100,9 @@ class CompletionsStream(private val json: Json) {
             text.append(piece)
             return LlmEvent.TextDelta(piece)
         }
+        // DeepSeek y compatibles: reasoning_content; otros proveedores: reasoning.
+        val thought = (delta["reasoning_content"] ?: delta["reasoning"])?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
+        if (!thought.isNullOrEmpty()) return LlmEvent.ReasoningDelta(thought)
         return null
     }
 
@@ -201,6 +204,7 @@ class MessagesStream(private val json: Json) {
                         }
                     }
                     "input_json_delta" -> blocks[index]?.third?.append(d["partial_json"]?.jsonPrimitive?.contentOrNull.orEmpty())
+                    "thinking_delta" -> d["thinking"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotEmpty() }?.let { return LlmEvent.ReasoningDelta(it) }
                 }
             }
             "message_stop" -> return completed()

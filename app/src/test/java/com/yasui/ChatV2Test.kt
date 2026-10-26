@@ -8,7 +8,11 @@ import com.yasui.domain.Listing
 import com.yasui.domain.Money
 import com.yasui.domain.SellerRating
 import com.yasui.domain.Specs
+import com.yasui.domain.ToolActivity
+import com.yasui.ui.chat.ActivityState
 import com.yasui.ui.chat.AgentPart
+import com.yasui.ui.chat.PartGroup
+import com.yasui.ui.chat.groupParts
 import com.yasui.ui.chat.ChatMessage
 import java.math.BigDecimal
 import kotlinx.serialization.json.Json
@@ -51,5 +55,19 @@ class ChatV2Test {
         assertEquals(listOf("c", "a", "b"), r.items.value.map { it.itemId })
         r.seen((1..20).map { item("n$it") })
         assertEquals(12, r.items.value.size)
+    }
+
+    @Test fun thinkingAndToolsShareOneStepsLine() {
+        val parts = listOf(
+            AgentPart.Thinking("plan", 0, 3_200),
+            AgentPart.Activity(ToolActivity.Searching("rx 6800"), ActivityState.OK),
+            AgentPart.Thinking("compare", 4_000),
+            AgentPart.Text("Answer"),
+            AgentPart.Activity(ToolActivity.Comparing, ActivityState.OK),
+        )
+        val groups = groupParts(parts)
+        assertEquals(3, groups.size)
+        assertEquals(3, (groups[0] as PartGroup.Steps).items.size)
+        assertEquals(4L, (parts[0] as AgentPart.Thinking).seconds)
     }
 }

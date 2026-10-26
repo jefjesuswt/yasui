@@ -226,4 +226,8 @@
         <item quantity="one">%1$d more source</item>
         <item quantity="other">%1$d more sources</item>
     </plurals>
+    <plurals name="thought_for">
+        <item quantity="one">Thought for %1$d s</item>
+        <item quantity="other">Thought for %1$d s</item>
+    </plurals>
 </resources>

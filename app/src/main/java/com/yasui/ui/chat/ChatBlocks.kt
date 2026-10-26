@@ -1,6 +1,11 @@
 package com.yasui.ui.chat
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -75,33 +82,36 @@ import com.yasui.ui.common.ShippingLine
 import com.yasui.ui.common.SpecBadges
 import com.yasui.ui.common.formatMoney
 
-// Pasos del agente en una línea ("8 búsquedas · 4 anuncios leídos ›").
-// Trabajando: el paso actual y los últimos debajo, con una guía vertical.
+// Pasos del agente en una línea ("Pensó 4 s · 8 búsquedas ›"): razonamiento
+// y herramientas juntos. Trabajando: lo que hace ahora y, debajo, lo último
+// (vista previa del razonamiento o los últimos pasos) con una guía vertical.
 @Composable
-fun StepsLine(items: List<AgentPart.Activity>) {
+fun StepsLine(items: List<AgentPart>) {
     val cs = MaterialTheme.colorScheme
-    val running = items.any { it.state == ActivityState.RUNNING }
+    val thinking = (items.lastOrNull() as? AgentPart.Thinking)?.takeIf { it.endedAt == null }
+    val running = thinking != null || items.any { it is AgentPart.Activity && it.state == ActivityState.RUNNING }
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val shown = when {
-        expanded -> items
-        running -> items.takeLast(VISIBLE_WHILE_RUNNING)
-        else -> emptyList()
-    }
     Column(Modifier.fillMaxWidth().animateContentSize()) {
         Row(
             Modifier.clip(MaterialTheme.shapes.small).clickable { expanded = !expanded }.padding(vertical = 6.dp, horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (running) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-            else Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = cs.primary)
+            when {
+                thinking != null -> Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp), tint = cs.primary)
+                running -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                else -> Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = cs.primary)
+            }
+            val label = when {
+                thinking != null -> stringResource(R.string.agent_thinking)
+                running -> runningText(items)
+                items.size == 1 -> stepText(items.single())
+                else -> stepsSummary(items)
+            }
+            val style = MaterialTheme.typography.bodyMedium
             Text(
-                when {
-                    running -> runningText(items)
-                    // Un solo paso: dice qué hizo ("Puntuando 2 anuncios").
-                    items.size == 1 -> activityText(items.single().activity)
-                    else -> activitySummary(items)
-                },
-                style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+                label,
+                style = if (thinking != null) style.copy(brush = shimmerBrush()) else style,
+                color = cs.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 10.dp, end = 4.dp).weight(1f, fill = false),
             )
@@ -110,14 +120,80 @@ fun StepsLine(items: List<AgentPart.Activity>) {
                 stringResource(R.string.show_steps), Modifier.size(18.dp), tint = cs.onSurfaceVariant,
             )
         }
+        val shown = when {
+            expanded -> items
+            thinking != null -> listOf(thinking)
+            running -> items.filterIsInstance<AgentPart.Activity>().takeLast(VISIBLE_WHILE_RUNNING)
+            else -> emptyList()
+        }
         if (shown.isNotEmpty()) Row(Modifier.height(IntrinsicSize.Min).padding(start = 9.dp, top = 2.dp, bottom = 4.dp)) {
             Box(Modifier.width(2.dp).fillMaxHeight().background(cs.outlineVariant))
             Column(Modifier.padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shown.forEach { a -> StepRow(a) }
+                shown.forEach { p ->
+                    when (p) {
+                        is AgentPart.Activity -> StepRow(p)
+                        // Pensando: solo el final, para ver que avanza. Desplegado: todo.
+                        is AgentPart.Thinking -> ThoughtText(p, preview = !expanded)
+                        else -> Unit
+                    }
+                }
             }
         }
     }
 }
+
+// Mientras el modelo piensa sin haber mandado nada aún (inicio de cada paso).
+@Composable
+fun ThinkingIndicator() {
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.padding(vertical = 6.dp, horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.AutoAwesome, null, Modifier.size(18.dp), tint = cs.primary)
+        Text(
+            stringResource(R.string.agent_thinking),
+            style = MaterialTheme.typography.bodyMedium.copy(brush = shimmerBrush()),
+            modifier = Modifier.padding(start = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun ThoughtText(t: AgentPart.Thinking, preview: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    val text = t.text.trim()
+    Column {
+        if (!preview && t.endedAt != null) Text(
+            pluralStringResource(R.plurals.thought_for, t.seconds.toInt(), t.seconds.toInt()),
+            style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant,
+        )
+        Text(
+            if (preview) text.takeLast(PREVIEW_CHARS) else text,
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.onSurfaceVariant.copy(alpha = 0.8f),
+            maxLines = if (preview) 2 else Int.MAX_VALUE,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+// Brillo que recorre el texto de izquierda a derecha ("Pensando…").
+@Composable
+private fun shimmerBrush(): Brush {
+    val cs = MaterialTheme.colorScheme
+    val x by rememberInfiniteTransition(label = "shimmer").animateFloat(
+        initialValue = -SHIMMER_WIDTH, targetValue = SHIMMER_SPAN,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 1400, easing = LinearEasing)),
+        label = "x",
+    )
+    return Brush.linearGradient(
+        colors = listOf(cs.onSurfaceVariant, cs.onSurface, cs.primary, cs.onSurface, cs.onSurfaceVariant),
+        start = Offset(x, 0f),
+        end = Offset(x + SHIMMER_WIDTH, 0f),
+    )
+}
+
+private const val SHIMMER_WIDTH = 220f
+private const val SHIMMER_SPAN = 600f
+private const val PREVIEW_CHARS = 160
 
 @Composable
 private fun StepRow(a: AgentPart.Activity) {
@@ -142,16 +218,27 @@ private const val VISIBLE_WHILE_RUNNING = 3
 
 // Trabajando: qué hace ahora ("Leyendo anuncio: …").
 @Composable
-private fun runningText(items: List<AgentPart.Activity>): String =
-    items.lastOrNull { it.state == ActivityState.RUNNING }?.let { activityText(it.activity) } ?: activitySummary(items)
+private fun runningText(items: List<AgentPart>): String =
+    items.filterIsInstance<AgentPart.Activity>().lastOrNull { it.state == ActivityState.RUNNING }
+        ?.let { activityText(it.activity) } ?: stepsSummary(items)
 
 @Composable
-private fun activitySummary(items: List<AgentPart.Activity>): String {
-    val searches = items.count { it.activity is ToolActivity.Searching }
-    val reads = items.count { it.activity is ToolActivity.ReadingItem }
-    val web = items.count { it.activity is ToolActivity.ResearchingWeb }
-    val pages = items.count { it.activity is ToolActivity.ReadingPage }
+private fun stepText(p: AgentPart): String = when (p) {
+    is AgentPart.Activity -> activityText(p.activity)
+    is AgentPart.Thinking -> pluralStringResource(R.plurals.thought_for, p.seconds.toInt(), p.seconds.toInt())
+    else -> ""
+}
+
+@Composable
+private fun stepsSummary(items: List<AgentPart>): String {
+    val acts = items.filterIsInstance<AgentPart.Activity>()
+    val thought = items.filterIsInstance<AgentPart.Thinking>().sumOf { it.seconds }.toInt()
+    val searches = acts.count { it.activity is ToolActivity.Searching }
+    val reads = acts.count { it.activity is ToolActivity.ReadingItem }
+    val web = acts.count { it.activity is ToolActivity.ResearchingWeb }
+    val pages = acts.count { it.activity is ToolActivity.ReadingPage }
     return listOfNotNull(
+        thought.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.thought_for, it, it) },
         web.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_web, it, it) },
         pages.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_pages, it, it) },
         searches.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.summary_searches, it, it) },

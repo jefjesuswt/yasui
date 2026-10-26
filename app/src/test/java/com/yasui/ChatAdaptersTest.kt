@@ -59,6 +59,30 @@ class ChatAdaptersTest {
         assertTrue("m920q" in args["query"]!!.jsonPrimitive.content.lowercase())
     }
 
+    // DeepSeek por Go: primero razona (reasoning_content), luego contesta.
+    @Test fun completionsStreamSeparatesReasoningFromText() {
+        val s = CompletionsStream(json)
+        val reasoning = StringBuilder()
+        val text = StringBuilder()
+        var done: LlmEvent.Completed? = null
+        events("completions-reasoning.txt").forEach { d ->
+            when (val e = s.onData(d)) {
+                is LlmEvent.ReasoningDelta -> reasoning.append(e.text)
+                is LlmEvent.TextDelta -> text.append(e.text)
+                is LlmEvent.Completed -> done = e
+                else -> Unit
+            }
+        }
+        assertTrue(reasoning.startsWith("We need answer"))
+        assertTrue(text.startsWith("The RTX 30"))
+        assertEquals(text.toString(), done!!.text, "el razonamiento no entra en la respuesta")
+    }
+
+    @Test fun messagesStreamEmitsThinking() {
+        val e = MessagesStream(json).onData("""{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Comparing VRAM"}}""")
+        assertEquals(LlmEvent.ReasoningDelta("Comparing VRAM"), e)
+    }
+
     @Test fun messagesStreamAssemblesToolUse() {
         val s = MessagesStream(json)
         var done: LlmEvent.Completed? = null

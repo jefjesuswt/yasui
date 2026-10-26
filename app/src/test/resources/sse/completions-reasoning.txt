@@ -1,0 +1,12 @@
+data: {"id":"0217929815433594ed9c025fac9e754f9bf2572506a1b8c62a479","object":"chat.completion.chunk","created":1792981543,"model":"deepseek-v4.1-flash","choices":[{"index":0,"delta":{"role":"assistant","content":"","reasoning_content":""}}],"usage":null}
+
+data: {"id":"0217929815433594ed9c025fac9e754f9bf2572506a1b8c62a479","object":"chat.completion.chunk","created":1792981543,"model":"deepseek-v4.1-flash","choices":[{"index":0,"delta":{"role":"assistant","content":"","reasoning_content":"We"}}],"usage":null}
+
+data: {"id":"0217929815433594ed9c025fac9e754f9bf2572506a1b8c62a479","object":"chat.completion.chunk","created":1792981543,"model":"deepseek-v4.1-flash","choices":[{"index":0,"delta":{"role":"assistant","content":"","reasoning_content":" need answer. Need compare VR"}}],"usage":null}
+
+data: {"id":"0217929815433594ed9c025fac9e754f9bf2572506a1b8c62a479","object":"chat.completion.chunk","created":1792981543,"model":"deepseek-v4.1-flash","choices":[{"index":0,"delta":{"role":"assistant","content":"The","reasoning_content":""}}],"usage":null}
+data: {"id":"0217929815433594ed9c025fac9e754f9bf2572506a1b8c62a479","object":"chat.completion.chunk","created":1792981543,"model":"deepseek-v4.1-flash","choices":[{"index":0,"delta":{"role":"assistant","content":" RTX 3060 is","reasoning_content":""}}],"usage":null}
+data: {"id":"0217929815433594ed9c025fac9e754f9bf2572506a1b8c62a479","object":"chat.completion.chunk","created":1792981543,"model":"deepseek-v4.1-flash","choices":[{"index":0,"delta":{"role":"assistant","content":" generally","reasoning_content":""}}],"usage":null}
+data: {"id":"0217929815433594ed9c025fac9e754f9bf2572506a1b8c62a479","object":"chat.completion.chunk","created":1792981543,"model":"deepseek-v4.1-flash","choices":[{"index":0,"delta":{"role":"assistant","content":" better","reasoning_content":""}}],"usage":null}
+data: {"id":"0217929815433594ed9c025fac9e754f9bf2572506a1b8c62a479","object":"chat.completion.chunk","created":1792981543,"model":"deepseek-v4.1-flash","choices":[{"index":0,"finish_reason":"stop","delta":{"role":"assistant","content":" overall.","reasoning_content":""}}],"usage":{"prompt_tokens":60,"completion_tokens":270,"total_tokens":330,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":217},"cost":0,"opencode":{"billing_source":"go","list_cost":0.000342,"allowance":0.0002565,"tokens":{"input":60,"output":270,"reasoning":217,"cache_read":0,"cache_write_5m":0,"cache_write_1h":0}}}}
+data: [DONE]

@@ -229,4 +229,9 @@
         <item quantity="many">%1$d fuentes más</item>
         <item quantity="other">%1$d fuentes más</item>
     </plurals>
+    <plurals name="thought_for">
+        <item quantity="one">Pensó %1$d s</item>
+        <item quantity="many">Pensó %1$d s</item>
+        <item quantity="other">Pensó %1$d s</item>
+    </plurals>
 </resources>

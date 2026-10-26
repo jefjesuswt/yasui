@@ -18,6 +18,8 @@ data class ToolSpec(val name: String, val description: String, val parameters: J
 // Lo que sale de un modelo mientras responde (streaming).
 sealed interface LlmEvent {
     data class TextDelta(val text: String) : LlmEvent
+    // Razonamiento del modelo antes de contestar (DeepSeek, Kimi, Claude con thinking).
+    data class ReasoningDelta(val text: String) : LlmEvent
     data class Completed(val text: String, val toolCalls: List<ToolCall>) : LlmEvent
     data class Failed(val error: ApiError) : LlmEvent
 }
@@ -49,6 +51,9 @@ data class ComparisonRow(val label: String, val values: List<String>, val best: 
 
 // Lo que la UI ve del agente mientras trabaja.
 sealed interface AgentEvent {
+    // Nueva petición al modelo: hasta que llegue algo, la UI muestra que piensa.
+    data object StepStarted : AgentEvent
+    data class Reasoning(val text: String) : AgentEvent
     data class TextDelta(val text: String) : AgentEvent
     data class ToolStarted(val activity: ToolActivity) : AgentEvent
     data class ToolFinished(val activity: ToolActivity, val ok: Boolean) : AgentEvent

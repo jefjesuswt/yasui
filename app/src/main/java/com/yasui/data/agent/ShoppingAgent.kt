@@ -76,6 +76,7 @@ class ShoppingAgent @Inject constructor(
             var done: LlmEvent.Completed? = null
             var failed: ApiError? = null
             var stepText = false
+            emit(AgentEvent.StepStarted)
             llm.stream(model, session.id, system, session.turns, tools).collect { e ->
                 when (e) {
                     is LlmEvent.TextDelta -> {
@@ -85,6 +86,7 @@ class ShoppingAgent @Inject constructor(
                         wroteText = true
                         emit(AgentEvent.TextDelta(e.text))
                     }
+                    is LlmEvent.ReasoningDelta -> emit(AgentEvent.Reasoning(e.text))
                     is LlmEvent.Completed -> done = e
                     is LlmEvent.Failed -> failed = e.error
                 }

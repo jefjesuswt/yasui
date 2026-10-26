@@ -259,7 +259,7 @@ private fun AgentMessage(m: ChatMessage.Agent, last: Boolean, onRetry: () -> Uni
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         groupParts(m.parts).forEach { g ->
             when (g) {
-                is PartGroup.Activities -> StepsLine(g.items)
+                is PartGroup.Steps -> StepsLine(g.items)
                 is PartGroup.Single -> when (val p = g.part) {
                     is AgentPart.Text -> Text(simpleMarkdown(p.text.trim()), style = body.copy(lineHeight = body.fontSize * 1.5f))
                     is AgentPart.Block -> when (val b = p.block) {
@@ -268,17 +268,12 @@ private fun AgentMessage(m: ChatMessage.Agent, last: Boolean, onRetry: () -> Uni
                         is ChatBlock.Table -> TableBlock(b)
                         is ChatBlock.Sources -> SourcesBlock(b)
                     }
-                    is AgentPart.Activity -> StepsLine(listOf(p))
+                    is AgentPart.Activity, is AgentPart.Thinking -> StepsLine(listOf(p))
                 }
             }
         }
-        if (m.running && m.parts.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-            Text(
-                stringResource(R.string.agent_thinking), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
+        // Esperando al modelo (inicio o entre pasos): nada llega aún, pero se ve que piensa.
+        if (m.running && m.phase == AgentPhase.WAITING) ThinkingIndicator()
         m.error?.let { e ->
             Surface(color = cs.errorContainer, contentColor = cs.onErrorContainer, shape = MaterialTheme.shapes.large) {
                 Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {

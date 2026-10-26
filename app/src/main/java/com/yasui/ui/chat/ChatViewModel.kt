@@ -10,6 +10,7 @@ import com.yasui.data.agent.AgentSession
 import com.yasui.data.agent.ShoppingAgent
 import com.yasui.data.chat.ChatDraft
 import com.yasui.data.chat.RecentListings
+import com.yasui.data.ebay.Clock
 import com.yasui.data.opencode.ChatModel
 import com.yasui.data.opencode.ModelCatalog
 import com.yasui.domain.AgentEvent
@@ -37,23 +38,31 @@ sealed interface AgentPart {
     data class Text(val text: String) : AgentPart
     data class Activity(val activity: ToolActivity, val state: ActivityState) : AgentPart
     data class Block(val block: ChatBlock) : AgentPart
+    // Razonamiento del modelo; `endedAt` null = sigue pensando.
+    data class Thinking(val text: String, val startedAt: Long, val endedAt: Long? = null) : AgentPart {
+        val seconds: Long get() = ((endedAt ?: startedAt) - startedAt + 999) / 1000
+    }
 }
+
+// Qué hace el agente ahora, para el indicador del final del mensaje.
+enum class AgentPhase { WAITING, THINKING, WRITING, TOOLS, DONE }
 
 enum class ActivityState { RUNNING, OK, FAILED }
 
-// Para dibujar: actividades seguidas van juntas en un solo panel.
+// Para dibujar: pasos seguidos (herramientas y razonamiento) van en una sola línea.
 sealed interface PartGroup {
     data class Single(val part: AgentPart) : PartGroup
-    data class Activities(val items: List<AgentPart.Activity>) : PartGroup
+    data class Steps(val items: List<AgentPart>) : PartGroup
 }
 
 fun groupParts(parts: List<AgentPart>): List<PartGroup> {
     val out = mutableListOf<PartGroup>()
     parts.forEach { p ->
         val last = out.lastOrNull()
+        val step = p is AgentPart.Activity || p is AgentPart.Thinking
         when {
-            p is AgentPart.Activity && last is PartGroup.Activities -> out[out.lastIndex] = PartGroup.Activities(last.items + p)
-            p is AgentPart.Activity -> out += PartGroup.Activities(listOf(p))
+            step && last is PartGroup.Steps -> out[out.lastIndex] = PartGroup.Steps(last.items + p)
+            step -> out += PartGroup.Steps(listOf(p))
             else -> out += PartGroup.Single(p)
         }
     }
@@ -69,6 +78,7 @@ sealed interface ChatMessage {
         val parts: List<AgentPart> = emptyList(),
         val running: Boolean = true,
         val error: ApiError? = null,
+        val phase: AgentPhase = AgentPhase.WAITING,
     ) : ChatMessage {
         // Preguntas para seguir: las del último bloque de productos.
         val followUps: List<String>
@@ -101,6 +111,7 @@ class ChatViewModel @Inject constructor(
     private val recentListings: RecentListings,
     private val prefs: AgentPrefs,
     private val catalog: ModelCatalog,
+    private val clock: Clock,
 ) : ViewModel() {
 
     val input = TextFieldState()
@@ -208,21 +219,45 @@ class ChatViewModel @Inject constructor(
         job = viewModelScope.launch {
             agent.run(session, model, text, attachments).collect { e ->
                 when (e) {
+                    AgentEvent.StepStarted -> updateAgent { it.endThinking().copy(phase = AgentPhase.WAITING) }
+                    is AgentEvent.Reasoning -> appendReasoning(e.text)
                     is AgentEvent.TextDelta -> appendText(e.text)
-                    is AgentEvent.ToolStarted -> addPart(AgentPart.Activity(e.activity, ActivityState.RUNNING))
+                    is AgentEvent.ToolStarted -> {
+                        updateAgent { it.endThinking().copy(phase = AgentPhase.TOOLS) }
+                        addPart(AgentPart.Activity(e.activity, ActivityState.RUNNING))
+                    }
                     is AgentEvent.ToolFinished -> finishActivity(e.activity, e.ok)
-                    is AgentEvent.Block -> addPart(AgentPart.Block(e.block))
-                    is AgentEvent.Failed -> updateAgent { it.copy(running = false, error = e.error) }
-                    AgentEvent.Done -> updateAgent { it.copy(running = false) }
+                    is AgentEvent.Block -> {
+                        updateAgent { it.endThinking() }
+                        addPart(AgentPart.Block(e.block))
+                    }
+                    is AgentEvent.Failed -> updateAgent { it.endThinking().copy(running = false, error = e.error, phase = AgentPhase.DONE) }
+                    AgentEvent.Done -> updateAgent { it.endThinking().copy(running = false, phase = AgentPhase.DONE) }
                 }
             }
             ui.update { it.copy(running = false) }
         }
     }
 
-    private fun appendText(t: String) = updateAgent { a ->
+    private fun appendText(t: String) = updateAgent { m ->
+        val a = m.endThinking().copy(phase = AgentPhase.WRITING)
         val last = a.parts.lastOrNull()
         a.copy(parts = if (last is AgentPart.Text) a.parts.dropLast(1) + last.copy(text = last.text + t) else a.parts + AgentPart.Text(t))
+    }
+
+    private fun appendReasoning(t: String) = updateAgent { a ->
+        val last = a.parts.lastOrNull()
+        a.copy(
+            phase = AgentPhase.THINKING,
+            parts = if (last is AgentPart.Thinking && last.endedAt == null) a.parts.dropLast(1) + last.copy(text = last.text + t)
+            else a.parts + AgentPart.Thinking(t, clock.nowMs()),
+        )
+    }
+
+    private fun ChatMessage.Agent.endThinking(): ChatMessage.Agent {
+        val i = parts.indexOfLast { it is AgentPart.Thinking && it.endedAt == null }
+        if (i < 0) return this
+        return copy(parts = parts.toMutableList().also { it[i] = (it[i] as AgentPart.Thinking).copy(endedAt = clock.nowMs()) })
     }
 
     private fun addPart(p: AgentPart) = updateAgent { it.copy(parts = it.parts + p) }
