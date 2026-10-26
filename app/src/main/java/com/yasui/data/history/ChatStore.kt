@@ -12,9 +12,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+
+// Índice con versión: si cambia cómo se resume un chat (color, vista previa),
+// se sube y el índice se rehace a partir de los chats.
+@Serializable
+private data class Index(val version: Int, val chats: List<ChatSummary>)
 
 // Historial en archivos: un JSON por chat y un índice con los resúmenes para
 // listar sin abrir cada uno. Solo en el teléfono (allowBackup=false).
@@ -46,12 +51,13 @@ class ChatStore(private val dir: File, private val json: Json) {
     private fun current(): List<ChatSummary> = _summaries.value ?: readIndex() ?: rebuildIndex()
 
     private fun publish(list: List<ChatSummary>) {
-        write(indexFile(), json.encodeToString(ListSerializer(ChatSummary.serializer()), list))
+        write(indexFile(), json.encodeToString(Index.serializer(), Index(INDEX_VERSION, list)))
         _summaries.value = list
     }
 
     private fun readIndex(): List<ChatSummary>? = try {
-        indexFile().takeIf { it.exists() }?.readText()?.let { json.decodeFromString(ListSerializer(ChatSummary.serializer()), it) }
+        indexFile().takeIf { it.exists() }?.readText()?.let { json.decodeFromString(Index.serializer(), it) }
+            ?.takeIf { it.version == INDEX_VERSION }?.chats
     } catch (e: SerializationException) {
         null
     } catch (e: IllegalArgumentException) {
@@ -86,5 +92,6 @@ class ChatStore(private val dir: File, private val json: Json) {
 
     private companion object {
         const val PREFIX = "chat-"
+        const val INDEX_VERSION = 2
     }
 }
