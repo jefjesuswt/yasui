@@ -2,6 +2,13 @@ package com.yasui.ui.chat
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import com.yasui.domain.ApiError
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -293,16 +300,47 @@ private fun AgentMessage(
         }
         // Esperando al modelo (inicio o entre pasos): nada llega aún, pero se ve que piensa.
         if (m.running && m.phase == AgentPhase.WAITING) ThinkingIndicator()
-        m.error?.let { e ->
-            Surface(color = cs.errorContainer, contentColor = cs.onErrorContainer, shape = MaterialTheme.shapes.large) {
-                Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(errorText(e), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
-                    TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-                }
-            }
-        }
+        m.error?.let { e -> AgentError(e, onRetry) }
         if (last && !m.running && m.followUps.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             m.followUps.forEach { q -> SuggestionChip(onClick = { onFollowUp(q) }, label = { Text(q) }) }
+        }
+    }
+}
+
+// Fallo del turno: tarjeta como los demás bloques, con reintentar a mano.
+@Composable
+private fun AgentError(e: ApiError, onRetry: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        color = cs.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, cs.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(cs.errorContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (e is ApiError.Network) Icons.Filled.WifiOff else Icons.Filled.ErrorOutline,
+                        contentDescription = null, tint = cs.onErrorContainer,
+                    )
+                }
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Text(
+                        stringResource(if (e is ApiError.Network) R.string.agent_cut_title else R.string.agent_failed_title),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(errorText(e), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                }
+            }
+            FilledTonalButton(onClick = onRetry, modifier = Modifier.align(Alignment.End).padding(top = 12.dp)) {
+                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.retry))
+            }
         }
     }
 }

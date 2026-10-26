@@ -1,6 +1,10 @@
 package com.yasui
 
 import com.yasui.data.history.ChatStore
+import com.yasui.data.history.cleanTitle
+import com.yasui.data.history.freeTitleModel
+import com.yasui.data.opencode.ChatApi
+import com.yasui.data.opencode.ChatModel
 import com.yasui.domain.ActivityState
 import com.yasui.domain.AgentPart
 import com.yasui.domain.AiScore
@@ -62,6 +66,15 @@ class HistoryTest {
 
     @After fun clean() {
         dir.deleteRecursively()
+    }
+
+    @Test fun titleIsCleanedAndPicksFreeModel() {
+        assertEquals("Mini PC barato 16 GB", cleanTitle("  \"Mini PC barato 16 GB.\"\nextra"))
+        assertNull(cleanTitle("  \n "))
+        fun m(id: String, cost: Double?, api: ChatApi = ChatApi.COMPLETIONS) = ChatModel(id, id, api, true, false, cost, cost)
+        assertEquals("glm-5.3-flash-free", freeTitleModel(listOf(m("paid", 1.0), m("big-pickle", 0.0), m("glm-5.3-flash-free", 0.0)))?.id)
+        assertEquals("big-pickle", freeTitleModel(listOf(m("paid", 1.0), m("gem", 0.0, ChatApi.GOOGLE), m("big-pickle", 0.0)))?.id)
+        assertEquals(null, freeTitleModel(listOf(m("paid", 1.0), m("unknown", null))))
     }
 
     @Test fun topicFromTitleAndListings() {

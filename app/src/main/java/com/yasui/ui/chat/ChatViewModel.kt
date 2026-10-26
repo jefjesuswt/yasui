@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yasui.data.AgentKeepAlive
 import com.yasui.data.AgentPrefs
 import com.yasui.data.agent.AgentSession
 import com.yasui.data.agent.ShoppingAgent
@@ -16,6 +17,8 @@ import com.yasui.data.ebay.EbayBrowse
 import com.yasui.data.history.ChatRequest
 import com.yasui.data.history.ChatRequests
 import com.yasui.data.history.ChatStore
+import com.yasui.data.history.ChatTitles
+import com.yasui.data.history.TITLE_MAX
 import com.yasui.data.ebay.Clock
 import com.yasui.data.opencode.ChatModel
 import com.yasui.data.opencode.ModelCatalog
@@ -112,6 +115,8 @@ class ChatViewModel @Inject constructor(
     private val requests: ChatRequests,
     private val ebay: EbayBrowse,
     private val viewer: ResultsViewer,
+    private val titles: ChatTitles,
+    private val keepAlive: AgentKeepAlive,
 ) : ViewModel() {
 
     val input = TextFieldState()
@@ -121,6 +126,9 @@ class ChatViewModel @Inject constructor(
     private var job: Job? = null
     private var nextId = 0L
     private var createdAt: Long? = null
+    // Título redactado por un modelo gratis; null = aún el primer mensaje.
+    private var title: String? = null
+    private var titling = false
     // Cuándo se consultaron los anuncios más viejos que muestra el chat.
     private var pricesAt: Long? = null
 
@@ -183,6 +191,7 @@ class ChatViewModel @Inject constructor(
         job?.cancel()
         session = AgentSession()
         createdAt = null
+        title = null
         pricesAt = null
         ui.update { it.copy(messages = emptyList(), running = false, freshness = Freshness.Fresh) }
     }
@@ -199,6 +208,7 @@ class ChatViewModel @Inject constructor(
                 listingsIn(chat.messages).forEach { seen[it.itemId] = it }
             }
             createdAt = chat.createdAt
+            title = chat.title
             pricesAt = chat.pricesAt
             nextId = (chat.messages.maxOfOrNull { it.id } ?: -1) + 1
             ui.update { it.copy(messages = chat.messages, running = false, freshness = Freshness.Fresh) }
@@ -250,7 +260,7 @@ class ChatViewModel @Inject constructor(
         val created = createdAt ?: now.also { createdAt = it }
         val chat = SavedChat(
             id = session.id,
-            title = first.text.trim().take(TITLE_CHARS),
+            title = title ?: first.text.trim().take(TITLE_MAX),
             createdAt = created,
             updatedAt = now,
             pricesAt = pricesAt,
@@ -311,6 +321,8 @@ class ChatViewModel @Inject constructor(
                 messages = it.messages + ChatMessage.User(nextId++, text, attachments) + ChatMessage.Agent(nextId++),
             )
         }
+        if (title == null) nameChat((ui.value.messages.first { it is ChatMessage.User } as ChatMessage.User).text)
+        keepAlive.hold()
         job = viewModelScope.launch {
             agent.run(session, model, text, attachments).collect { e ->
                 when (e) {
@@ -336,6 +348,22 @@ class ChatViewModel @Inject constructor(
             }
             ui.update { it.copy(running = false) }
             persist()
+        }.also { it.invokeOnCompletion { keepAlive.release() } }
+    }
+
+    // En paralelo al primer turno; si falla, queda el primer mensaje y se
+    // reintenta en el siguiente.
+    private fun nameChat(firstMessage: String) {
+        if (titling) return
+        titling = true
+        val id = session.id
+        viewModelScope.launch {
+            val r = titles.title(firstMessage)
+            titling = false
+            if (r is ApiResult.Ok && id == session.id) {
+                title = r.value
+                if (!ui.value.running) persist()
+            }
         }
     }
 
@@ -378,7 +406,6 @@ class ChatViewModel @Inject constructor(
         const val HOUR_MS = 60 * 60 * 1000L
         const val MAX_REFRESH = 20
         const val REFRESH_PARALLEL = 4
-        const val TITLE_CHARS = 60
         // eBay contesta 404 (o 410) por un anuncio que ya no existe.
         val GONE = setOf(404, 410)
     }

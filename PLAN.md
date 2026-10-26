@@ -72,4 +72,9 @@
 - [x] Estados: pensando, pasos en curso, detener, error con reintentar, nuevo chat
 - [x] Verificado en emulador con DeepSeek V4.1 Flash por Go: búsqueda + puntaje + comparación de adjuntos
 - [x] Historial de chats (archivos JSON + índice, no Room). De eBay solo id + título + imagen + precio con fecha; nada del vendedor; refrescar al abrir (> 6 h)
+- [x] El turno sobrevive a minimizar: foreground service `dataSync` mientras el agente corre (`AgentKeepAlive`)
+- [x] Error del turno como tarjeta (icono, título, detalle, reintentar tonal) en vez de la pastilla roja
+- [x] Títulos cortos con un modelo gratis del plan (`ChatTitles`, elegido del catálogo); si falla, el primer mensaje
+- [ ] Verificar en celu: minimizar a mitad de turno, notificación, título generado
+- [ ] Pedir `POST_NOTIFICATIONS` (13+) para que se vea la notificación del servicio
 - [x] Revisar en la licencia de eBay los límites de caché de datos de listados antes de guardar historial

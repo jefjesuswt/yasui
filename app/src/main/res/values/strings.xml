@@ -305,4 +305,8 @@
         <item quantity="one">wins %1$d row</item>
         <item quantity="other">wins %1$d rows</item>
     </plurals>
+    <string name="agent_channel">Agent at work</string>
+    <string name="agent_working">Yasui is looking for deals</string>
+    <string name="agent_cut_title">Connection lost</string>
+    <string name="agent_failed_title">Could not finish the answer</string>
 </resources>
