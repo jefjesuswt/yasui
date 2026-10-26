@@ -226,4 +226,83 @@
         <item quantity="one">%1$d more source</item>
         <item quantity="other">%1$d more sources</item>
     </plurals>
+    <plurals name="thought_for">
+        <item quantity="one">Thought for %1$d s</item>
+        <item quantity="other">Thought for %1$d s</item>
+    </plurals>
+    <string name="history_title">Chats</string>
+    <string name="history_search">Search your chats</string>
+    <string name="history_all">All %1$d</string>
+    <string name="history_you">You: %1$s</string>
+    <string name="history_empty_title">No chats yet</string>
+    <string name="history_empty_body">Your conversations with the agent are saved here, on this phone only.</string>
+    <string name="history_no_match">No chats match</string>
+    <string name="history_delete_title">Delete this chat?</string>
+    <string name="delete">Delete</string>
+    <string name="mood_great">Great deal</string>
+    <string name="mood_good">Good</string>
+    <string name="mood_tough">Tough</string>
+    <string name="mood_none">No luck</string>
+    <string name="mood_open">Unfinished</string>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="day_week">This week</string>
+    <string name="day_older">Older</string>
+    <string name="prices_updated">Prices updated</string>
+    <string name="prices_refresh">Refresh</string>
+    <plurals name="prices_hours_ago">
+        <item quantity="one">prices from %1$d h ago</item>
+        <item quantity="other">prices from %1$d h ago</item>
+    </plurals>
+    <plurals name="prices_days_ago">
+        <item quantity="one">prices from %1$d day ago</item>
+        <item quantity="other">prices from %1$d days ago</item>
+    </plurals>
+    <plurals name="prices_refreshing">
+        <item quantity="one">Prices from %1$d h ago · updating…</item>
+        <item quantity="other">Prices from %1$d h ago · updating…</item>
+    </plurals>
+    <plurals name="prices_stale">
+        <item quantity="one">Prices from %1$d h ago. They may have changed.</item>
+        <item quantity="other">Prices from %1$d h ago. They may have changed.</item>
+    </plurals>
+    <plurals name="prices_updated_removed">
+        <item quantity="one">Prices updated · %1$d ended listing removed</item>
+        <item quantity="other">Prices updated · %1$d ended listings removed</item>
+    </plurals>
+    <string name="results_open">Full results</string>
+    <string name="results_compare">comparison</string>
+    <string name="results_none">Nothing to show</string>
+    <string name="results_tab_summary">Summary</string>
+    <string name="results_tab_research">Research</string>
+    <string name="results_tab_listings">Listings</string>
+    <string name="results_tab_compare">Compare</string>
+    <string name="results_verdict">Agent verdict</string>
+    <string name="results_chart_value">Metric vs score</string>
+    <string name="results_chart_hint">Further right, better on your metric. Higher, better Jev score.</string>
+    <string name="results_best_value">best value</string>
+    <string name="results_others">Others</string>
+    <string name="results_understood">What I understood</string>
+    <string name="results_candidates">Candidate models</string>
+    <string name="results_metric">Metric: %1$s</string>
+    <string name="results_lower_better">Lower is better</string>
+    <string name="results_higher_better">Higher is better</string>
+    <string name="results_why_not_best">Why the best number does not win</string>
+    <string name="results_sort_score">Score</string>
+    <string name="results_sort_metric">Metric</string>
+    <string name="results_sort_total">Total</string>
+    <string name="results_ask">Ask about these results</string>
+    <string name="open_in_ebay">Open on eBay</string>
+    <plurals name="results_sources">
+        <item quantity="one">%1$d source</item>
+        <item quantity="other">%1$d sources</item>
+    </plurals>
+    <plurals name="results_listings">
+        <item quantity="one">%1$d listing</item>
+        <item quantity="other">%1$d listings</item>
+    </plurals>
+    <plurals name="results_rows_won">
+        <item quantity="one">wins %1$d row</item>
+        <item quantity="other">wins %1$d rows</item>
+    </plurals>
 </resources>

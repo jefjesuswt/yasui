@@ -7,6 +7,16 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Chat history: saved on the phone only, with search, filters, an icon
+  per topic and a color and shape per outcome. Reopened chats refresh
+  eBay prices older than 6 hours and drop ended listings (eBay API
+  License §8.1).
+- Full results screen (optional, from a link at the end of an answer):
+  verdict, research, ranked listings with pros and cons, comparison and
+  a metric-versus-score chart.
+- Visible reasoning: "Thinking…" while the model reasons, folded to
+  "Thought for N s" when done.
+- OpenAI Responses API support (Muse and OpenAI models).
 - Web research for the agent with Tavily (key in Settings, stored
   encrypted): `web_search` (whole web or specific sites such as Reddit)
   and `read_pages`, with a per-message budget. The agent turns

@@ -229,4 +229,92 @@
         <item quantity="many">%1$d fuentes más</item>
         <item quantity="other">%1$d fuentes más</item>
     </plurals>
+    <plurals name="thought_for">
+        <item quantity="one">Pensó %1$d s</item>
+        <item quantity="many">Pensó %1$d s</item>
+        <item quantity="other">Pensó %1$d s</item>
+    </plurals>
+    <string name="history_title">Chats</string>
+    <string name="history_search">Buscar en tus chats</string>
+    <string name="history_all">Todos %1$d</string>
+    <string name="history_you">Tú: %1$s</string>
+    <string name="history_empty_title">Aún no hay chats</string>
+    <string name="history_empty_body">Tus conversaciones con el agente se guardan aquí, solo en este teléfono.</string>
+    <string name="history_no_match">Ningún chat coincide</string>
+    <string name="history_delete_title">¿Borrar este chat?</string>
+    <string name="delete">Borrar</string>
+    <string name="mood_great">Ganga</string>
+    <string name="mood_good">Buena</string>
+    <string name="mood_tough">Difícil</string>
+    <string name="mood_none">Sin suerte</string>
+    <string name="mood_open">Sin terminar</string>
+    <string name="day_today">Hoy</string>
+    <string name="day_yesterday">Ayer</string>
+    <string name="day_week">Esta semana</string>
+    <string name="day_older">Antes</string>
+    <string name="prices_updated">Precios actualizados</string>
+    <string name="prices_refresh">Actualizar</string>
+    <plurals name="prices_hours_ago">
+        <item quantity="one">precios de hace %1$d h</item>
+        <item quantity="many">precios de hace %1$d h</item>
+        <item quantity="other">precios de hace %1$d h</item>
+    </plurals>
+    <plurals name="prices_days_ago">
+        <item quantity="one">precios de hace %1$d día</item>
+        <item quantity="many">precios de hace %1$d días</item>
+        <item quantity="other">precios de hace %1$d días</item>
+    </plurals>
+    <plurals name="prices_refreshing">
+        <item quantity="one">Precios de hace %1$d h · actualizando…</item>
+        <item quantity="many">Precios de hace %1$d h · actualizando…</item>
+        <item quantity="other">Precios de hace %1$d h · actualizando…</item>
+    </plurals>
+    <plurals name="prices_stale">
+        <item quantity="one">Precios de hace %1$d h. Pueden haber cambiado.</item>
+        <item quantity="many">Precios de hace %1$d h. Pueden haber cambiado.</item>
+        <item quantity="other">Precios de hace %1$d h. Pueden haber cambiado.</item>
+    </plurals>
+    <plurals name="prices_updated_removed">
+        <item quantity="one">Precios actualizados · se quitó %1$d anuncio terminado</item>
+        <item quantity="many">Precios actualizados · se quitaron %1$d anuncios terminados</item>
+        <item quantity="other">Precios actualizados · se quitaron %1$d anuncios terminados</item>
+    </plurals>
+    <string name="results_open">Resultados completos</string>
+    <string name="results_compare">comparación</string>
+    <string name="results_none">Nada que mostrar</string>
+    <string name="results_tab_summary">Resumen</string>
+    <string name="results_tab_research">Investigación</string>
+    <string name="results_tab_listings">Anuncios</string>
+    <string name="results_tab_compare">Comparar</string>
+    <string name="results_verdict">Veredicto del agente</string>
+    <string name="results_chart_value">Métrica frente a puntaje</string>
+    <string name="results_chart_hint">Más a la derecha, mejor en tu métrica. Más arriba, mejor puntaje de Jev.</string>
+    <string name="results_best_value">mejor valor</string>
+    <string name="results_others">Otras</string>
+    <string name="results_understood">Lo que entendí</string>
+    <string name="results_candidates">Modelos candidatos</string>
+    <string name="results_metric">Métrica: %1$s</string>
+    <string name="results_lower_better">Menos es mejor</string>
+    <string name="results_higher_better">Más es mejor</string>
+    <string name="results_why_not_best">Por qué no gana el mejor número</string>
+    <string name="results_sort_score">Puntaje</string>
+    <string name="results_sort_metric">Métrica</string>
+    <string name="results_sort_total">Total</string>
+    <string name="results_ask">Pregunta sobre estos resultados</string>
+    <string name="open_in_ebay">Abrir en eBay</string>
+    <plurals name="results_sources">
+        <item quantity="one">%1$d fuente</item>
+        <item quantity="many">%1$d fuentes</item>
+        <item quantity="other">%1$d fuentes</item>
+    </plurals>
+    <plurals name="results_listings">
+        <item quantity="one">%1$d anuncio</item>
+        <item quantity="many">%1$d anuncios</item>
+        <item quantity="other">%1$d anuncios</item>
+    </plurals>
+    <plurals name="results_rows_won">
+        <item quantity="one">gana %1$d fila</item>
+        <item quantity="many">gana %1$d filas</item>
+        <item quantity="other">gana %1$d filas</item>
+    </plurals>
 </resources>

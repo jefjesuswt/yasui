@@ -1,8 +1,9 @@
 package com.yasui.domain
 
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 
-data class Money(val amount: BigDecimal, val currency: String) {
+@Serializable data class Money(@Serializable(with = BigDecimalSerializer::class) val amount: BigDecimal, val currency: String) {
     operator fun plus(o: Money): Money {
         require(currency == o.currency) { "monedas distintas: $currency / ${o.currency}" }
         return Money(amount + o.amount, currency)
@@ -11,20 +12,20 @@ data class Money(val amount: BigDecimal, val currency: String) {
 
 // Lo que importa del vendedor para puntuar. El nombre de usuario NO se
 // guarda aquí: es dato personal de eBay y la app declaró no persistirlo.
-data class SellerRating(val feedbackPercent: Double?, val feedbackScore: Int?)
+@Serializable data class SellerRating(val feedbackPercent: Double?, val feedbackScore: Int?)
 
-data class Specs(
+@Serializable data class Specs(
     val ramGb: Int? = null,
     val storageGb: Int? = null,
     val cpu: String? = null,
     val formFactor: String? = null,
 )
 
-enum class BuyingOption { FIXED_PRICE, AUCTION, BEST_OFFER, OTHER }
+@Serializable enum class BuyingOption { FIXED_PRICE, AUCTION, BEST_OFFER, OTHER }
 
 // Un anuncio normalizado. `shipping` null = eBay no informa el envío a la
 // dirección del courier (no se puede calcular el total).
-data class Listing(
+@Serializable data class Listing(
     val itemId: String,
     val title: String,
     val price: Money,

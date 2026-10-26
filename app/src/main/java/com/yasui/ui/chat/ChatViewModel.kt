@@ -9,7 +9,14 @@ import com.yasui.data.AgentPrefs
 import com.yasui.data.agent.AgentSession
 import com.yasui.data.agent.ShoppingAgent
 import com.yasui.data.chat.ChatDraft
+import com.yasui.data.chat.OpenResults
 import com.yasui.data.chat.RecentListings
+import com.yasui.data.chat.ResultsViewer
+import com.yasui.data.ebay.EbayBrowse
+import com.yasui.data.history.ChatRequest
+import com.yasui.data.history.ChatRequests
+import com.yasui.data.history.ChatStore
+import com.yasui.data.ebay.Clock
 import com.yasui.data.opencode.ChatModel
 import com.yasui.data.opencode.ModelCatalog
 import com.yasui.domain.AgentEvent
@@ -19,10 +26,22 @@ import com.yasui.domain.ChatBlock
 import com.yasui.domain.Listing
 import com.yasui.domain.ToolActivity
 import com.yasui.domain.Turn
+import com.yasui.domain.AgentPart
+import com.yasui.domain.ActivityState
+import com.yasui.domain.AgentPhase
+import com.yasui.domain.ChatMessage
+import com.yasui.domain.SavedChat
+import com.yasui.domain.expireToolResults
+import com.yasui.domain.isStale
+import com.yasui.domain.listingsIn
+import com.yasui.domain.refreshListings
 import com.yasui.ui.common.ModelsState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,50 +50,27 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
-// Lo que el agente va produciendo, en orden de llegada.
-sealed interface AgentPart {
-    data class Text(val text: String) : AgentPart
-    data class Activity(val activity: ToolActivity, val state: ActivityState) : AgentPart
-    data class Block(val block: ChatBlock) : AgentPart
-}
-
-enum class ActivityState { RUNNING, OK, FAILED }
-
-// Para dibujar: actividades seguidas van juntas en un solo panel.
+// Para dibujar: pasos seguidos (herramientas y razonamiento) van en una sola línea.
 sealed interface PartGroup {
     data class Single(val part: AgentPart) : PartGroup
-    data class Activities(val items: List<AgentPart.Activity>) : PartGroup
+    data class Steps(val items: List<AgentPart>) : PartGroup
 }
 
 fun groupParts(parts: List<AgentPart>): List<PartGroup> {
     val out = mutableListOf<PartGroup>()
     parts.forEach { p ->
         val last = out.lastOrNull()
+        val step = p is AgentPart.Activity || p is AgentPart.Thinking
         when {
-            p is AgentPart.Activity && last is PartGroup.Activities -> out[out.lastIndex] = PartGroup.Activities(last.items + p)
-            p is AgentPart.Activity -> out += PartGroup.Activities(listOf(p))
+            step && last is PartGroup.Steps -> out[out.lastIndex] = PartGroup.Steps(last.items + p)
+            step -> out += PartGroup.Steps(listOf(p))
             else -> out += PartGroup.Single(p)
         }
     }
     return out
-}
-
-sealed interface ChatMessage {
-    val id: Long
-
-    data class User(override val id: Long, val text: String, val attachments: List<Listing>) : ChatMessage
-    data class Agent(
-        override val id: Long,
-        val parts: List<AgentPart> = emptyList(),
-        val running: Boolean = true,
-        val error: ApiError? = null,
-    ) : ChatMessage {
-        // Preguntas para seguir: las del último bloque de productos.
-        val followUps: List<String>
-            get() = parts.lastOrNull { it is AgentPart.Block && it.block is ChatBlock.Products }
-                ?.let { ((it as AgentPart.Block).block as ChatBlock.Products).followUps }.orEmpty()
-    }
 }
 
 // Sin modelo elegido o fuera del catálogo del plan: hay que elegir uno.
@@ -84,12 +80,22 @@ sealed interface ModelChoice {
     data class Ready(val model: ChatModel) : ModelChoice
 }
 
+// Antigüedad de los precios de un chat reabierto (licencia de eBay: 6 h).
+sealed interface Freshness {
+    data object Fresh : Freshness
+    data class Refreshing(val hours: Long) : Freshness
+    // No se pudieron actualizar: se muestran con su antigüedad.
+    data class Stale(val hours: Long) : Freshness
+    data class Updated(val removed: Int) : Freshness
+}
+
 data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
     val attachments: List<Listing> = emptyList(),
     // Vistos hace poco en Buscar, para la hoja de adjuntar.
     val recent: List<Listing> = emptyList(),
     val running: Boolean = false,
+    val freshness: Freshness = Freshness.Fresh,
     val model: ModelChoice = ModelChoice.Loading,
     val models: ModelsState = ModelsState.Closed,
 )
@@ -101,6 +107,11 @@ class ChatViewModel @Inject constructor(
     private val recentListings: RecentListings,
     private val prefs: AgentPrefs,
     private val catalog: ModelCatalog,
+    private val clock: Clock,
+    private val store: ChatStore,
+    private val requests: ChatRequests,
+    private val ebay: EbayBrowse,
+    private val viewer: ResultsViewer,
 ) : ViewModel() {
 
     val input = TextFieldState()
@@ -109,6 +120,9 @@ class ChatViewModel @Inject constructor(
     private var session = AgentSession()
     private var job: Job? = null
     private var nextId = 0L
+    private var createdAt: Long? = null
+    // Cuándo se consultaron los anuncios más viejos que muestra el chat.
+    private var pricesAt: Long? = null
 
     val state: StateFlow<ChatUiState> = combine(ui, draft.attached, recentListings.items) { s, attached, recent ->
         s.copy(attachments = attached, recent = recent)
@@ -117,6 +131,15 @@ class ChatViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { resolveModel() }
+        viewModelScope.launch {
+            requests.requests.collect { r ->
+                when (r) {
+                    is ChatRequest.Open -> open(r.id)
+                    ChatRequest.New -> newChat()
+                    is ChatRequest.Deleted -> if (r.id == session.id) reset()
+                }
+            }
+        }
     }
 
     fun send(text: String = input.text.toString()) {
@@ -135,8 +158,9 @@ class ChatViewModel @Inject constructor(
 
     fun stop() {
         job?.cancel()
-        updateAgent { it.copy(running = false) }
+        updateAgent { it.endThinking().copy(running = false, phase = AgentPhase.DONE) }
         ui.update { it.copy(running = false) }
+        persist()
     }
 
     // Repite la última pregunta si falló (el intento fallido sale del historial).
@@ -149,10 +173,91 @@ class ChatViewModel @Inject constructor(
         run(model, lastUser.text, lastUser.attachments)
     }
 
+    // El chat actual ya quedó guardado al terminar cada respuesta.
     fun newChat() {
+        if (ui.value.running) stop()
+        reset()
+    }
+
+    private fun reset() {
         job?.cancel()
         session = AgentSession()
-        ui.update { it.copy(messages = emptyList(), running = false) }
+        createdAt = null
+        pricesAt = null
+        ui.update { it.copy(messages = emptyList(), running = false, freshness = Freshness.Fresh) }
+    }
+
+    private fun open(id: String) {
+        if (id == session.id) return
+        if (ui.value.running) stop()
+        viewModelScope.launch {
+            val chat = store.get(id) ?: return@launch
+            val stale = isStale(chat.pricesAt, clock.nowMs())
+            job?.cancel()
+            session = AgentSession(chat.id).apply {
+                turns += if (stale) expireToolResults(chat.turns) else chat.turns
+                listingsIn(chat.messages).forEach { seen[it.itemId] = it }
+            }
+            createdAt = chat.createdAt
+            pricesAt = chat.pricesAt
+            nextId = (chat.messages.maxOfOrNull { it.id } ?: -1) + 1
+            ui.update { it.copy(messages = chat.messages, running = false, freshness = Freshness.Fresh) }
+            if (stale) refreshPrices()
+        }
+    }
+
+    // Vuelve a pedir a eBay los anuncios del chat: precios nuevos y fuera los
+    // terminados. Si eBay no responde, quedan con su antigüedad a la vista.
+    fun refreshPrices() {
+        val since = pricesAt ?: return
+        val hours = (clock.nowMs() - since) / HOUR_MS
+        val listings = listingsIn(ui.value.messages)
+        ui.update { it.copy(freshness = Freshness.Refreshing(hours)) }
+        viewModelScope.launch {
+            val gate = Semaphore(REFRESH_PARALLEL)
+            val results = coroutineScope {
+                listings.take(MAX_REFRESH).map { l -> async { gate.withPermit { l.itemId to ebay.getItem(l.itemId) } } }.awaitAll()
+            }
+            val fresh = results.mapNotNull { (id, r) -> (r as? ApiResult.Ok)?.let { id to it.value.listing } }.toMap()
+            val ended = results.filter { (_, r) -> (r as? ApiResult.Err)?.error.let { it is ApiError.Http && it.code in GONE } }.map { it.first }.toSet()
+            val complete = fresh.size + ended.size == listings.size
+            if (fresh.isEmpty() && ended.isEmpty()) {
+                ui.update { it.copy(freshness = Freshness.Stale(hours)) }
+                return@launch
+            }
+            fresh.values.forEach { session.seen[it.itemId] = it }
+            ended.forEach { session.seen.remove(it) }
+            if (complete) pricesAt = clock.nowMs()
+            ui.update {
+                it.copy(
+                    messages = refreshListings(it.messages, fresh, ended),
+                    freshness = if (complete) Freshness.Updated(ended.size) else Freshness.Stale(hours),
+                )
+            }
+            persist()
+        }
+    }
+
+    fun openResults(block: ChatBlock.Results) = viewer.show(OpenResults(block, pricesAt))
+
+    fun freshnessShown() = ui.update { if (it.freshness is Freshness.Updated) it.copy(freshness = Freshness.Fresh) else it }
+
+    // Guarda el chat tal como está (al terminar cada respuesta, al detener, al actualizar).
+    private fun persist() {
+        val s = ui.value
+        val first = s.messages.firstOrNull { it is ChatMessage.User } as? ChatMessage.User ?: return
+        val now = clock.nowMs()
+        val created = createdAt ?: now.also { createdAt = it }
+        val chat = SavedChat(
+            id = session.id,
+            title = first.text.trim().take(TITLE_CHARS),
+            createdAt = created,
+            updatedAt = now,
+            pricesAt = pricesAt,
+            messages = s.messages.map { m -> if (m is ChatMessage.Agent && m.running) m.endThinking().copy(running = false, phase = AgentPhase.DONE) else m },
+            turns = session.turns.toList(),
+        )
+        viewModelScope.launch { store.save(chat) }
     }
 
     fun suggest(text: String) {
@@ -199,6 +304,7 @@ class ChatViewModel @Inject constructor(
     }
 
     private fun run(model: ChatModel, text: String, attachments: List<Listing>) {
+        if (attachments.isNotEmpty()) pricesAt = pricesAt ?: clock.nowMs()
         ui.update {
             it.copy(
                 running = true,
@@ -208,21 +314,50 @@ class ChatViewModel @Inject constructor(
         job = viewModelScope.launch {
             agent.run(session, model, text, attachments).collect { e ->
                 when (e) {
+                    AgentEvent.StepStarted -> updateAgent { it.endThinking().copy(phase = AgentPhase.WAITING) }
+                    is AgentEvent.Reasoning -> appendReasoning(e.text)
                     is AgentEvent.TextDelta -> appendText(e.text)
-                    is AgentEvent.ToolStarted -> addPart(AgentPart.Activity(e.activity, ActivityState.RUNNING))
+                    is AgentEvent.ToolStarted -> {
+                        updateAgent { it.endThinking().copy(phase = AgentPhase.TOOLS) }
+                        addPart(AgentPart.Activity(e.activity, ActivityState.RUNNING))
+                    }
                     is AgentEvent.ToolFinished -> finishActivity(e.activity, e.ok)
-                    is AgentEvent.Block -> addPart(AgentPart.Block(e.block))
-                    is AgentEvent.Failed -> updateAgent { it.copy(running = false, error = e.error) }
-                    AgentEvent.Done -> updateAgent { it.copy(running = false) }
+                    is AgentEvent.Block -> {
+                        updateAgent { it.endThinking() }
+                        addPart(AgentPart.Block(e.block))
+                        // Se queda la hora más vieja: lo que diga el aviso de antigüedad.
+                        if (e.block is ChatBlock.Products || e.block is ChatBlock.Comparison || e.block is ChatBlock.Results) {
+                            pricesAt = pricesAt ?: clock.nowMs()
+                        }
+                    }
+                    is AgentEvent.Failed -> updateAgent { it.endThinking().copy(running = false, error = e.error, phase = AgentPhase.DONE) }
+                    AgentEvent.Done -> updateAgent { it.endThinking().copy(running = false, phase = AgentPhase.DONE) }
                 }
             }
             ui.update { it.copy(running = false) }
+            persist()
         }
     }
 
-    private fun appendText(t: String) = updateAgent { a ->
+    private fun appendText(t: String) = updateAgent { m ->
+        val a = m.endThinking().copy(phase = AgentPhase.WRITING)
         val last = a.parts.lastOrNull()
         a.copy(parts = if (last is AgentPart.Text) a.parts.dropLast(1) + last.copy(text = last.text + t) else a.parts + AgentPart.Text(t))
+    }
+
+    private fun appendReasoning(t: String) = updateAgent { a ->
+        val last = a.parts.lastOrNull()
+        a.copy(
+            phase = AgentPhase.THINKING,
+            parts = if (last is AgentPart.Thinking && last.endedAt == null) a.parts.dropLast(1) + last.copy(text = last.text + t)
+            else a.parts + AgentPart.Thinking(t, clock.nowMs()),
+        )
+    }
+
+    private fun ChatMessage.Agent.endThinking(): ChatMessage.Agent {
+        val i = parts.indexOfLast { it is AgentPart.Thinking && it.endedAt == null }
+        if (i < 0) return this
+        return copy(parts = parts.toMutableList().also { it[i] = (it[i] as AgentPart.Thinking).copy(endedAt = clock.nowMs()) })
     }
 
     private fun addPart(p: AgentPart) = updateAgent { it.copy(parts = it.parts + p) }
@@ -237,5 +372,14 @@ class ChatViewModel @Inject constructor(
     private fun updateAgent(f: (ChatMessage.Agent) -> ChatMessage.Agent) = ui.update { s ->
         val i = s.messages.indexOfLast { it is ChatMessage.Agent }
         if (i < 0) s else s.copy(messages = s.messages.toMutableList().also { it[i] = f(it[i] as ChatMessage.Agent) })
+    }
+
+    private companion object {
+        const val HOUR_MS = 60 * 60 * 1000L
+        const val MAX_REFRESH = 20
+        const val REFRESH_PARALLEL = 4
+        const val TITLE_CHARS = 60
+        // eBay contesta 404 (o 410) por un anuncio que ya no existe.
+        val GONE = setOf(404, 410)
     }
 }

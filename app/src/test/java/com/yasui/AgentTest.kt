@@ -231,7 +231,12 @@ class AgentTest {
             prefs,
             json,
         )
-        val events = agent.run(AgentSession(), model("deepseek-v4.1-flash"), "Quiero una mini PC con 16GB de RAM, la más barata posible.", emptyList()).toList()
+        val liveId = System.getenv("LIVE_MODEL") ?: "deepseek-v4.1-flash"
+        val api = if (System.getenv("LIVE_API") == "responses") ChatApi.RESPONSES else ChatApi.COMPLETIONS
+        val live = ChatModel(liveId, liveId, api, toolCall = true, vision = false, costIn = null, costOut = null)
+        val events = agent.run(AgentSession(), live, System.getenv("LIVE_PROMPT") ?: "Quiero una mini PC con 16GB de RAM, la más barata posible.", emptyList()).toList()
+        val thought = events.filterIsInstance<AgentEvent.Reasoning>().joinToString("") { it.text }
+        println("reasoning chars: ${thought.length} :: ${thought.take(160).replace('\n', ' ')}")
         events.filterIsInstance<AgentEvent.ToolStarted>().forEach { println("tool: ${it.activity}") }
         events.filterIsInstance<AgentEvent.Failed>().forEach { println("failed: ${it.error}") }
         val products = events.filterIsInstance<AgentEvent.Block>().map { it.block }.filterIsInstance<ChatBlock.Products>()

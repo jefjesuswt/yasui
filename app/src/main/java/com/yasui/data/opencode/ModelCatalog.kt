@@ -33,7 +33,7 @@ data class ChatModel(
     val costOut: Double?,
 ) {
     // Adaptadores hechos: chat/completions y messages. El agente necesita tools.
-    val usable: Boolean get() = toolCall && (api == ChatApi.COMPLETIONS || api == ChatApi.MESSAGES)
+    val usable: Boolean get() = toolCall && api != ChatApi.GOOGLE
     val free: Boolean get() = costIn == 0.0 && costOut == 0.0
 }
 

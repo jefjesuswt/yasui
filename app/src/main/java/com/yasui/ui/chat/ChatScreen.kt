@@ -1,5 +1,6 @@
 package com.yasui.ui.chat
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.LocalOffer
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Monitor
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -90,6 +93,9 @@ import coil3.compose.AsyncImage
 import com.yasui.R
 import com.yasui.domain.ChatBlock
 import com.yasui.domain.Listing
+import com.yasui.domain.AgentPart
+import com.yasui.domain.AgentPhase
+import com.yasui.domain.ChatMessage
 import com.yasui.ui.common.ModelPickerSheet
 import com.yasui.ui.common.ModelsState
 import com.yasui.ui.common.ShippingLine
@@ -97,13 +103,14 @@ import com.yasui.ui.common.YasuiScaffold
 import com.yasui.ui.common.errorText
 import com.yasui.ui.common.formatMoney
 import com.yasui.ui.common.formatMoneyShort
+import kotlinx.coroutines.delay
 
 // Margen lateral de la conversación (los carruseles lo atraviesan).
 internal val CHAT_GUTTER = 20.dp
 
 // El agente: conversación, adjuntos del catálogo y bloques ricos.
 @Composable
-fun ChatScreen(onOpenSearch: () -> Unit, vm: ChatViewModel = hiltViewModel()) {
+fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResults: () -> Unit, vm: ChatViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     var attachSheet by rememberSaveable { mutableStateOf(false) }
@@ -119,6 +126,9 @@ fun ChatScreen(onOpenSearch: () -> Unit, vm: ChatViewModel = hiltViewModel()) {
 
     YasuiScaffold(
         title = (s.messages.firstOrNull() as? ChatMessage.User)?.text ?: stringResource(R.string.new_chat),
+        navigationIcon = {
+            IconButton(onClick = onOpenHistory) { Icon(Icons.Filled.Menu, stringResource(R.string.history_title)) }
+        },
         actions = {
             if (s.messages.isNotEmpty()) IconButton(onClick = vm::newChat) {
                 Icon(Icons.Filled.AddComment, stringResource(R.string.new_chat))
@@ -126,6 +136,7 @@ fun ChatScreen(onOpenSearch: () -> Unit, vm: ChatViewModel = hiltViewModel()) {
         },
     ) {
         Column(Modifier.fillMaxSize().imePadding()) {
+            FreshnessBanner(s.freshness, onRetry = vm::refreshPrices, onShown = vm::freshnessShown)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (s.messages.isEmpty()) Welcome(vm::suggest)
                 else LazyColumn(
@@ -142,6 +153,7 @@ fun ChatScreen(onOpenSearch: () -> Unit, vm: ChatViewModel = hiltViewModel()) {
                                 last = m === s.messages.last(),
                                 onRetry = vm::retry,
                                 onFollowUp = vm::suggest,
+                                onOpenResults = { vm.openResults(it); onOpenResults() },
                             )
                         }
                     }
@@ -253,13 +265,19 @@ private fun Thumb(l: Listing, size: Dp) {
 
 // Respuesta del agente: sin burbuja, a todo el ancho.
 @Composable
-private fun AgentMessage(m: ChatMessage.Agent, last: Boolean, onRetry: () -> Unit, onFollowUp: (String) -> Unit) {
+private fun AgentMessage(
+    m: ChatMessage.Agent,
+    last: Boolean,
+    onRetry: () -> Unit,
+    onFollowUp: (String) -> Unit,
+    onOpenResults: (ChatBlock.Results) -> Unit,
+) {
     val cs = MaterialTheme.colorScheme
     val body = MaterialTheme.typography.bodyLarge
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         groupParts(m.parts).forEach { g ->
             when (g) {
-                is PartGroup.Activities -> StepsLine(g.items)
+                is PartGroup.Steps -> StepsLine(g.items)
                 is PartGroup.Single -> when (val p = g.part) {
                     is AgentPart.Text -> Text(simpleMarkdown(p.text.trim()), style = body.copy(lineHeight = body.fontSize * 1.5f))
                     is AgentPart.Block -> when (val b = p.block) {
@@ -267,18 +285,14 @@ private fun AgentMessage(m: ChatMessage.Agent, last: Boolean, onRetry: () -> Uni
                         is ChatBlock.Comparison -> ComparisonBlock(b)
                         is ChatBlock.Table -> TableBlock(b)
                         is ChatBlock.Sources -> SourcesBlock(b)
+                        is ChatBlock.Results -> ResultsEntry(b, onOpen = { onOpenResults(b) })
                     }
-                    is AgentPart.Activity -> StepsLine(listOf(p))
+                    is AgentPart.Activity, is AgentPart.Thinking -> StepsLine(listOf(p))
                 }
             }
         }
-        if (m.running && m.parts.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-            Text(
-                stringResource(R.string.agent_thinking), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
+        // Esperando al modelo (inicio o entre pasos): nada llega aún, pero se ve que piensa.
+        if (m.running && m.phase == AgentPhase.WAITING) ThinkingIndicator()
         m.error?.let { e ->
             Surface(color = cs.errorContainer, contentColor = cs.onErrorContainer, shape = MaterialTheme.shapes.large) {
                 Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -456,3 +470,39 @@ private fun RowScope.AttachOption(icon: ImageVector, label: String, note: String
         }
     }
 }
+
+// Chat reabierto con precios de más de 6 h (licencia de eBay): se actualizan
+// solos; si eBay no responde, se dice su antigüedad.
+@Composable
+private fun FreshnessBanner(f: Freshness, onRetry: () -> Unit, onShown: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    if (f is Freshness.Updated) LaunchedEffect(f) {
+        delay(UPDATED_BANNER_MS)
+        onShown()
+    }
+    AnimatedVisibility(visible = f != Freshness.Fresh) {
+        Surface(color = cs.tertiaryContainer, contentColor = cs.onTertiaryContainer, modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(start = 16.dp, end = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                when (f) {
+                    is Freshness.Refreshing -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = cs.onTertiaryContainer)
+                    else -> Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp))
+                }
+                Text(
+                    when (f) {
+                        is Freshness.Refreshing -> pluralStringResource(R.plurals.prices_refreshing, f.hours.toInt(), f.hours.toInt())
+                        is Freshness.Stale -> pluralStringResource(R.plurals.prices_stale, f.hours.toInt(), f.hours.toInt())
+                        is Freshness.Updated ->
+                            if (f.removed == 0) stringResource(R.string.prices_updated)
+                            else pluralStringResource(R.plurals.prices_updated_removed, f.removed, f.removed)
+                        Freshness.Fresh -> ""
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(start = 12.dp).weight(1f),
+                )
+                if (f is Freshness.Stale) TextButton(onClick = onRetry) { Text(stringResource(R.string.prices_refresh)) }
+            }
+        }
+    }
+}
+
+private const val UPDATED_BANNER_MS = 4_000L

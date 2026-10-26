@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.yasui.data.AppearanceRepository
 import com.yasui.data.DataStoreAppearanceRepository
+import com.yasui.data.history.ChatStore
 import com.yasui.data.opencode.JevScorer
 import com.yasui.data.opencode.LlmClient
 import com.yasui.data.opencode.OpenCodeChatClient
@@ -19,7 +20,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import javax.inject.Singleton
+import kotlinx.serialization.json.Json
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -29,6 +32,11 @@ object DataModule {
     @Singleton
     fun prefs(@ApplicationContext ctx: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create { ctx.preferencesDataStoreFile("prefs") }
+
+    // Historial de chats: archivos en el almacenamiento interno de la app.
+    @Provides
+    @Singleton
+    fun chats(@ApplicationContext ctx: Context, json: Json): ChatStore = ChatStore(File(ctx.filesDir, "chats"), json)
 }
 
 @Module
