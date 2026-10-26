@@ -1,6 +1,20 @@
 package com.yasui.ui.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import kotlinx.coroutines.launch
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.os.Build
+import android.Manifest
 import androidx.compose.foundation.BorderStroke
 import com.yasui.domain.ApiError
 import androidx.compose.material.icons.filled.Refresh
@@ -120,19 +134,38 @@ internal val CHAT_GUTTER = 20.dp
 fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResults: () -> Unit, vm: ChatViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     var attachSheet by rememberSaveable { mutableStateOf(false) }
-    // Sigue al último mensaje mientras el agente escribe.
-    val tail = s.messages.lastOrNull()
-    LaunchedEffect(s.messages.size, (tail as? ChatMessage.Agent)?.parts?.size, (tail as? ChatMessage.Agent)?.parts?.lastOrNull()) {
-        if (s.messages.isNotEmpty()) {
-            // Al final del último mensaje, no a su comienzo (las respuestas son largas).
-            list.scrollToItem(s.messages.lastIndex)
-            list.scrollBy(Float.MAX_VALUE / 4)
+    // Seguir el fondo: en el fondo, todo lo que crezca (texto, pasos, "pensando")
+    // te mantiene abajo. Si arrastras hacia arriba deja de seguir hasta que
+    // vuelvas al fondo o toques el botón.
+    var follow by remember { mutableStateOf(true) }
+    val dragged by list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(list) {
+        snapshotFlow { dragged to list.canScrollForward }.collect { (drag, more) ->
+            if (!more) follow = true else if (drag) follow = false
+        }
+    }
+    LaunchedEffect(list) {
+        snapshotFlow { follow && !dragged && list.canScrollForward }.collect { behind ->
+            // Hasta el final aunque siga creciendo mientras baja.
+            if (behind) while (follow && !dragged && list.canScrollForward) {
+                if (list.scrollBy(Float.MAX_VALUE / 4) == 0f) break
+            }
+        }
+    }
+    // Lo que manda el usuario siempre se ve.
+    LaunchedEffect(s.messages.size) { if (s.messages.lastOrNull() is ChatMessage.Agent) follow = true }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(s.running, s.askNotifications) {
+        if (s.running && s.askNotifications && Build.VERSION.SDK_INT >= 33) {
+            vm.notificationsAsked()
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
     YasuiScaffold(
-        title = (s.messages.firstOrNull() as? ChatMessage.User)?.text ?: stringResource(R.string.new_chat),
+        title = s.title ?: (s.messages.firstOrNull() as? ChatMessage.User)?.text ?: stringResource(R.string.new_chat),
         navigationIcon = {
             IconButton(onClick = onOpenHistory) { Icon(Icons.Filled.Menu, stringResource(R.string.history_title)) }
         },
@@ -165,6 +198,17 @@ fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResult
                         }
                     }
                 }
+                JumpToLatest(
+                    visible = !follow && s.messages.isNotEmpty(),
+                    running = s.running,
+                    onClick = {
+                        scope.launch {
+                            list.animateScrollToItem(s.messages.lastIndex)
+                            follow = true
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp),
+                )
             }
             Composer(s, vm, onAttach = { attachSheet = true })
         }
@@ -303,6 +347,23 @@ private fun AgentMessage(
         m.error?.let { e -> AgentError(e, onRetry) }
         if (last && !m.running && m.followUps.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             m.followUps.forEach { q -> SuggestionChip(onClick = { onFollowUp(q) }, label = { Text(q) }) }
+        }
+    }
+}
+
+// Volver a lo último: aparece al dejar de seguir el fondo; el anillo gira
+// mientras el agente sigue escribiendo.
+@Composable
+private fun JumpToLatest(visible: Boolean, running: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    AnimatedVisibility(visible, modifier, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+        Box(contentAlignment = Alignment.Center) {
+            SmallFloatingActionButton(
+                onClick = onClick,
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ) { Icon(Icons.Filled.ArrowDownward, stringResource(R.string.jump_latest), Modifier.size(20.dp)) }
+            if (running) CircularProgressIndicator(Modifier.size(46.dp), strokeWidth = 2.dp)
         }
     }
 }

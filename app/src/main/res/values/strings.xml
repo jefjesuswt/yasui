@@ -309,4 +309,5 @@
     <string name="agent_working">Yasui is looking for deals</string>
     <string name="agent_cut_title">Connection lost</string>
     <string name="agent_failed_title">Could not finish the answer</string>
+    <string name="jump_latest">Jump to latest</string>
 </resources>

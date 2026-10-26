@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- The chat no longer jumps while the agent alternates between thinking and
+  writing. It follows new content only when you are at the bottom; scrolled
+  up, it stays put and a small button takes you back (with a ring while the
+  agent is still writing). The top bar shows the generated title.
+- The app asks for notification permission on the first answer (Android
+  13+), so the "looking for deals" notification is visible.
 - Minimizing the app no longer cuts the agent off mid-answer: a foreground
   service keeps the process alive while it works.
 - Failed answers show a card with an icon, the cause and a Retry button

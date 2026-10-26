@@ -1,5 +1,6 @@
 package com.yasui.ui.chat
 
+import android.os.Build
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -98,6 +99,10 @@ data class ChatUiState(
     // Vistos hace poco en Buscar, para la hoja de adjuntar.
     val recent: List<Listing> = emptyList(),
     val running: Boolean = false,
+    // Título redactado por un modelo gratis; null = aún el primer mensaje.
+    val title: String? = null,
+    // Pedir POST_NOTIFICATIONS en el primer turno (Android 13+, una sola vez).
+    val askNotifications: Boolean = false,
     val freshness: Freshness = Freshness.Fresh,
     val model: ModelChoice = ModelChoice.Loading,
     val models: ModelsState = ModelsState.Closed,
@@ -126,8 +131,6 @@ class ChatViewModel @Inject constructor(
     private var job: Job? = null
     private var nextId = 0L
     private var createdAt: Long? = null
-    // Título redactado por un modelo gratis; null = aún el primer mensaje.
-    private var title: String? = null
     private var titling = false
     // Cuándo se consultaron los anuncios más viejos que muestra el chat.
     private var pricesAt: Long? = null
@@ -139,6 +142,10 @@ class ChatViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { resolveModel() }
+        viewModelScope.launch {
+            val asked = prefs.settings.first().notificationsAsked
+            ui.update { it.copy(askNotifications = Build.VERSION.SDK_INT >= 33 && !asked) }
+        }
         viewModelScope.launch {
             requests.requests.collect { r ->
                 when (r) {
@@ -191,9 +198,8 @@ class ChatViewModel @Inject constructor(
         job?.cancel()
         session = AgentSession()
         createdAt = null
-        title = null
         pricesAt = null
-        ui.update { it.copy(messages = emptyList(), running = false, freshness = Freshness.Fresh) }
+        ui.update { it.copy(messages = emptyList(), title = null, running = false, freshness = Freshness.Fresh) }
     }
 
     private fun open(id: String) {
@@ -208,10 +214,9 @@ class ChatViewModel @Inject constructor(
                 listingsIn(chat.messages).forEach { seen[it.itemId] = it }
             }
             createdAt = chat.createdAt
-            title = chat.title
             pricesAt = chat.pricesAt
             nextId = (chat.messages.maxOfOrNull { it.id } ?: -1) + 1
-            ui.update { it.copy(messages = chat.messages, running = false, freshness = Freshness.Fresh) }
+            ui.update { it.copy(messages = chat.messages, title = chat.title, running = false, freshness = Freshness.Fresh) }
             if (stale) refreshPrices()
         }
     }
@@ -260,7 +265,7 @@ class ChatViewModel @Inject constructor(
         val created = createdAt ?: now.also { createdAt = it }
         val chat = SavedChat(
             id = session.id,
-            title = title ?: first.text.trim().take(TITLE_MAX),
+            title = s.title ?: first.text.trim().take(TITLE_MAX),
             createdAt = created,
             updatedAt = now,
             pricesAt = pricesAt,
@@ -298,6 +303,11 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    fun notificationsAsked() {
+        ui.update { it.copy(askNotifications = false) }
+        viewModelScope.launch { prefs.markNotificationsAsked() }
+    }
+
     fun closeModels() = ui.update { it.copy(models = ModelsState.Closed) }
 
     fun pickModel(id: String) {
@@ -321,7 +331,7 @@ class ChatViewModel @Inject constructor(
                 messages = it.messages + ChatMessage.User(nextId++, text, attachments) + ChatMessage.Agent(nextId++),
             )
         }
-        if (title == null) nameChat((ui.value.messages.first { it is ChatMessage.User } as ChatMessage.User).text)
+        if (ui.value.title == null) nameChat((ui.value.messages.first { it is ChatMessage.User } as ChatMessage.User).text)
         keepAlive.hold()
         job = viewModelScope.launch {
             agent.run(session, model, text, attachments).collect { e ->
@@ -361,7 +371,7 @@ class ChatViewModel @Inject constructor(
             val r = titles.title(firstMessage)
             titling = false
             if (r is ApiResult.Ok && id == session.id) {
-                title = r.value
+                ui.update { it.copy(title = r.value) }
                 if (!ui.value.running) persist()
             }
         }

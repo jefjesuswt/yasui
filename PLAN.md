@@ -76,5 +76,7 @@
 - [x] Error del turno como tarjeta (icono, título, detalle, reintentar tonal) en vez de la pastilla roja
 - [x] Títulos cortos con un modelo gratis del plan (`ChatTitles`, elegido del catálogo); si falla, el primer mensaje
 - [x] Verificado en Pixel 9: minimizar a mitad de turno, título generado, tarjeta de error
-- [ ] Pedir `POST_NOTIFICATIONS` (13+) para que se vea la notificación del servicio
+- [x] Pedir `POST_NOTIFICATIONS` (13+) en el primer turno, una sola vez
+- [x] Scroll del chat: seguir el fondo solo si estás abajo; botón "ir a lo último" con anillo mientras escribe
+- [ ] Verificar en celu: permiso, seguir el fondo con thinking/texto alternando, botón
 - [x] Revisar en la licencia de eBay los límites de caché de datos de listados antes de guardar historial
