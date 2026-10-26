@@ -47,7 +47,7 @@ class ModelCatalogTest {
         assertEquals(ChatApi.COMPLETIONS, b.api)
         assertTrue(b.free)
 
-        assertFalse(list.first { it.id == "gpt-x" }.usable, "/responses aún sin adaptador")
+        assertTrue(list.first { it.id == "gpt-x" }.usable, "/responses ya tiene adaptador")
         assertFalse(list.first { it.id == "no-tools" }.usable, "el agente necesita tools")
         // Usables primero.
         assertEquals(listOf("chat-a", "chat-b"), list.take(2).map { it.id })

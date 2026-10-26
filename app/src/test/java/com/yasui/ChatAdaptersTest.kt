@@ -2,6 +2,8 @@ package com.yasui
 
 import com.yasui.data.opencode.CompletionsStream
 import com.yasui.data.opencode.MessagesStream
+import com.yasui.data.opencode.ResponsesStream
+import com.yasui.data.opencode.responsesRequest
 import com.yasui.data.opencode.completionsRequest
 import com.yasui.data.opencode.messagesRequest
 import com.yasui.domain.LlmEvent
@@ -81,6 +83,42 @@ class ChatAdaptersTest {
     @Test fun messagesStreamEmitsThinking() {
         val e = MessagesStream(json).onData("""{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Comparing VRAM"}}""")
         assertEquals(LlmEvent.ReasoningDelta("Comparing VRAM"), e)
+    }
+
+    // Muse por Go (Responses): texto, razonamiento resumido y function_call.
+    @Test fun responsesStreamAssemblesToolCall() {
+        val s = ResponsesStream(json)
+        var done: LlmEvent.Completed? = null
+        val text = StringBuilder()
+        events("responses-tool-call.txt").forEach { d ->
+            when (val e = s.onData(d)) {
+                is LlmEvent.TextDelta -> text.append(e.text)
+                is LlmEvent.Completed -> done = e
+                else -> Unit
+            }
+        }
+        val c = done!!
+        assertEquals(text.toString(), c.text)
+        assertEquals("search_ebay", c.toolCalls.single().name)
+        assertTrue(c.toolCalls.single().id.startsWith("call_"))
+        assertTrue("rx 6800" in c.toolCalls.single().arguments.lowercase())
+    }
+
+    @Test fun responsesStreamEmitsReasoningSummary() {
+        val s = ResponsesStream(json)
+        val reasoning = events("responses-reasoning.txt").mapNotNull { (s.onData(it) as? LlmEvent.ReasoningDelta)?.text }
+        assertTrue(reasoning.first().startsWith("Evaluating used VRAM"))
+        assertEquals(listOf("\n\n"), reasoning.filter { it.isBlank() }, "dos partes, un separador")
+    }
+
+    @Test fun responsesRequestShape() {
+        val body = responsesRequest("muse", "sys", history, listOf(tool), 4096)
+        assertEquals("sys", body["instructions"]!!.jsonPrimitive.content)
+        val input = body["input"]!!.jsonArray.map { it.jsonObject }
+        val types = input.map { it["type"]?.jsonPrimitive?.content ?: it["role"]!!.jsonPrimitive.content }
+        assertEquals(listOf("user", "assistant", "function_call", "function_call", "function_call_output", "function_call_output", "user"), types)
+        assertEquals("c2", input[3]["call_id"]!!.jsonPrimitive.content)
+        assertEquals("search_ebay", body["tools"]!!.jsonArray[0].jsonObject["name"]!!.jsonPrimitive.content)
     }
 
     @Test fun messagesStreamAssemblesToolUse() {

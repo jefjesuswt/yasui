@@ -1,5 +1,6 @@
 package com.yasui.data.opencode
 
+import com.yasui.domain.ApiError
 import com.yasui.domain.LlmEvent
 import com.yasui.domain.compactListings
 import com.yasui.domain.ToolCall
@@ -216,6 +217,84 @@ class MessagesStream(private val json: Json) {
         text.toString(),
         blocks.values.map { (id, name, args) -> ToolCall(id, name, args.toString().ifBlank { "{}" }) },
     )
+}
+
+// ---------- responses (OpenAI Responses: Muse y modelos de OpenAI) ----------
+
+fun responsesRequest(model: String, system: String, turns: List<Turn>, tools: List<ToolSpec>, maxTokens: Int): JsonObject =
+    buildJsonObject {
+        put("model", model)
+        put("stream", true)
+        put("max_output_tokens", maxTokens)
+        put("instructions", system)
+        // Sin estado en el servidor: cada petición lleva el historial entero.
+        put("store", false)
+        putJsonObject("reasoning") { put("summary", "auto") }
+        putJsonArray("input") {
+            turns.forEach { t ->
+                when (t) {
+                    is Turn.User -> addJsonObject { put("role", "user"); put("content", userText(t)) }
+                    is Turn.Assistant -> {
+                        if (t.text.isNotEmpty()) addJsonObject { put("role", "assistant"); put("content", t.text) }
+                        t.toolCalls.forEach { c ->
+                            addJsonObject {
+                                put("type", "function_call"); put("call_id", c.id); put("name", c.name); put("arguments", c.arguments)
+                            }
+                        }
+                    }
+                    is Turn.ToolResult -> addJsonObject {
+                        put("type", "function_call_output"); put("call_id", t.callId); put("output", t.content)
+                    }
+                }
+            }
+        }
+        if (tools.isNotEmpty()) putJsonArray("tools") {
+            tools.forEach { s ->
+                addJsonObject {
+                    put("type", "function"); put("name", s.name); put("description", s.description); put("parameters", s.parameters)
+                }
+            }
+        }
+    }
+
+// Eventos con nombre (response.*): texto y resumen del razonamiento llegan en
+// deltas; cada llamada a herramienta, completa en output_item.done.
+class ResponsesStream(private val json: Json) {
+    private val text = StringBuilder()
+    private val calls = mutableListOf<ToolCall>()
+    private var summaryParts = 0
+
+    fun onData(data: String): LlmEvent? {
+        val ev = json.parseToJsonElement(data).jsonObject
+        return when (ev["type"]?.jsonPrimitive?.contentOrNull) {
+            // Cada parte del resumen es una idea: sin esto quedan pegadas ("cards.Compiling").
+            "response.reasoning_summary_part.added" -> if (summaryParts++ > 0) LlmEvent.ReasoningDelta("\n\n") else null
+            "response.output_text.delta" -> ev.delta()?.let { text.append(it); LlmEvent.TextDelta(it) }
+            "response.reasoning_summary_text.delta", "response.reasoning_text.delta" -> ev.delta()?.let { LlmEvent.ReasoningDelta(it) }
+            "response.output_item.done" -> {
+                val item = ev["item"]?.jsonObject
+                if (item?.get("type")?.jsonPrimitive?.contentOrNull == "function_call") {
+                    val name = item["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                    if (name.isNotEmpty()) calls += ToolCall(
+                        item["call_id"]?.jsonPrimitive?.contentOrNull ?: "call_${calls.size}",
+                        name,
+                        item["arguments"]?.jsonPrimitive?.contentOrNull?.ifBlank { null } ?: "{}",
+                    )
+                }
+                null
+            }
+            // incomplete = se acabaron los tokens: se entrega lo que haya.
+            "response.completed", "response.incomplete" -> completed()
+            "response.failed" -> LlmEvent.Failed(
+                ApiError.Http(0, ev["response"]?.jsonObject?.get("error")?.let { (it as? JsonObject)?.get("message")?.jsonPrimitive?.contentOrNull } ?: "failed")
+            )
+            else -> null
+        }
+    }
+
+    fun completed(): LlmEvent.Completed = LlmEvent.Completed(text.toString(), calls.toList())
+
+    private fun JsonObject.delta(): String? = this["delta"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotEmpty() }
 }
 
 // Para errores que llegan dentro del stream ({"type":"error",...}).

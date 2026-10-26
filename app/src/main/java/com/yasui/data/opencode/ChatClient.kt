@@ -55,9 +55,16 @@ class OpenCodeChatClient @Inject constructor(
         }
         val plan = agent.settings.first().plan
         val messages = model.api == ChatApi.MESSAGES
-        val body = if (messages) messagesRequest(model.id, system, turns, tools, MAX_TOKENS, json)
-        else completionsRequest(model.id, system, turns, tools, MAX_TOKENS)
-        val path = if (messages) "anthropic/v1/messages" else "openai/v1/chat/completions"
+        val body = when (model.api) {
+            ChatApi.MESSAGES -> messagesRequest(model.id, system, turns, tools, MAX_TOKENS, json)
+            ChatApi.RESPONSES -> responsesRequest(model.id, system, turns, tools, MAX_TOKENS)
+            else -> completionsRequest(model.id, system, turns, tools, MAX_TOKENS)
+        }
+        val path = when (model.api) {
+            ChatApi.MESSAGES -> "anthropic/v1/messages"
+            ChatApi.RESPONSES -> "openai/v1/responses"
+            else -> "openai/v1/chat/completions"
+        }
         val req = Request.Builder()
             .url(endpoints.openCode.resolve(plan.pathPrefix + path)!!)
             .header("Authorization", "Bearer ${key.trim()}")
@@ -87,6 +94,7 @@ class OpenCodeChatClient @Inject constructor(
             }
             val completions = CompletionsStream(json)
             val anthropic = MessagesStream(json)
+            val responses = ResponsesStream(json)
             val source = r.body.source()
             try {
                 while (true) {
@@ -100,7 +108,11 @@ class OpenCodeChatClient @Inject constructor(
                         return@flow
                     }
                     val ev = try {
-                        if (messages) anthropic.onData(data) else completions.onData(data)
+                        when (model.api) {
+                            ChatApi.MESSAGES -> anthropic.onData(data)
+                            ChatApi.RESPONSES -> responses.onData(data)
+                            else -> completions.onData(data)
+                        }
                     } catch (e: RuntimeException) {
                         Log.w(TAG, "evento SSE ilegible: ${e.message}")
                         emit(LlmEvent.Failed(ApiError.Parse(e.message)))
@@ -108,7 +120,7 @@ class OpenCodeChatClient @Inject constructor(
                     }
                     if (ev != null) {
                         emit(ev)
-                        if (ev is LlmEvent.Completed) return@flow
+                        if (ev is LlmEvent.Completed || ev is LlmEvent.Failed) return@flow
                     }
                 }
             } catch (e: IOException) {
@@ -116,7 +128,13 @@ class OpenCodeChatClient @Inject constructor(
                 return@flow
             }
             // Cerró sin [DONE] / message_stop: se entrega lo acumulado.
-            emit(if (messages) anthropic.completed() else completions.completed())
+            emit(
+                when (model.api) {
+                    ChatApi.MESSAGES -> anthropic.completed()
+                    ChatApi.RESPONSES -> responses.completed()
+                    else -> completions.completed()
+                }
+            )
         }
     }.flowOn(Dispatchers.IO)
 

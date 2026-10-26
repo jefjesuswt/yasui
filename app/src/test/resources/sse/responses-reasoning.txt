@@ -1,0 +1,39 @@
+event: response.created
+data: {"type": "response.created", "sequence_number": 0, "response": {"id": "resp_6adebb5ee09a48c105984e47", "object": "response", "created_at": 1792981854, "status": "in_progress", "parallel_tool_calls": true, "temperature": 1, "top_p": 1, "max_output_tokens": 600, "background": false, "truncation": "disabled", "top_logprobs": 0, "model": "muse-spark-1.3-contributor", "error": null, "incomplete_details": null, "output": [], "instructions": null, "tool_choice": "auto", "tools": [{"type": "function", "name": "search_ebay", "description": "Search eBay", "parameters": {"properties": {"query": {"type": "string"}}, "required": ["query"], "type": "object"}}], "reasoning": {"effort": "high", "summary": "auto"}}}
+
+event: response.in_progress
+data: {"type": "response.in_progress", "sequence_number": 1, "response": {"id": "resp_6adebb5ee09a48c105984e47", "object": "response", "created_at": 1792981854, "status": "in_progress", "parallel_tool_calls": true, "temperature": 1, "top_p": 1, "max_output_tokens": 600, "background": false, "truncation": "disabled", "top_logprobs": 0, "model": "muse-spark-1.3-contributor", "error": null, "incomplete_details": null, "output": [], "instructions": null, "tool_choice": "auto", "tools": [{"type": "function", "name": "search_ebay", "description": "Search eBay", "parameters": {"properties": {"query": {"type": "string"}}, "required": ["query"], "type": "object"}}], "reasoning": {"effort": "high", "summary": "auto"}}}
+
+event: response.output_item.added
+data: {"type": "response.output_item.added", "sequence_number": 2, "output_index": 0, "item": {"id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "type": "reasoning", "status": "in_progress", "summary": []}}
+
+event: response.reasoning_summary_part.added
+data: {"type": "response.reasoning_summary_part.added", "sequence_number": 3, "output_index": 0, "summary_index": 0, "item_id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "part": {"type": "summary_text", "text": ""}}
+
+event: response.reasoning_summary_text.delta
+data: {"type": "response.reasoning_summary_text.delta", "sequence_number": 4, "output_index": 0, "summary_index": 0, "item_id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "delta": "Evaluating used VRAM per dollar by comparing RX 6800 and RTX 3060 and invoking an eBay price search tool."}
+
+event: response.reasoning_summary_text.done
+data: {"type": "response.reasoning_summary_text.done", "sequence_number": 5, "output_index": 0, "summary_index": 0, "item_id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "text": "Evaluating used VRAM per dollar by comparing RX 6800 and RTX 3060 and invoking an eBay price search tool."}
+
+event: response.reasoning_summary_part.done
+data: {"type": "response.reasoning_summary_part.done", "sequence_number": 6, "output_index": 0, "summary_index": 0, "item_id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "part": {"type": "summary_text", "text": "Evaluating used VRAM per dollar by comparing RX 6800 and RTX 3060 and invoking an eBay price search tool."}}
+
+event: response.reasoning_summary_part.added
+data: {"type": "response.reasoning_summary_part.added", "sequence_number": 7, "output_index": 0, "summary_index": 1, "item_id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "part": {"type": "summary_text", "text": ""}}
+
+event: response.reasoning_summary_text.delta
+data: {"type": "response.reasoning_summary_text.delta", "sequence_number": 8, "output_index": 0, "summary_index": 1, "item_id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "delta": "Initiating parallel eBay price lookups for both GPUs to obtain current used pricing."}
+
+event: response.reasoning_summary_text.done
+data: {"type": "response.reasoning_summary_text.done", "sequence_number": 9, "output_index": 0, "summary_index": 1, "item_id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "text": "Initiating parallel eBay price lookups for both GPUs to obtain current used pricing."}
+
+event: response.reasoning_summary_part.done
+data: {"type": "response.reasoning_summary_part.done", "sequence_number": 10, "output_index": 0, "summary_index": 1, "item_id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "part": {"type": "summary_text", "text": "Initiating parallel eBay price lookups for both GPUs to obtain current used pricing."}}
+
+event: response.output_item.done
+data: {"type": "response.output_item.done", "sequence_number": 11, "output_index": 0, "item": {"id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "type": "reasoning", "status": "incomplete", "encrypted_content": "", "summary": [{"type": "summary_text", "text": "Evaluating used VRAM per dollar by comparing RX 6800 and RTX 3060 and invoking an eBay price search tool."}, {"type": "summary_text", "text": "Initiating parallel eBay price lookups for both GPUs to obtain current used pricing."}]}}
+
+event: response.incomplete
+data: {"type": "response.incomplete", "sequence_number": 12, "response": {"id": "resp_6adebb5ee09a48c105984e47", "object": "response", "created_at": 1792981854, "status": "incomplete", "parallel_tool_calls": true, "temperature": 1, "top_p": 1, "max_output_tokens": 600, "background": false, "truncation": "disabled", "top_logprobs": 0, "model": "muse-spark-1.3-contributor", "error": null, "incomplete_details": {"reason": "max_output_tokens"}, "output": [{"id": "rs_6adebb5ee09a48c105984e47:rs_01a1760be7cf7722b4b6e499459480ec", "type": "reasoning", "status": "incomplete", "encrypted_content": "", "summary": [{"type": "summary_text", "text": "Evaluating used VRAM per dollar by comparing RX 6800 and RTX 3060 and invoking an eBay price search tool."}, {"type": "summary_text", "text": "Initiating parallel eBay price lookups for both GPUs to obtain current used pricing."}]}], "usage": {"input_tokens": 562, "output_tokens": 646, "total_tokens": 1208, "input_tokens_details": {"cached_tokens": 113}, "output_tokens_details": {"reasoning_tokens": 598}, "cost": 0, "opencode": {"billing_source": "go", "list_cost": 0.00017433, "allowance": 0.00017433, "tokens": {"input": 449, "output": 646, "reasoning": 598, "cache_read": 113, "cache_write_5m": 0, "cache_write_1h": 0}}}, "instructions": null, "tool_choice": "auto", "tools": [{"type": "function", "name": "search_ebay", "description": "Search eBay", "parameters": {"properties": {"query": {"type": "string"}}, "required": ["query"], "type": "object"}}], "reasoning": {"effort": "high", "summary": "auto"}}}
+
