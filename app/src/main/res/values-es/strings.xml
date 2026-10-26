@@ -317,4 +317,8 @@
         <item quantity="many">gana %1$d filas</item>
         <item quantity="other">gana %1$d filas</item>
     </plurals>
+    <string name="agent_channel">Agente trabajando</string>
+    <string name="agent_working">Yasui está buscando ofertas</string>
+    <string name="agent_cut_title">Se cortó la conexión</string>
+    <string name="agent_failed_title">No se pudo terminar la respuesta</string>
 </resources>

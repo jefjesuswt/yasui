@@ -40,7 +40,7 @@
 - [x] Estados: vacío, cargando (centrado), sin resultados (quitar filtros), error con "Abrir ajustes"
 - ~~Puntaje Jev en el catálogo~~: el catálogo no usa IA; el puntaje lo da el agente en el chat
 - [x] Horizontal: NavigationRail en vez de barra inferior (ancho >= 600 dp o alto < 480 dp, sin dependencia nueva)
-- [ ] Verificar rail en emulador/celu (insets con navegación por gestos y por botones)
+- [x] Rail verificado en Pixel 9
 - [ ] Coil 3.5+ pide Kotlin 2.4: subir Kotlin cuando toque
 
 ## Home (más adelante)
@@ -72,4 +72,9 @@
 - [x] Estados: pensando, pasos en curso, detener, error con reintentar, nuevo chat
 - [x] Verificado en emulador con DeepSeek V4.1 Flash por Go: búsqueda + puntaje + comparación de adjuntos
 - [x] Historial de chats (archivos JSON + índice, no Room). De eBay solo id + título + imagen + precio con fecha; nada del vendedor; refrescar al abrir (> 6 h)
+- [x] El turno sobrevive a minimizar: foreground service `dataSync` mientras el agente corre (`AgentKeepAlive`)
+- [x] Error del turno como tarjeta (icono, título, detalle, reintentar tonal) en vez de la pastilla roja
+- [x] Títulos cortos con un modelo gratis del plan (`ChatTitles`, elegido del catálogo); si falla, el primer mensaje
+- [x] Verificado en Pixel 9: minimizar a mitad de turno, título generado, tarjeta de error
+- [ ] Pedir `POST_NOTIFICATIONS` (13+) para que se vea la notificación del servicio
 - [x] Revisar en la licencia de eBay los límites de caché de datos de listados antes de guardar historial

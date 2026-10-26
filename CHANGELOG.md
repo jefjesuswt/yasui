@@ -6,7 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Minimizing the app no longer cuts the agent off mid-answer: a foreground
+  service keeps the process alive while it works.
+- Failed answers show a card with an icon, the cause and a Retry button
+  that matches the rest of the chat.
+
 ### Added
+- Chat titles are written by a free model from your OpenCode plan (2 to 5
+  words, in the app language) instead of copying the first message.
 - Chat history: saved on the phone only, with search, filters, an icon
   per topic and a color and shape per outcome. Reopened chats refresh
   eBay prices older than 6 hours and drop ended listings (eBay API
