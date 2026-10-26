@@ -26,6 +26,10 @@ All notable changes to this project are documented here. The format follows
 - Sources block at the end of an answer that used web research.
 
 ### Changed
+- The agent always answers in the app language (per-app language or the
+  system one) instead of drifting into English after tool results.
+- Landscape and wide screens use a navigation rail instead of the bottom
+  bar.
 - Chat redesign (v2, `docs/design/`): replies without a bubble, steps on one
   collapsible line, picks as a card carousel with the best one marked,
   comparison table that highlights the winning value per row, follow-up

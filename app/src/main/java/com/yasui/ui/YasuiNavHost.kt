@@ -1,8 +1,10 @@
 package com.yasui.ui
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -16,12 +18,15 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -58,18 +63,21 @@ private val TopLevels = listOf(
 
 // Navbar estilo Mihon (como Nimbo): Buscar · Chat · Más, pero con back stack real: cada pestaña
 // guarda y restaura su estado y "atrás" vuelve a Buscar antes de salir.
+// En horizontal o pantalla ancha pasa a NavigationRail (umbrales de M3) para no comerse el alto.
 @Composable
 fun YasuiNavHost() {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-        bottomBar = {
-            NavigationBar {
+    val cfg = LocalConfiguration.current
+    val rail = cfg.screenWidthDp >= 600 || cfg.screenHeightDp < 480
+    fun selected(t: TopLevel) = current?.hierarchy?.any { it.hasRoute(t.route::class) } == true
+    Row(Modifier.fillMaxSize()) {
+        if (rail) {
+            NavigationRail {
                 TopLevels.forEach { t ->
-                    val sel = current?.hierarchy?.any { it.hasRoute(t.route::class) } == true
-                    NavigationBarItem(
+                    val sel = selected(t)
+                    NavigationRailItem(
                         selected = sel,
                         onClick = { nav.navigateTopLevel(t.route) },
                         icon = { Icon(if (sel) t.on else t.off, contentDescription = null) },
@@ -78,31 +86,51 @@ fun YasuiNavHost() {
                 }
             }
         }
-    ) { pad ->
-        NavHost(
-            navController = nav,
-            startDestination = SearchDest,
-            modifier = Modifier.padding(pad).consumeWindowInsets(pad),
-        ) {
-            composable<SearchDest> {
-                SearchScreen(
-                    onOpenSettings = { nav.navigateTopLevel(SettingsDest) },
-                    onOpenChat = { nav.navigateTopLevel(ChatGraph) },
-                )
+        Scaffold(
+            // Con rail, el inicio lo cubre el rail y el fondo ya no lo cubre la navbar.
+            contentWindowInsets = WindowInsets.safeDrawing.only(
+                if (rail) WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom
+                else WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+            ),
+            bottomBar = {
+                if (!rail) NavigationBar {
+                    TopLevels.forEach { t ->
+                        val sel = selected(t)
+                        NavigationBarItem(
+                            selected = sel,
+                            onClick = { nav.navigateTopLevel(t.route) },
+                            icon = { Icon(if (sel) t.on else t.off, contentDescription = null) },
+                            label = { Text(stringResource(t.label)) }
+                        )
+                    }
+                }
             }
-            // El historial vive dentro de la pestaña Chat: atrás vuelve al chat.
-            navigation<ChatGraph>(startDestination = ChatDest) {
-                composable<ChatDest> {
-                    ChatScreen(
-                        onOpenSearch = { nav.navigateTopLevel(SearchDest) },
-                        onOpenHistory = { nav.navigate(HistoryDest) },
-                        onOpenResults = { nav.navigate(ResultsDest) },
+        ) { pad ->
+            NavHost(
+                navController = nav,
+                startDestination = SearchDest,
+                modifier = Modifier.padding(pad).consumeWindowInsets(pad),
+            ) {
+                composable<SearchDest> {
+                    SearchScreen(
+                        onOpenSettings = { nav.navigateTopLevel(SettingsDest) },
+                        onOpenChat = { nav.navigateTopLevel(ChatGraph) },
                     )
                 }
-                composable<HistoryDest> { HistoryScreen(onBack = { nav.popBackStack() }, onOpened = { nav.popBackStack() }) }
-                composable<ResultsDest> { ResultsScreen(onBack = { nav.popBackStack() }, onAsk = { nav.popBackStack() }) }
+                // El historial vive dentro de la pestaña Chat: atrás vuelve al chat.
+                navigation<ChatGraph>(startDestination = ChatDest) {
+                    composable<ChatDest> {
+                        ChatScreen(
+                            onOpenSearch = { nav.navigateTopLevel(SearchDest) },
+                            onOpenHistory = { nav.navigate(HistoryDest) },
+                            onOpenResults = { nav.navigate(ResultsDest) },
+                        )
+                    }
+                    composable<HistoryDest> { HistoryScreen(onBack = { nav.popBackStack() }, onOpened = { nav.popBackStack() }) }
+                    composable<ResultsDest> { ResultsScreen(onBack = { nav.popBackStack() }, onAsk = { nav.popBackStack() }) }
+                }
+                composable<SettingsDest> { SettingsScreen() }
             }
-            composable<SettingsDest> { SettingsScreen() }
         }
     }
 }
