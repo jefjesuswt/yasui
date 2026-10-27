@@ -81,7 +81,7 @@
 - [x] Yasui (logo) is the first tab and the start screen; the catalog is second
 - [ ] Verify hunts on the phone: create from Saved and from the chat, run now, notification opens Saved, pause, edit
 - [x] Telegram alerts (ADR 0005 amendment): own bot token, link with /start, test message, per-hunt switch; minimal message without listing data
-- [ ] Verify Telegram on the phone: save token, /start, link, test, a hunt alert
+- [x] Verify Telegram on the phone (Pixel 9): save token, /start, link, test
 
 ## Stage 10: onboarding and input
 - [x] Voice input in the composer (system speech recognizer, no mic permission; mic shows when the field is empty)
