@@ -31,8 +31,13 @@ fun userText(u: Turn.User): String {
     var t = u.text
     if (u.attachments.isNotEmpty()) t += "\n\n<attached_listings>\n" + compactListings(u.attachments) + "\n</attached_listings>"
     if (u.pick != null) t += "\n\n<user_pick>\n" + compactListings(listOf(u.pick)) + "\n</user_pick>"
+    if (u.photos.isNotEmpty()) t += "\n\n<attached_photos count=\"${u.photos.size}\">" +
+        (if (u.photoData.isEmpty()) "You cannot see them. " else "") +
+        "search_by_photo finds them on eBay (photos are numbered in order across this chat).</attached_photos>"
     return t
 }
+
+private fun dataUrl(base64: String) = "data:image/jpeg;base64,$base64"
 
 // ---------- chat/completions (OpenAI compatible) ----------
 
@@ -45,7 +50,14 @@ fun completionsRequest(model: String, system: String, turns: List<Turn>, tools: 
             addJsonObject { put("role", "system"); put("content", system) }
             turns.forEach { t ->
                 when (t) {
-                    is Turn.User -> addJsonObject { put("role", "user"); put("content", userText(t)) }
+                    is Turn.User -> addJsonObject {
+                        put("role", "user")
+                        if (t.photoData.isEmpty()) put("content", userText(t))
+                        else putJsonArray("content") {
+                            addJsonObject { put("type", "text"); put("text", userText(t)) }
+                            t.photoData.forEach { p -> addJsonObject { put("type", "image_url"); putJsonObject("image_url") { put("url", dataUrl(p)) } } }
+                        }
+                    }
                     is Turn.Assistant -> addJsonObject {
                         put("role", "assistant")
                         if (t.text.isNotEmpty() || t.toolCalls.isEmpty()) put("content", t.text) else put("content", JsonNull)
@@ -154,7 +166,15 @@ private fun messagesHistory(turns: List<Turn>, json: Json): JsonArray = buildJso
                 flushResults()
                 addJsonObject {
                     put("role", "user")
-                    putJsonArray("content") { addJsonObject { put("type", "text"); put("text", userText(t)) } }
+                    putJsonArray("content") {
+                        t.photoData.forEach { p ->
+                            addJsonObject {
+                                put("type", "image")
+                                putJsonObject("source") { put("type", "base64"); put("media_type", "image/jpeg"); put("data", p) }
+                            }
+                        }
+                        addJsonObject { put("type", "text"); put("text", userText(t)) }
+                    }
                 }
             }
             is Turn.Assistant -> {
@@ -237,7 +257,14 @@ fun responsesRequest(model: String, system: String, turns: List<Turn>, tools: Li
         putJsonArray("input") {
             turns.forEach { t ->
                 when (t) {
-                    is Turn.User -> addJsonObject { put("role", "user"); put("content", userText(t)) }
+                    is Turn.User -> addJsonObject {
+                        put("role", "user")
+                        if (t.photoData.isEmpty()) put("content", userText(t))
+                        else putJsonArray("content") {
+                            addJsonObject { put("type", "input_text"); put("text", userText(t)) }
+                            t.photoData.forEach { p -> addJsonObject { put("type", "input_image"); put("image_url", dataUrl(p)) } }
+                        }
+                    }
                     is Turn.Assistant -> {
                         if (t.text.isNotEmpty()) addJsonObject { put("role", "assistant"); put("content", t.text) }
                         t.toolCalls.forEach { c ->

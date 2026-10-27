@@ -1,13 +1,22 @@
 package com.yasui.domain
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonObject
 
 // Historial neutral (sin formato de proveedor): cada adaptador lo traduce a
 // chat/completions o a messages.
 @Serializable sealed interface Turn {
     // `pick`: anuncio que el usuario marcó como "Mi elección" antes de escribir.
-    @Serializable data class User(val text: String, val attachments: List<Listing> = emptyList(), val pick: Listing? = null) : Turn
+    // `photos`: fotos suyas (ChatPhotos); `photoData` (base64 JPEG) solo en
+    // memoria y solo para modelos con visión: un chat reabierto no las reenvía.
+    @Serializable data class User(
+        val text: String,
+        val attachments: List<Listing> = emptyList(),
+        val pick: Listing? = null,
+        val photos: List<String> = emptyList(),
+        @Transient val photoData: List<String> = emptyList(),
+    ) : Turn
     @Serializable data class Assistant(val text: String, val toolCalls: List<ToolCall> = emptyList()) : Turn
     @Serializable data class ToolResult(val callId: String, val name: String, val content: String) : Turn
 }
@@ -122,6 +131,8 @@ sealed interface AgentEvent {
 // Qué está haciendo el agente, para el feedback visual.
 @Serializable sealed interface ToolActivity {
     @Serializable data class Searching(val query: String) : ToolActivity
+    // Buscando en eBay con la foto número `photo` del chat.
+    @Serializable data class SearchingPhoto(val photo: Int) : ToolActivity
     @Serializable data class ReadingItem(val title: String) : ToolActivity
     @Serializable data class Scoring(val count: Int) : ToolActivity
     @Serializable data object Comparing : ToolActivity

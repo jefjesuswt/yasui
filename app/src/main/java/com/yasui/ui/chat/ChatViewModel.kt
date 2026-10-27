@@ -7,6 +7,9 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yasui.data.AgentKeepAlive
+import com.yasui.data.chat.ChatPhotos
+import java.io.File
+import android.net.Uri
 import com.yasui.data.AgentPrefs
 import com.yasui.data.agent.AgentSession
 import com.yasui.data.agent.ShoppingAgent
@@ -92,6 +95,8 @@ sealed interface Freshness {
 data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
     val attachments: List<Listing> = emptyList(),
+    // Fotos del usuario para el próximo mensaje (nombres de ChatPhotos).
+    val photos: List<String> = emptyList(),
     // Vistos hace poco en Buscar, para la hoja de adjuntar.
     val recent: List<Listing> = emptyList(),
     val running: Boolean = false,
@@ -105,6 +110,9 @@ data class ChatUiState(
     val model: ModelChoice = ModelChoice.Loading,
     val models: ModelsState = ModelsState.Closed,
 )
+
+// Fotos por mensaje.
+const val MAX_PHOTOS = 4
 
 @HiltViewModel
 class ChatViewModel @Inject constructor(
@@ -120,6 +128,7 @@ class ChatViewModel @Inject constructor(
     private val viewer: ResultsViewer,
     private val titles: ChatTitles,
     private val keepAlive: AgentKeepAlive,
+    private val chatPhotos: ChatPhotos,
 ) : ViewModel() {
 
     val input = TextFieldState()
@@ -167,9 +176,11 @@ class ChatViewModel @Inject constructor(
             return
         }
         val attachments = draft.attached.value
+        val photos = ui.value.photos
         draft.clear()
         input.clearText()
-        run(model, q, attachments)
+        ui.update { it.copy(photos = emptyList()) }
+        run(model, q, attachments, photos)
     }
 
     fun stop() {
@@ -186,7 +197,7 @@ class ChatViewModel @Inject constructor(
         val cut = session.turns.indexOfLast { it is Turn.User }
         if (cut >= 0) repeat(session.turns.size - cut) { session.turns.removeAt(session.turns.lastIndex) }
         ui.update { s -> s.copy(messages = s.messages.dropLastWhile { it !is ChatMessage.User }.dropLast(1)) }
-        run(model, lastUser.text, lastUser.attachments)
+        run(model, lastUser.text, lastUser.attachments, lastUser.photos)
     }
 
     // El chat actual ya quedó guardado al terminar cada respuesta.
@@ -303,6 +314,24 @@ class ChatViewModel @Inject constructor(
 
     fun removeAttachment(itemId: String) = draft.remove(itemId)
 
+    // Galería o cámara → JPEG reducido en la carpeta de este chat.
+    fun addPhoto(uri: Uri) {
+        if (ui.value.photos.size >= MAX_PHOTOS) return
+        val chat = session.id
+        viewModelScope.launch {
+            val name = chatPhotos.save(chat, uri) ?: return@launch
+            if (chat == session.id) ui.update { it.copy(photos = (it.photos + name).take(MAX_PHOTOS)) }
+        }
+    }
+
+    fun addCameraPhoto() = addPhoto(chatPhotos.cameraUri())
+
+    fun cameraUri(): Uri = chatPhotos.cameraUri()
+
+    fun removePhoto(name: String) = ui.update { it.copy(photos = it.photos - name) }
+
+    fun photoFile(name: String): File = chatPhotos.file(name)
+
     // Hoja de adjuntar: los marcados entran, los desmarcados de la lista salen.
     fun applyRecent(selected: Set<String>) {
         val (keep, drop) = recentListings.items.value.partition { it.itemId in selected }
@@ -344,19 +373,19 @@ class ChatViewModel @Inject constructor(
         ui.update { it.copy(model = if (m != null) ModelChoice.Ready(m) else ModelChoice.Missing) }
     }
 
-    private fun run(model: ChatModel, text: String, attachments: List<Listing>) {
+    private fun run(model: ChatModel, text: String, attachments: List<Listing>, photos: List<String> = emptyList()) {
         if (attachments.isNotEmpty()) pricesAt = pricesAt ?: clock.nowMs()
         ui.update {
             it.copy(
                 running = true,
-                messages = it.messages + ChatMessage.User(nextId++, text, attachments) + ChatMessage.Agent(nextId++),
+                messages = it.messages + ChatMessage.User(nextId++, text, attachments, photos) + ChatMessage.Agent(nextId++),
             )
         }
         if (ui.value.title == null) nameChat((ui.value.messages.first { it is ChatMessage.User } as ChatMessage.User).text)
         keepAlive.hold()
         job = viewModelScope.launch {
             val pick = pendingPick.also { pendingPick = null }
-            agent.run(session, model, text, attachments, pick).collect { e ->
+            agent.run(session, model, text, attachments, pick, photos).collect { e ->
                 when (e) {
                     AgentEvent.StepStarted -> updateAgent { it.endThinking().copy(phase = AgentPhase.WAITING) }
                     is AgentEvent.Reasoning -> appendReasoning(e.text)

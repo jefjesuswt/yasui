@@ -23,7 +23,7 @@ import kotlinx.serialization.Serializable
 @Serializable sealed interface ChatMessage {
     val id: Long
 
-    @Serializable data class User(override val id: Long, val text: String, val attachments: List<Listing>) : ChatMessage
+    @Serializable data class User(override val id: Long, val text: String, val attachments: List<Listing>, val photos: List<String> = emptyList()) : ChatMessage
     @Serializable data class Agent(
         override val id: Long,
         val parts: List<AgentPart> = emptyList(),

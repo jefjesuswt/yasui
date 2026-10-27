@@ -133,7 +133,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.6, 0.6, 0.97))
         }
         val prefs = prefs(backgroundScope)
-        val agent = browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), huntStore(), json) }
+        val agent = browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), huntStore(), { null }, json) }
         val session = AgentSession()
 
         val events = agent.run(session, model("x"), "mini pc 16gb cheapest", emptyList()).toList()
@@ -151,6 +151,46 @@ class AgentTest {
         assertEquals(6, session.turns.size)
         val searchResult = session.turns[2] as Turn.ToolResult
         assertTrue("v1|1|0" in searchResult.content)
+    }
+
+    // Foto del usuario: el modelo con visión la recibe y search_by_photo la manda a eBay.
+    @Test fun photoGoesToVisionModelAndToSearchByImage() = runTest {
+        val posted = mutableListOf<String>()
+        server.start()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (request.url.encodedPath.endsWith("/oauth2/token")) MockResponse.Builder().body("""{"access_token":"t","expires_in":7200}""").build()
+                else {
+                    posted += request.url.encodedPath + " " + request.body?.utf8()
+                    MockResponse.Builder().body("""{"total":0,"offset":0,"itemSummaries":[]}""").build()
+                }
+        }
+        val offered = mutableListOf<List<String>>()
+        val llm = object : LlmClient {
+            override fun stream(model: ChatModel, sessionId: String, system: String, turns: List<Turn>, tools: List<ToolSpec>): Flow<LlmEvent> {
+                offered += tools.map { it.name }
+                return flowOf(
+                    if (offered.size == 1) LlmEvent.Completed("", listOf(ToolCall("p", AgentTools.SEARCH_BY_PHOTO, """{"photo":2}""")))
+                    else LlmEvent.Completed("Nothing found.", emptyList()),
+                )
+            }
+        }
+        val scorer = object : Scorer { override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(5.0, 0.5, 0.9)) }
+        val prefs = prefs(backgroundScope)
+        val agent = browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs).let { b ->
+            ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), huntStore(), { name -> name.toByteArray() }, json)
+        }
+        val session = AgentSession()
+        agent.run(session, model("x").copy(vision = true), "what is this?", emptyList(), userPhotos = listOf("c/a.jpg", "c/b.jpg")).toList()
+
+        val user = session.turns[0] as Turn.User
+        assertEquals(listOf("Yy9hLmpwZw==", "Yy9iLmpwZw=="), user.photoData, "base64 de cada foto")
+        assertTrue(AgentTools.SEARCH_BY_PHOTO in offered[0])
+        assertTrue(posted.single().startsWith("/buy/browse/v1/item_summary/search_by_image"))
+        assertTrue("Yy9iLmpwZw==" in posted.single(), "la foto 2")
+        val blind = AgentSession()
+        agent.run(blind, model("x"), "hola", emptyList()).toList()
+        assertTrue(AgentTools.SEARCH_BY_PHOTO !in offered.last(), "sin fotos no se ofrece")
     }
 
     // Investigación: web_search en Reddit, read_pages, show_table; al final las fuentes.
@@ -187,7 +227,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
         }
         val prefs = prefs(backgroundScope)
-        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, web, prefs, memoryStore(), buildStore(b), huntStore(), json) }
+        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, web, prefs, memoryStore(), buildStore(b), huntStore(), { null }, json) }
 
         val events = agent.run(AgentSession(), model("x"), "gpu with most vram per dollar", emptyList()).toList()
 
@@ -225,7 +265,7 @@ class AgentTest {
         }
         val prefs = prefs(backgroundScope)
         val store = memoryStore()
-        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, store, buildStore(b), huntStore(), json) }
+        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, store, buildStore(b), huntStore(), { null }, json) }
         val session = AgentSession()
         val events = agent.run(session, model("x"), "prefiero usado", emptyList()).toList()
 
@@ -264,7 +304,7 @@ class AgentTest {
         val prefs = prefs(backgroundScope)
         val ebay = browse(backgroundScope, Endpoints(), prefs)
         val store = buildStore(ebay)
-        val events = ShoppingAgent(llm, ebay, scorer, NoWeb, prefs, memoryStore(), store, huntStore(), json)
+        val events = ShoppingAgent(llm, ebay, scorer, NoWeb, prefs, memoryStore(), store, huntStore(), { null }, json)
             .run(AgentSession(), model("x"), "armemos una pc", emptyList(), pick = gpu).toList()
 
         val firstResult = prompts[1].filterIsInstance<Turn.ToolResult>().single().content
@@ -299,7 +339,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
         }
         val prefs = prefs(backgroundScope)
-        browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), huntStore(), json) }
+        browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), huntStore(), { null }, json) }
             .run(AgentSession(), model("x"), "hi", emptyList()).toList()
         assertTrue(AgentTools.WEB_SEARCH !in offered && AgentTools.SHOW_TABLE in offered)
     }
@@ -329,6 +369,7 @@ class AgentTest {
             memoryStore(),
             buildStore(EbayBrowse(http, json, endpoints, tokens, prefs)),
             huntStore(),
+            { null },
             json,
         )
         val liveId = System.getenv("LIVE_MODEL") ?: "deepseek-v4.1-flash"

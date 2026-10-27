@@ -42,6 +42,7 @@ import kotlinx.serialization.json.putJsonObject
 // anuncios; las de presentación (show_*) dibujan bloques en el chat.
 object AgentTools {
     const val SEARCH = "search_ebay"
+    const val SEARCH_BY_PHOTO = "search_by_photo"
     const val GET_ITEM = "get_item"
     const val SHOW_PRODUCTS = "show_products"
     const val SHOW_COMPARISON = "show_comparison"
@@ -69,7 +70,24 @@ object AgentTools {
     val presentation: List<ToolSpec> get() = all.filter { it.name in setOf(SHOW_PRODUCTS, SHOW_COMPARISON, SHOW_TABLE, SHOW_CHART, SHOW_RESULTS) }
 
     // Las de investigación solo si hay key de Tavily.
-    fun forTurn(web: Boolean): List<ToolSpec> = (if (web) all + research else all) + buildTools + huntTools
+    // search_by_photo solo cuando el chat tiene fotos del usuario.
+    fun forTurn(web: Boolean, photos: Boolean = false): List<ToolSpec> =
+        (if (web) all + research else all) + buildTools + huntTools + (if (photos) listOf(searchByPhoto) else emptyList())
+
+    val searchByPhoto = ToolSpec(
+        SEARCH_BY_PHOTO,
+        "Search eBay with a photo the user attached in this chat: finds the same or visually similar items. " +
+            "Use it when the user asks what something is, where to buy it or for similar ones. No keywords; the " +
+            "filters work as in search_ebay. Results count against the same search budget.",
+        schema(required = listOf("photo")) {
+            integer("photo", "1-based number of the photo in this chat, in the order they were attached")
+            number("min_price", "Minimum item price in USD")
+            number("max_price", "Maximum item price in USD")
+            enumArray("conditions", listOf("new", "refurbished", "used"), "Allowed conditions; omit for any")
+            string("category_id", "eBay category id, if known")
+            integer("limit", "Results to return, 1-$MAX_SEARCH_LIMIT (default 20)")
+        },
+    )
 
     val research: List<ToolSpec> = listOf(
         ToolSpec(

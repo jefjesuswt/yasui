@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
@@ -260,6 +261,7 @@ private fun stepsSummary(items: List<AgentPart>): String {
 private val ToolActivity.icon: ImageVector
     get() = when (this) {
         is ToolActivity.Searching -> Icons.Filled.Search
+        is ToolActivity.SearchingPhoto -> Icons.Filled.ImageSearch
         is ToolActivity.ReadingItem -> Icons.Filled.Description
         is ToolActivity.Scoring -> Icons.Filled.AutoAwesome
         ToolActivity.Comparing -> Icons.AutoMirrored.Filled.CompareArrows
@@ -273,6 +275,7 @@ private val ToolActivity.icon: ImageVector
 @Composable
 private fun activityText(a: ToolActivity): String = when (a) {
     is ToolActivity.Searching -> stringResource(R.string.activity_searching, a.query)
+    is ToolActivity.SearchingPhoto -> stringResource(R.string.activity_searching_photo, a.photo)
     is ToolActivity.ReadingItem -> stringResource(R.string.activity_reading, a.title)
     is ToolActivity.Scoring -> pluralStringResource(R.plurals.activity_scoring, a.count, a.count)
     ToolActivity.Comparing -> stringResource(R.string.activity_comparing)
