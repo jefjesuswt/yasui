@@ -70,18 +70,36 @@ private const val HOUR_MS = 60 * 60 * 1000L
 private const val DUE_SLACK_MS = 10 * 60 * 1000L
 private const val FORGET_ALERTED_MS = 30 * 24 * HOUR_MS
 
-// % de los otros anuncios con total mayor que el de `l` (0..100); null sin total.
+// % de los otros anuncios con total mayor que el de `l` (0..100); null sin
+// total o si es una subasta (su precio es una puja: ni se mide ni cuenta).
 fun cheaperThanShare(l: Listing, all: List<Listing>): Int? {
-    val t = l.total?.amount ?: return null
-    val others = all.filter { it.itemId != l.itemId }.mapNotNull { it.total?.amount }
+    val t = l.total ?: return null
+    if (l.auctionOnly) return null
+    val others = all.filter { it.itemId != l.itemId && !it.auctionOnly }
+        .mapNotNull { it.total?.takeIf { o -> o.currency == t.currency }?.amount }
     if (others.isEmpty()) return null
-    return others.count { it > t } * 100 / others.size
+    return others.count { it > t.amount } * 100 / others.size
 }
+
+// "¿Buen precio?" del catálogo, sin IA ni historial: contra los anuncios de
+// la misma búsqueda y la misma condición. Solo los que superan GOOD_PRICE y
+// con al menos MIN_COMPARABLE comparables.
+// ponytail: O(n²) por grupo; basta para unos cientos de resultados cargados.
+fun goodPrices(all: List<Listing>): Map<String, Int> =
+    all.filter { !it.auctionOnly && it.total != null }
+        .groupBy { conditionGroupOf(it.conditionId) }.values
+        .filter { it.size >= MIN_COMPARABLE }
+        .flatMap { g -> g.mapNotNull { l -> cheaperThanShare(l, g)?.takeIf { it >= GOOD_PRICE }?.let { l.itemId to it } } }
+        .toMap()
+
+const val GOOD_PRICE = 75
+const val MIN_COMPARABLE = 8
 
 // Antes de Jev: fuera los ya avisados y los que no pasan la regla de precio.
 // Ordenados del más barato; se puntúan los primeros HUNT_SCORED.
 fun Hunt.candidates(listings: List<Listing>): List<Listing> {
-    val fresh = listings.filter { it.itemId !in alerted && it.total != null }
+    // Subastas fuera: una puja baja no es una oferta todavía.
+    val fresh = listings.filter { it.itemId !in alerted && it.total != null && !it.auctionOnly }
     val passing = when (val r = rule) {
         is HuntRule.AtOrBelow -> fresh.filter { it.total!!.amount <= r.price.amount }
         is HuntRule.CheaperThan -> fresh.filter { (cheaperThanShare(it, listings) ?: 0) >= r.percent }

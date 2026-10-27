@@ -23,6 +23,9 @@ import java.math.BigDecimal
 
 @Serializable enum class BuyingOption { FIXED_PRICE, AUCTION, BEST_OFFER, OTHER }
 
+// Subasta: la puja actual no es el precio final (puede subir). `endsAt` en ms.
+@Serializable data class Auction(val currentBid: Money, val bids: Int, val endsAt: Long?)
+
 // Un anuncio normalizado. `shipping` null = eBay no informa el envío a la
 // dirección del courier (no se puede calcular el total).
 @Serializable data class Listing(
@@ -45,8 +48,11 @@ import java.math.BigDecimal
     // Anuncio con variantes ("PICK YOUR RAM"): el precio es el de una
     // configuración, no necesariamente la que se busca.
     val hasVariations: Boolean = false,
+    val auction: Auction? = null,
 ) {
     val total: Money? get() = shipping?.let { price + it }
+    // Sin "cómpralo ya": el precio es una puja, no se compara con los demás.
+    val auctionOnly: Boolean get() = auction != null && BuyingOption.FIXED_PRICE !in buyingOptions
 }
 
 // Grupos de condición sobre los conditionId de eBay (los nombres cambian por
@@ -57,6 +63,8 @@ enum class ConditionGroup(val ids: List<Int>) {
     USED(listOf(3000, 4000, 5000, 6000)),
     FOR_PARTS(listOf(7000)),
 }
+
+fun conditionGroupOf(conditionId: Int?): ConditionGroup? = ConditionGroup.entries.firstOrNull { conditionId in it.ids }
 
 enum class SearchSort(val param: String?) {
     BEST_MATCH(null),

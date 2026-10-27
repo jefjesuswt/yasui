@@ -571,4 +571,15 @@
     <string name="telegram_test_sent">Mensaje de prueba enviado</string>
     <string name="hunt_telegram">Telegram</string>
     <string name="hunt_telegram_sub">Mensaje corto, solo si Telegram está vinculado en Más</string>
+    <plurals name="auction_badge">
+        <item quantity="one">%1$d puja · quedan %2$s</item>
+        <item quantity="other">%1$d pujas · quedan %2$s</item>
+        <item quantity="many">%1$d pujas · quedan %2$s</item>
+    </plurals>
+    <plurals name="auction_ended">
+        <item quantity="one">%1$d puja · terminada</item>
+        <item quantity="other">%1$d pujas · terminada</item>
+        <item quantity="many">%1$d pujas · terminada</item>
+    </plurals>
+    <string name="good_price">Más barato que el %1$d%% aquí</string>
 </resources>

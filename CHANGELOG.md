@@ -28,6 +28,12 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- "Cheaper than N% here" badge in the catalog: a listing's total against
+  the others in the same search and condition (buy-it-now only, at least 8
+  of them, top 25%). No AI and no price history.
+- Auctions on cards: bid count and time left. Auction-only listings use the
+  current bid as their price; the agent and Jev are told it is not final,
+  and hunts and the price badge leave them out.
 - Telegram alerts: deals from your hunts also arrive in Telegram through your
   own bot, as a short message without the listing's details. Set it up in
   More (token, /start, link, test); each hunt has its own switch.

@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Radar
@@ -55,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +86,7 @@ fun ListingCard(
     onSave: (() -> Unit)? = null,
     onHunt: (() -> Unit)? = null,
     onAddToBudget: (() -> Unit)? = null,
+    cheaperThan: Int? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     OutlinedCard(
@@ -130,7 +134,7 @@ fun ListingCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 maxLines = 1,
             ) {
-                SpecBadges(listing, score, withCpu = false)
+                SpecBadges(listing, score, withCpu = false, cheaperThan)
             }
         }
     }
@@ -188,6 +192,7 @@ fun ListingRow(
     onSave: (() -> Unit)? = null,
     onHunt: (() -> Unit)? = null,
     onAddToBudget: (() -> Unit)? = null,
+    cheaperThan: Int? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     OutlinedCard(
@@ -243,7 +248,7 @@ fun ListingRow(
                     maxLines = 1,
                     modifier = Modifier.padding(end = 12.dp),
                 ) {
-                    SpecBadges(listing, score, withCpu = true)
+                    SpecBadges(listing, score, withCpu = true, cheaperThan)
                 }
             }
         }
@@ -252,8 +257,19 @@ fun ListingRow(
 
 // Etiquetas compartidas por rejilla y lista.
 @Composable
-internal fun SpecBadges(listing: Listing, score: AiScore?, withCpu: Boolean) {
+internal fun SpecBadges(listing: Listing, score: AiScore?, withCpu: Boolean, cheaperThan: Int? = null) {
     val cs = MaterialTheme.colorScheme
+    // Primero lo que decide la compra: la fila muestra una sola línea.
+    listing.auction?.let { a ->
+        val left = a.endsAt?.let { timeLeft(it - System.currentTimeMillis()) } ?: ""
+        InfoBadge(
+            if (left.isEmpty()) pluralStringResource(R.plurals.auction_ended, a.bids, a.bids) else pluralStringResource(R.plurals.auction_badge, a.bids, a.bids, left),
+            Icons.Filled.Gavel,
+        )
+    }
+    cheaperThan?.let {
+        InfoBadge(stringResource(R.string.good_price, it), Icons.AutoMirrored.Filled.TrendingDown, cs.primaryContainer, cs.onPrimaryContainer)
+    }
     listing.specs.ramGb?.let { InfoBadge(stringResource(R.string.spec_ram, it), Icons.Filled.Memory) }
     listing.specs.storageGb?.let { InfoBadge(storageText(it), Icons.Filled.Storage) }
     if (withCpu) listing.specs.cpu?.let { InfoBadge(it) }
