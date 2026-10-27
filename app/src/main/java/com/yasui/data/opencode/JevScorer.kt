@@ -50,7 +50,10 @@ fun jevRequest(query: String, l: Listing): JsonObject = buildJsonObject {
             l.specs.ramGb?.let { put("ram_gb_parsed", it) }
             l.specs.storageGb?.let { put("storage_gb_parsed", it) }
             l.specs.cpu?.let { put("cpu_parsed", it) }
-            if (l.hasVariations) put("note", "Multi-variation listing: the price shown is for one configuration only")
+            listOfNotNull(
+                "Multi-variation listing: the price shown is for one configuration only".takeIf { l.hasVariations },
+                "Auction: the price is the current bid (${l.auction?.bids} bids), not the final price".takeIf { l.auctionOnly },
+            ).takeIf { it.isNotEmpty() }?.let { put("note", it.joinToString(". ")) }
         }
     }
     putJsonObject("questions") {

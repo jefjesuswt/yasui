@@ -571,4 +571,7 @@
     <string name="telegram_test_sent">Mensaje de prueba enviado</string>
     <string name="hunt_telegram">Telegram</string>
     <string name="hunt_telegram_sub">Mensaje corto, solo si Telegram está vinculado en Más</string>
+    <string name="auction_badge">%1$d pujas · quedan %2$s</string>
+    <string name="auction_ended">%1$d pujas · terminada</string>
+    <string name="good_price">Más barato que el %1$d%% aquí</string>
 </resources>

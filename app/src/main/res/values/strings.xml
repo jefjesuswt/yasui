@@ -541,4 +541,7 @@
     <string name="telegram_test_sent">Test message sent</string>
     <string name="hunt_telegram">Telegram</string>
     <string name="hunt_telegram_sub">Short message, only if Telegram is linked in More</string>
+    <string name="auction_badge">%1$d bids · %2$s left</string>
+    <string name="auction_ended">%1$d bids · ended</string>
+    <string name="good_price">Cheaper than %1$d%% here</string>
 </resources>

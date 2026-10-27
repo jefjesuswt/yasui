@@ -73,8 +73,8 @@
 - ~~Adjust Jev's score from user picks~~: the score rates the deal, the pick is a preference; also too close to training on eBay data
 
 ## Stage 9: deal insights and alerts
-- [ ] "Is it a good price?": percentile against comparable listings in the same search, as a card badge (no AI)
-- [ ] Auctions: time left, current bid and bid count on cards; the agent weighs auctions apart from buy-it-now
+- [x] "Is it a good price?": percentile against comparable listings in the same search, as a card badge (no AI): same condition, buy-it-now only, 8+ comparables, top 25%
+- [x] Auctions: time left, current bid and bid count on cards; the agent weighs auctions apart from buy-it-now; hunts and the price badge skip auction-only listings
 - [x] Hunts (ADR 0005): saved query + rule (at or below a price, Jev score, cheaper than N% of the same run), checked hourly in the background (WorkManager), notification on a match; from a saved listing or the chat; no price history (eBay license)
 - [x] Saved tab: hunts on top (status, rule, last match with its age, frequency, next run, pause, edit, run now), saved listings below with "Hunt this"; hunt settings screen
 - [x] Catalog connected to the rest: "Hunt this" and "Add to budget" in the card menu, "Hunt this search" in the results header (max price becomes the target)

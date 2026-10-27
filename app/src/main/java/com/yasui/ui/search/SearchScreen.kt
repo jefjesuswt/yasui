@@ -95,6 +95,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasui.R
+import com.yasui.domain.goodPrices
 import com.yasui.data.matchRecent
 import com.yasui.domain.ApiError
 import com.yasui.domain.CatalogLayout
@@ -431,6 +432,7 @@ private fun ResultsGrid(
     }
     LaunchedEffect(nearEnd, r.listings.size) { if (nearEnd) vm.loadMore() }
     val list = s.layout == CatalogLayout.LIST
+    val good = remember(r.listings) { goodPrices(r.listings) }
     LazyVerticalGrid(
         // Lista: una columna en el teléfono, dos si la pantalla es ancha.
         columns = GridCells.Adaptive(minSize = if (list) 340.dp else 160.dp),
@@ -443,6 +445,7 @@ private fun ResultsGrid(
     ) {
         item(key = "header", span = { GridItemSpan(maxLineSpan) }) { ResultsHeader(s, r, onHunt = vm::huntSearch) }
         items(r.listings, key = { it.itemId }, contentType = { s.layout }) { l ->
+            val cheaperThan = good[l.itemId]
             val onSimilar = if (s.selecting) null else { { vm.similar(l) } }
             val onAsk = if (s.selecting) null else { { vm.askAgent(l) } }
             val onSave = if (s.selecting) null else { { vm.save(l) } }
@@ -454,10 +457,10 @@ private fun ResultsGrid(
             val selected = l.itemId in s.selection
             if (list) ListingRow(
                 listing = l, selected = selected, onClick = onClick, onLongClick = onLongClick,
-                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, onHunt = onHunt, onAddToBudget = onAddToBudget, modifier = Modifier.animateItem(),
+                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, onHunt = onHunt, onAddToBudget = onAddToBudget, cheaperThan = cheaperThan, modifier = Modifier.animateItem(),
             ) else ListingCard(
                 listing = l, selected = selected, onClick = onClick, onLongClick = onLongClick,
-                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, onHunt = onHunt, onAddToBudget = onAddToBudget, modifier = Modifier.animateItem(),
+                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, onHunt = onHunt, onAddToBudget = onAddToBudget, cheaperThan = cheaperThan, modifier = Modifier.animateItem(),
             )
         }
         item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {

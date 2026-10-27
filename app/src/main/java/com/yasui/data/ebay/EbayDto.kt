@@ -1,11 +1,13 @@
 package com.yasui.data.ebay
 
+import com.yasui.domain.Auction
 import com.yasui.domain.BuyingOption
 import com.yasui.domain.Listing
 import com.yasui.domain.Money
 import com.yasui.domain.SearchPage
 import com.yasui.domain.SellerRating
 import com.yasui.domain.SpecParser
+import java.time.Instant
 import kotlinx.serialization.Serializable
 
 // Forma de la Browse API (solo lo que usamos). Todo opcional: eBay omite
@@ -33,6 +35,10 @@ internal data class ItemDto(
     val buyingOptions: List<String> = emptyList(),
     val categories: List<CategoryDto> = emptyList(),
     val itemGroupType: String? = null,
+    // Solo en subastas.
+    val currentBidPrice: MoneyDto? = null,
+    val bidCount: Int? = null,
+    val itemEndDate: String? = null,
     // Solo en getItem.
     val localizedAspects: List<AspectDto> = emptyList(),
     val shortDescription: String? = null,
@@ -51,7 +57,9 @@ internal fun MoneyDto.toMoney(): Money? = value.toBigDecimalOrNull()?.let { Mone
 
 // Un anuncio sin precio o sin URL no sirve para comparar ni para abrir: fuera.
 internal fun ItemDto.toListing(): Listing? {
-    val price = price?.toMoney() ?: return null
+    val bid = currentBidPrice?.toMoney()
+    // Una subasta sin "cómpralo ya" puede venir sin price: vale la puja actual.
+    val price = price?.toMoney() ?: bid ?: return null
     val url = itemWebUrl ?: return null
     // Varias opciones de envío: la más barata con costo conocido.
     val cheapest = shippingOptions
@@ -78,6 +86,7 @@ internal fun ItemDto.toListing(): Listing? {
         categoryIds = categories.mapNotNull { it.categoryId },
         specs = SpecParser.parse(title, aspects),
         hasVariations = itemGroupType != null,
+        auction = bid?.let { Auction(it, bidCount ?: 0, itemEndDate?.let { d -> runCatching { Instant.parse(d).toEpochMilli() }.getOrNull() }) },
     )
 }
 

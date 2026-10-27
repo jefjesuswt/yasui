@@ -511,6 +511,7 @@ ${if (research) RESEARCH_STEPS else NO_RESEARCH_NOTE}
 How to work:
 1. Turn vague requests into several specific searches (concrete models, generations, specs), at most about 6 per message. Use category_id when you know it (179 = desktops and mini PCs).
 2. Judge by total_usd. Watch out for parts and accessories, and for listings with "variations" (price shown is for one configuration only).
+   Auctions ("auction" field without buy_it_now): the total is the current bid and will likely rise before it ends. Never rank one against buy-it-now totals as if that were its price; mention it apart, with bids and time left, and only when it ends soon or is clearly promising.
 3. Use get_item to confirm key specs when the title is ambiguous.
 4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups. Set looking_for to what this set of cards is for (one carousel per component when building a set): the app scores each listing against it.
 5. When 2-4 finalists are close, or the user asks to compare, use show_comparison. For candidate models, metrics you computed or research findings, use show_table: the answer must be complete inside the chat.
