@@ -551,11 +551,7 @@
     <string name="photo_attached">Attached photo</string>
     <string name="activity_searching_photo">Searching eBay with photo %1$d</string>
     <string name="catalog_home_title">What are we looking for today?</string>
-    <string name="catalog_home_body">Search eBay or pick a shortcut. Totals include shipping.</string>
-    <string name="catalog_home_body_zip">Search eBay or pick a shortcut. Totals include shipping to %1$s.</string>
-    <string name="catalog_home_recent">Pick up where you left off</string>
-    <string name="catalog_home_seen">Seen recently</string>
-    <string name="catalog_home_explore">Explore</string>
+    <string name="catalog_home_recent">Jump back in</string>
     <string name="catalog_home_ask_title">Not sure what to buy?</string>
     <string name="catalog_home_ask_body">Tell Yasui what you need and it finds and scores the deals.</string>
     <string name="explore_laptops">Laptops</string>
@@ -566,4 +562,12 @@
     <string name="explore_headphones">Headphones</string>
     <string name="explore_consoles">Consoles</string>
     <string name="explore_monitors">Monitors</string>
+    <string name="catalog_home_search">Search eBay</string>
+    <string name="catalog_home_zip">Totals include shipping to %1$s</string>
+    <string name="catalog_home_for_you">For you</string>
+    <string name="showcase_deal">Found %1$s</string>
+    <string name="showcase_seen">Seen recently</string>
+    <string name="showcase_saved">Saved</string>
+    <string name="showcase_empty">Deals from your hunts and listings you look at show up here.</string>
+    <string name="explore_watches">Watches</string>
 </resources>

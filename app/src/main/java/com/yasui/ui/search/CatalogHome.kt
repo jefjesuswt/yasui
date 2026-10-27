@@ -1,16 +1,18 @@
 package com.yasui.ui.search
 
+import android.text.format.DateUtils
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,39 +21,46 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.NorthWest
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.DeveloperBoard
+import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Laptop
 import androidx.compose.material.icons.outlined.Monitor
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.yasui.R
-import com.yasui.domain.Listing
-import com.yasui.ui.common.formatMoneyShort
+import com.yasui.ui.common.formatMoney
 
-// Atajos de "Explora": etiqueta traducida, búsqueda en inglés (eBay US).
+// Atajos por categoría: etiqueta traducida, búsqueda en inglés (eBay US).
 private data class Shortcut(val label: Int, val query: String, val icon: ImageVector)
 
 private val SHORTCUTS = listOf(
@@ -63,81 +72,89 @@ private val SHORTCUTS = listOf(
     Shortcut(R.string.explore_headphones, "wireless headphones", Icons.Outlined.Headphones),
     Shortcut(R.string.explore_consoles, "game console", Icons.Outlined.SportsEsports),
     Shortcut(R.string.explore_monitors, "monitor", Icons.Outlined.Monitor),
+    Shortcut(R.string.explore_watches, "smartwatch", Icons.Outlined.Watch),
 )
 
-// Catálogo sin búsqueda: retomar lo último, lo visto hace poco (solo en
-// memoria), atajos por categoría y el camino al agente.
+// Vitrina del catálogo antes de buscar: buscador grande, categorías, "Para
+// ti" (ofertas de las búsquedas guardadas, lo visto y lo guardado), retomar
+// búsquedas y el camino al agente.
 @Composable
 fun CatalogHome(
+    items: List<ShowcaseItem>,
     recent: List<String>,
-    seen: List<Listing>,
     courierZip: String,
+    now: Long,
+    onOpenSearch: () -> Unit,
     onSearch: (String) -> Unit,
-    onOpen: (Listing) -> Unit,
+    onOpen: (ShowcaseItem) -> Unit,
     onAskYasui: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        item(key = "hello") {
-            Column(Modifier.padding(top = 8.dp)) {
-                Text(stringResource(R.string.catalog_home_title), style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    if (courierZip.isBlank()) stringResource(R.string.catalog_home_body)
-                    else stringResource(R.string.catalog_home_body_zip, courierZip),
-                    style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-        if (recent.isNotEmpty()) item(key = "recent") {
-            Section(stringResource(R.string.catalog_home_recent)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    recent.take(RECENT).forEach { q ->
-                        AssistChip(
-                            onClick = { onSearch(q) },
-                            label = { Text(q, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { Icon(Icons.Filled.History, null, Modifier.size(18.dp)) },
+        item(key = "search") {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.catalog_home_title), style = MaterialTheme.typography.headlineMedium)
+                Surface(onClick = onOpenSearch, color = cs.surfaceContainerHigh, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Search, null, tint = cs.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.catalog_home_search), style = MaterialTheme.typography.bodyLarge,
+                            color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 14.dp),
                         )
                     }
                 }
+                if (courierZip.isNotBlank()) Text(
+                    stringResource(R.string.catalog_home_zip, courierZip),
+                    style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp),
+                )
             }
         }
-        if (seen.isNotEmpty()) item(key = "seen") {
-            Section(stringResource(R.string.catalog_home_seen)) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(seen, key = { it.itemId }) { l -> SeenCard(l) { onOpen(l) } }
+        item(key = "categories") {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(SHORTCUTS, key = { it.query }) { s ->
+                    val label = stringResource(s.label)
+                    Category(label, s.icon) { onSearch(s.query) }
                 }
             }
         }
-        item(key = "explore") {
-            Section(stringResource(R.string.catalog_home_explore)) {
-                // Dos columnas a mano: dentro de LazyColumn no cabe otra rejilla perezosa.
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SHORTCUTS.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            pair.forEach { s ->
-                                val label = stringResource(s.label)
-                                ShortcutTile(label, s.icon, Modifier.weight(1f)) { onSearch(s.query) }
-                            }
-                        }
+        item(key = "foryou") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Header(stringResource(R.string.catalog_home_for_you))
+                if (items.isEmpty()) EmptyShowcase()
+                else ForYou(items, now, onOpen)
+            }
+        }
+        if (recent.isNotEmpty()) item(key = "recent") {
+            Column {
+                Header(stringResource(R.string.catalog_home_recent))
+                recent.take(RECENT).forEach { q ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onSearch(q) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.History, null, tint = cs.onSurfaceVariant)
+                        Text(q, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 16.dp))
+                        Icon(Icons.Filled.NorthWest, null, Modifier.size(18.dp), tint = cs.onSurfaceVariant)
                     }
                 }
             }
         }
         item(key = "ask") {
-            Surface(onClick = onAskYasui, color = cs.primaryContainer, contentColor = cs.onPrimaryContainer, shape = MaterialTheme.shapes.extraLarge) {
+            OutlinedCard(
+                onClick = onAskYasui, shape = MaterialTheme.shapes.extraLarge, border = BorderStroke(1.dp, cs.outlineVariant),
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).clip(CircleShape).background(cs.primary), contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_yasui), null, Modifier.size(26.dp), tint = cs.onPrimary)
-                    }
+                    Icon(painterResource(R.drawable.ic_yasui), null, Modifier.size(32.dp), tint = cs.primary)
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(stringResource(R.string.catalog_home_ask_title), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.catalog_home_ask_body), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.catalog_home_ask_title), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.catalog_home_ask_body), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     }
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cs.onSurfaceVariant)
                 }
             }
         }
@@ -145,42 +162,93 @@ fun CatalogHome(
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        content()
-    }
+private fun Header(text: String) {
+    Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 16.dp))
 }
 
 @Composable
-private fun SeenCard(l: Listing, onClick: () -> Unit) {
+private fun Category(label: String, icon: ImageVector, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    OutlinedCard(onClick = onClick, shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, cs.outlineVariant), modifier = Modifier.width(132.dp)) {
-        AsyncImage(
-            l.imageUrl, null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(cs.surfaceContainerHighest),
+    Column(
+        Modifier.width(88.dp).clickable(onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(60.dp).background(cs.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(28.dp), tint = cs.onSecondaryContainer)
+        }
+        Text(
+            label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+            maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
         )
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Text(l.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+// Carrusel M3: la foto manda; precio y origen en una placa que se desvanece
+// cuando el elemento se encoge hacia el borde.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ForYou(items: List<ShowcaseItem>, now: Long, onOpen: (ShowcaseItem) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    HorizontalMultiBrowseCarousel(
+        state = rememberCarouselState { items.size },
+        preferredItemWidth = 240.dp,
+        itemSpacing = 8.dp,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().height(280.dp),
+    ) { i ->
+        val it = items[i]
+        val info = carouselItemDrawInfo
+        val shown = ((info.size - info.minSize) / (info.maxSize - info.minSize).coerceAtLeast(1f)).coerceIn(0f, 1f)
+        Box(
+            Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge)
+                .background(cs.surfaceContainerHighest).clickable { onOpen(it) },
+        ) {
+            AsyncImage(it.imageUrl, it.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            if (it.tag is ShowcaseTag.Deal) Surface(
+                color = cs.primary, contentColor = cs.onPrimary, shape = CircleShape,
+                modifier = Modifier.align(Alignment.TopStart).padding(12.dp).alpha(shown),
+            ) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Bolt, null, Modifier.size(16.dp))
+                    Text(stringResource(R.string.hunt_deal), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+            Surface(
+                color = cs.surfaceContainer.copy(alpha = 0.94f), shape = MaterialTheme.shapes.large,
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(8.dp).alpha(shown),
+            ) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    Text(
+                        when (val t = it.tag) {
+                            is ShowcaseTag.Deal -> stringResource(R.string.showcase_deal, DateUtils.getRelativeTimeSpanString(t.foundAt, now, DateUtils.MINUTE_IN_MILLIS))
+                            ShowcaseTag.Seen -> stringResource(R.string.showcase_seen)
+                            ShowcaseTag.Saved -> stringResource(R.string.showcase_saved)
+                        },
+                        style = MaterialTheme.typography.labelSmall, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(it.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(formatMoney(it.total), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+// Sin nada que mostrar todavía: explica de dónde sale "Para ti".
+@Composable
+private fun EmptyShowcase() {
+    val cs = MaterialTheme.colorScheme
+    Surface(color = cs.surfaceContainerLow, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).background(cs.tertiaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Radar, null, tint = cs.onTertiaryContainer)
+            }
             Text(
-                formatMoneyShort(l.total ?: l.price), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 4.dp),
+                stringResource(R.string.showcase_empty), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp),
             )
         }
     }
 }
 
-@Composable
-private fun ShortcutTile(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    OutlinedCard(onClick = onClick, shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, cs.outlineVariant), modifier = modifier) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(cs.secondaryContainer), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(20.dp), tint = cs.onSecondaryContainer)
-            }
-            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp))
-        }
-    }
-}
-
-private const val RECENT = 6
+private const val RECENT = 3

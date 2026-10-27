@@ -172,7 +172,7 @@ fun SearchScreen(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             if (s.selecting) SelectionBar(s.selection.size, vm::clearSelection, vm::sendSelectionToChat)
-            else FiltersRow(s, vm)
+            else if (s.results != Results.Idle) FiltersRow(s, vm)
             (s.source as? Source.Similar)?.let { src ->
                 InputChip(
                     selected = true,
@@ -186,9 +186,11 @@ fun SearchScreen(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val r = s.results) {
                     Results.Idle -> CatalogHome(
+                        items = s.showcase,
                         recent = s.recent,
-                        seen = s.seen,
                         courierZip = s.courierZip,
+                        now = s.now,
+                        onOpenSearch = { scope.launch { bar.animateToExpanded() } },
                         onSearch = search,
                         onOpen = { uri.openUri(it.url) },
                         onAskYasui = onOpenChat,
@@ -212,8 +214,9 @@ fun SearchScreen(
 
         // FAB como en Nimbo: abre la búsqueda a pantalla completa. Encogido
         // al hacer scroll; oculto mientras se elige qué mandar al chat.
+        // En la vitrina el buscador grande hace de FAB.
         AnimatedVisibility(
-            visible = !s.selecting,
+            visible = !s.selecting && s.results != Results.Idle,
             enter = scaleIn(),
             exit = scaleOut(),
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
