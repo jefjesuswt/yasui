@@ -151,7 +151,6 @@
     <string name="action_search">Buscar</string>
     <string name="list_view">Vista de lista</string>
     <string name="grid_view">Vista de cuadrícula</string>
-    <string name="tab_chat">Chat</string>
     <string name="new_chat">Nuevo chat</string>
     <string name="model_loading">Cargando modelo…</string>
     <string name="model_pick">Elige un modelo</string>
@@ -360,7 +359,7 @@
     </plurals>
     <string name="my_choice">Mi elección</string>
     <string name="action_save">Guardar</string>
-    <string name="saved_listing">Guardado en Presupuestos</string>
+    <string name="saved_listing">Guardado</string>
     <string name="saved_full">Guardados está lleno (6): quita uno primero</string>
     <string name="view_builds">Ver</string>
     <string name="tab_builds">Presupuestos</string>
@@ -503,4 +502,15 @@
         <item quantity="many">%d búsquedas en marcha</item>
         <item quantity="other">%d búsquedas en marcha</item>
     </plurals>
+    <string name="tab_yasui">Yasui</string>
+    <string name="action_add_to_budget">Agregar a presupuesto</string>
+    <string name="action_hunt">Vigilar</string>
+    <string name="added_to_budget">Agregado a %1$s</string>
+    <string name="budget_slot_full">Esa parte ya tiene 6 anuncios. Quita uno primero.</string>
+    <string name="hunt_search">Vigilar esta búsqueda</string>
+    <string name="budget_pick_title">Agregar a presupuesto</string>
+    <string name="budget_pick_part">Parte</string>
+    <string name="budget_pick_part_hint">p. ej. GPU</string>
+    <string name="budget_pick_none">Todavía no hay presupuestos. Crea uno en Presupuestos o pídele a Yasui que te arme uno.</string>
+    <string name="add">Agregar</string>
 </resources>

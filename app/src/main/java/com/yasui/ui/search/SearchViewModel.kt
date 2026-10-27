@@ -8,6 +8,14 @@ import androidx.lifecycle.viewModelScope
 import com.yasui.data.AgentPrefs
 import com.yasui.domain.BuildEdit
 import com.yasui.data.builds.BuildStore
+import kotlinx.coroutines.flow.map
+import com.yasui.domain.Money
+import com.yasui.domain.HuntRule
+import com.yasui.domain.HuntQuery
+import com.yasui.domain.BuildOp
+import com.yasui.domain.BuildKind
+import com.yasui.domain.Build
+import com.yasui.data.hunts.HuntStore
 import com.yasui.data.AppearanceRepository
 import com.yasui.data.SearchHistory
 import com.yasui.data.chat.ChatDraft
@@ -104,6 +112,10 @@ sealed interface SearchEvent {
     data class Attached(val added: Int, val total: Int) : SearchEvent
     // Guardado en la lista Guardados; `full` = no cupo (6 por parte).
     data class Saved(val full: Boolean) : SearchEvent
+    data class AddedToBudget(val buildId: String, val name: String) : SearchEvent
+    data object BudgetFull : SearchEvent
+    data class HuntCreated(val id: String) : SearchEvent
+    data object HuntsFull : SearchEvent
 }
 
 @HiltViewModel
@@ -114,6 +126,7 @@ class SearchViewModel @Inject constructor(
     private val history: SearchHistory,
     private val appearance: AppearanceRepository,
     private val builds: BuildStore,
+    private val hunts: HuntStore,
     agent: AgentPrefs,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
@@ -212,6 +225,44 @@ class SearchViewModel @Inject constructor(
     }
 
     fun askAgent(l: Listing) = attach(listOf(l))
+
+    // Presupuestos para la hoja "Agregar a presupuesto".
+    val budgets: StateFlow<List<Build>> = builds.builds.map { all -> all.orEmpty().filter { it.kind == BuildKind.PROJECT }.sortedByDescending { it.updatedAt } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun loadBudgets() {
+        viewModelScope.launch { builds.load() }
+    }
+
+    fun addToBudget(l: Listing, buildId: String, slot: String) {
+        viewModelScope.launch {
+            when (val r = builds.edit(buildId, listOf(BuildOp.AddItem(slot, l)))) {
+                is BuildEdit.Ok -> events.trySend(SearchEvent.AddedToBudget(r.build.id, r.build.name))
+                is BuildEdit.Rejected -> events.trySend(SearchEvent.BudgetFull)
+            }
+        }
+    }
+
+    // "Vigilar": el título como búsqueda y el total de hoy como objetivo.
+    fun hunt(l: Listing) = createHunt(l.title, HuntQuery(l.title), HuntRule.AtOrBelow(l.total ?: l.price))
+
+    // "Vigilar esta búsqueda": el texto y los filtros; el precio máximo, si hay, es el objetivo.
+    fun huntSearch() {
+        val q = (ui.value.source as? Source.Text)?.q ?: return
+        val f = ui.value.filters
+        val query = HuntQuery(
+            q, conditions = f.conditions, freeShipping = f.freeShipping,
+            buyingOptions = if (f.buyNowOnly) setOf(BuyingOption.FIXED_PRICE) else emptySet(),
+        )
+        createHunt(q, query, f.priceMax?.let { HuntRule.AtOrBelow(Money(it, "USD")) } ?: HuntRule.CheaperThan(80))
+    }
+
+    private fun createHunt(name: String, query: HuntQuery, rule: HuntRule) {
+        viewModelScope.launch {
+            val h = hunts.create(name, query, rule)
+            events.trySend(if (h == null) SearchEvent.HuntsFull else SearchEvent.HuntCreated(h.id))
+        }
+    }
 
     fun save(l: Listing) {
         viewModelScope.launch { events.trySend(SearchEvent.Saved(full = builds.save(l) is BuildEdit.Rejected)) }

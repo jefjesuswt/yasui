@@ -77,7 +77,8 @@
 - [ ] Auctions: time left, current bid and bid count on cards; the agent weighs auctions apart from buy-it-now
 - [x] Hunts (ADR 0005): saved query + rule (at or below a price, Jev score, cheaper than N% of the same run), checked hourly in the background (WorkManager), notification on a match; from a saved listing or the chat; no price history (eBay license)
 - [x] Saved tab: hunts on top (status, rule, last match with its age, frequency, next run, pause, edit, run now), saved listings below with "Hunt this"; hunt settings screen
-- [ ] "Hunt this search" from the catalog results
+- [x] Catalog connected to the rest: "Hunt this" and "Add to budget" in the card menu, "Hunt this search" in the results header (max price becomes the target)
+- [x] Yasui (logo) is the first tab and the start screen; the catalog is second
 - [ ] Verify hunts on the phone: create from Saved and from the chat, run now, notification opens Saved, pause, edit
 - ~~Telegram alerts~~: deferred; the license does not clearly allow sending listing data through a third party
 

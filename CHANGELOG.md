@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- Saving from the catalog no longer says it went to Budgets.
 - Saved chats no longer keep anything about sellers (feedback percentage
   and count), neither in listings nor in the search results the agent saw.
   Existing chats are cleaned once on the next start.
@@ -95,6 +96,10 @@ All notable changes to this project are documented here. The format follows
 - Cloudflare Worker for eBay Marketplace Account Deletion notifications.
 
 ### Changed
+- Yasui opens on the agent: the first tab is "Yasui", with the logo, and the
+  catalog comes second.
+- The catalog connects to the rest: add a listing to a budget, hunt it, or
+  hunt the whole search with its filters.
 - Budgets redesign: a summary of what is committed, cards with status and
   thumbnails, Parts and Packs tabs, alternatives with price differences, what
   each pack changes, undo after choosing, and a sheet to create a budget.

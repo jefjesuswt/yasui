@@ -148,7 +148,6 @@
     <string name="action_search">Search</string>
     <string name="list_view">List view</string>
     <string name="grid_view">Grid view</string>
-    <string name="tab_chat">Chat</string>
     <string name="new_chat">New chat</string>
     <string name="model_loading">Loading model…</string>
     <string name="model_pick">Choose a model</string>
@@ -339,7 +338,7 @@
     </plurals>
     <string name="my_choice">My pick</string>
     <string name="action_save">Save</string>
-    <string name="saved_listing">Saved to Budgets</string>
+    <string name="saved_listing">Saved</string>
     <string name="saved_full">Saved is full (6 items): remove one first</string>
     <string name="view_builds">View</string>
     <string name="tab_builds">Budgets</string>
@@ -473,4 +472,15 @@
         <item quantity="one">%d hunt running</item>
         <item quantity="other">%d hunts running</item>
     </plurals>
+    <string name="tab_yasui">Yasui</string>
+    <string name="action_add_to_budget">Add to budget</string>
+    <string name="action_hunt">Hunt this</string>
+    <string name="added_to_budget">Added to %1$s</string>
+    <string name="budget_slot_full">That part already has 6 listings. Remove one first.</string>
+    <string name="hunt_search">Hunt this search</string>
+    <string name="budget_pick_title">Add to budget</string>
+    <string name="budget_pick_part">Part</string>
+    <string name="budget_pick_part_hint">e.g. GPU</string>
+    <string name="budget_pick_none">No budgets yet. Create one in Budgets, or ask Yasui to put one together.</string>
+    <string name="add">Add</string>
 </resources>
