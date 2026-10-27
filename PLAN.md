@@ -85,7 +85,7 @@
 ## Stage 10: onboarding and input
 - [x] Voice input in the composer (system speech recognizer, no mic permission; mic shows when the field is empty)
 - [x] Guided setup: welcome, eBay, OpenCode + model, courier, Tavily (optional), reusing the Settings forms; first run without keys, and from Settings → Guided setup
-- [ ] Verify voice and guided setup on the phone
+- [x] Voice and guided setup verified on a Pixel 9
 
 ## Other stores
 - ~~Amazon~~: Creators API needs Associates + 10 qualifying sales in 30 days; revisit if that changes
