@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo la foto de la cámara del sistema (ChatPhotos.cameraUri). -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+</paths>

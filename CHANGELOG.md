@@ -28,6 +28,10 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Photos in the chat: attach from the camera or the gallery (up to 4 per
+  message). Models with image input see them; any model can search eBay
+  with them (`search_by_photo`). Photos stay on the phone, next to their
+  chat, and are deleted with it.
 - Charts in the chat: the agent can draw a bar, line, scatter or radar
   chart (`show_chart`), for example price against VRAM or criteria per
   option.

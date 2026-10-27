@@ -22,6 +22,8 @@ import com.yasui.data.research.TavilyClient
 import com.yasui.domain.Scorer
 import com.yasui.domain.WebResearch
 import dagger.Binds
+import com.yasui.data.chat.PhotoReader
+import com.yasui.data.chat.ChatPhotos
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -82,4 +84,7 @@ abstract class BindingsModule {
 
     @Binds
     abstract fun research(impl: TavilyClient): WebResearch
+
+    @Binds
+    abstract fun photos(impl: ChatPhotos): PhotoReader
 }

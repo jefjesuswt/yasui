@@ -48,6 +48,8 @@ class ChatStore(private val dir: File, private val json: Json) {
 
     suspend fun delete(id: String) = io {
         chatFile(id).delete()
+        // Sus fotos (ChatPhotos) viven en photos/<id>/.
+        File(dir, "photos/${id.filter { it.isLetterOrDigit() || it == '-' }}").deleteRecursively()
         publish(current().filterNot { it.id == id })
     }
 

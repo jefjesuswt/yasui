@@ -37,6 +37,8 @@ import com.yasui.domain.WebSource
 import com.yasui.domain.toAgentJson
 import java.util.Locale
 import java.util.UUID
+import com.yasui.data.chat.PhotoReader
+import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -64,6 +66,8 @@ class AgentSession(val id: String = UUID.randomUUID().toString()) {
     val seen = linkedMapOf<String, Listing>()
     // Puntajes de Jev ya calculados: show_results no vuelve a pagar por ellos.
     val scores = mutableMapOf<String, AiScore>()
+    // Fotos del usuario en este chat, en orden (search_by_photo las numera así).
+    val photos: List<String> get() = turns.filterIsInstance<Turn.User>().flatMap { it.photos }
     // Memoria congelada al primer turno: el prompt no cambia en todo el chat
     // (caché del proveedor); lo que se guarde entra en el siguiente chat.
     var memory: MemoryState? = null
@@ -79,13 +83,23 @@ class ShoppingAgent @Inject constructor(
     private val memory: MemoryStore,
     private val builds: BuildStore,
     private val hunts: HuntStore,
+    private val photos: PhotoReader,
     private val json: Json,
 ) {
     // Un turno del usuario hasta que el modelo responde sin pedir herramientas.
-    fun run(session: AgentSession, model: ChatModel, text: String, attachments: List<Listing>, pick: Listing? = null): Flow<AgentEvent> = flow {
+    fun run(
+        session: AgentSession,
+        model: ChatModel,
+        text: String,
+        attachments: List<Listing>,
+        pick: Listing? = null,
+        userPhotos: List<String> = emptyList(),
+    ): Flow<AgentEvent> = flow {
         attachments.forEach { session.seen[it.itemId] = it }
         pick?.let { session.seen[it.itemId] = it }
-        session.turns += Turn.User(text, attachments, pick)
+        // Sin visión, el modelo solo sabe que hay fotos y puede buscarlas en eBay.
+        val photoData = if (model.vision) userPhotos.mapNotNull { photos.read(it)?.let(Base64.getEncoder()::encodeToString) } else emptyList()
+        session.turns += Turn.User(text, attachments, pick, userPhotos, photoData)
         val settings = agent.settings.first()
         val research = web.configured()
         // Idioma de la app (per-app locale o el del sistema) en el momento del turno.
@@ -100,7 +114,7 @@ class ShoppingAgent @Inject constructor(
             // Al final solo herramientas para mostrar: le obliga a presentar lo
             // que tiene. Quitarlas todas hace que algunos modelos (DeepSeek)
             // escriban su sintaxis de llamada como texto.
-            val tools = if (step <= MAX_STEPS - PRESENT_STEPS) AgentTools.forTurn(research) else AgentTools.presentation
+            val tools = if (step <= MAX_STEPS - PRESENT_STEPS) AgentTools.forTurn(research, session.photos.isNotEmpty()) else AgentTools.presentation
             var done: LlmEvent.Completed? = null
             var failed: ApiError? = null
             var stepText = false
@@ -150,6 +164,8 @@ class ShoppingAgent @Inject constructor(
         return when (call.name) {
             AgentTools.SEARCH ->
                 if (budget.searches-- > 0) search(args, session) else error(BUDGET_EXHAUSTED)
+            AgentTools.SEARCH_BY_PHOTO ->
+                if (budget.searches-- > 0) searchByPhoto(args, session) else error(BUDGET_EXHAUSTED)
             AgentTools.GET_ITEM ->
                 if (budget.reads-- > 0) getItem(args, session) else error(BUDGET_EXHAUSTED)
             AgentTools.SHOW_PRODUCTS -> showProducts(args, session, userText).also { budget.productsShown = true }
@@ -179,6 +195,28 @@ class ShoppingAgent @Inject constructor(
             is ApiResult.Err -> {
                 emit(AgentEvent.ToolFinished(activity, ok = false))
                 error("search failed: ${r.error}")
+            }
+            is ApiResult.Ok -> {
+                emit(AgentEvent.ToolFinished(activity, ok = true))
+                r.value.listings.forEach { session.seen[it.itemId] = it }
+                buildJsonObject {
+                    put("total_matches", r.value.total)
+                    putJsonArray("items") { r.value.listings.forEach { add(it.toAgentJson()) } }
+                }.toString()
+            }
+        }
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.searchByPhoto(args: JsonObject, session: AgentSession): String {
+        val n = args.num("photo")?.toInt() ?: return error("photo is required")
+        val name = session.photos.getOrNull(n - 1) ?: return error("there is no photo $n; this chat has ${session.photos.size}")
+        val image = photos.read(name) ?: return error("photo $n is no longer on the phone")
+        val activity = ToolActivity.SearchingPhoto(n)
+        emit(AgentEvent.ToolStarted(activity))
+        return when (val r = ebay.searchByImage(image, searchQueryFrom(args).copy(q = ""))) {
+            is ApiResult.Err -> {
+                emit(AgentEvent.ToolFinished(activity, ok = false))
+                error("photo search failed: ${r.error}")
             }
             is ApiResult.Ok -> {
                 emit(AgentEvent.ToolFinished(activity, ok = true))
@@ -519,7 +557,7 @@ How to work:
 1. Turn vague requests into several specific searches (concrete models, generations, specs), at most about 6 per message. Use category_id when you know it (179 = desktops and mini PCs).
 2. Judge by total_usd. Watch out for parts and accessories, and for listings with "variations" (price shown is for one configuration only).
    Auctions ("auction" field without buy_it_now): the total is the current bid and will likely rise before it ends. Never rank one against buy-it-now totals as if that were its price; mention it apart, with bids and time left, and only when it ends soon or is clearly promising.
-3. Use get_item to confirm key specs when the title is ambiguous.
+3. Use get_item to confirm key specs when the title is ambiguous. When the user attaches photos, search_by_photo finds that item on eBay; add a search_ebay with the model name when you can tell it.
 4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups. Set looking_for to what this set of cards is for (one carousel per component when building a set): the app scores each listing against it.
 5. When 2-4 finalists are close, or the user asks to compare, use show_comparison. For candidate models, metrics you computed or research findings, use show_table; when a number across options reads faster as a picture (price vs VRAM, criteria per option), use show_chart. The answer must be complete inside the chat.
 6. For open-ended requests (criteria rather than one known model) with 4+ good listings, finish with show_results: verdict, criteria, the metric and its value per listing, pros and cons, and a short compare of the top 2-3.

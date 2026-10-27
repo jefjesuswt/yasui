@@ -170,4 +170,20 @@ class ChatAdaptersTest {
         assertEquals("c2", results[1].jsonObject["tool_use_id"]!!.jsonPrimitive.content)
         assertIs<kotlinx.serialization.json.JsonObject>(r["tools"]!!.jsonArray[0].jsonObject["input_schema"])
     }
+
+    @Test fun photosGoAsImagesOnlyWithDataAndAlwaysAsANote() {
+        val seen = Turn.User("what is this?", photos = listOf("c/1.jpg"), photoData = listOf("QUJD"))
+        val blind = Turn.User("what is this?", photos = listOf("c/1.jpg"))
+        val c = completionsRequest("m", "sys", listOf(seen), emptyList(), 100)["messages"]!!.jsonArray[1].jsonObject["content"]!!.jsonArray
+        assertEquals("data:image/jpeg;base64,QUJD", c[1].jsonObject["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content)
+        assertTrue("search_by_photo" in c[0].jsonObject["text"]!!.jsonPrimitive.content)
+        val m = messagesRequest("m", "sys", listOf(seen), emptyList(), 100, json)["messages"]!!.jsonArray[0].jsonObject["content"]!!.jsonArray
+        assertEquals("image", m[0].jsonObject["type"]!!.jsonPrimitive.content, "la imagen antes del texto")
+        assertEquals("QUJD", m[0].jsonObject["source"]!!.jsonObject["data"]!!.jsonPrimitive.content)
+        val r = responsesRequest("m", "sys", listOf(seen), emptyList(), 100)["input"]!!.jsonArray.last().jsonObject["content"]!!.jsonArray
+        assertEquals("input_image", r[1].jsonObject["type"]!!.jsonPrimitive.content)
+        val text = completionsRequest("m", "sys", listOf(blind), emptyList(), 100)["messages"]!!.jsonArray[1].jsonObject["content"]!!.jsonPrimitive.content
+        assertTrue("You cannot see them" in text, "sin visión: solo la nota")
+        assertEquals(emptyList(), json.decodeFromString(Turn.serializer(), json.encodeToString(Turn.serializer(), seen)).let { (it as Turn.User).photoData }, "los bytes no van al disco")
+    }
 }

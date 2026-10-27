@@ -20,6 +20,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import java.io.File
 import android.os.Build
 import android.Manifest
 import androidx.compose.foundation.BorderStroke
@@ -204,7 +206,7 @@ fun ChatScreen(
                 ) {
                     items(s.messages, key = { it.id }) { m ->
                         when (m) {
-                            is ChatMessage.User -> UserMessage(m)
+                            is ChatMessage.User -> UserMessage(m, vm::photoFile)
                             is ChatMessage.Agent -> AgentMessage(
                                 m,
                                 last = m === s.messages.last(),
@@ -239,20 +241,30 @@ fun ChatScreen(
         onRefresh = { vm.openModels(refresh = true) },
         onDismiss = vm::closeModels,
     )
+    // Fotos sin permisos: el selector y la cámara del sistema.
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::addPhoto) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) vm.addCameraPhoto() }
+    val photosFull = s.photos.size >= MAX_PHOTOS
     if (attachSheet) AttachSheet(
         recent = s.recent,
         attached = s.attachments.map { it.itemId }.toSet(),
         onApply = { vm.applyRecent(it); attachSheet = false },
         onSearch = { attachSheet = false; onOpenSearch() },
+        onCamera = if (photosFull) null else { { attachSheet = false; camera.launch(vm.cameraUri()) } },
+        onGallery = if (photosFull) null else { { attachSheet = false; gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
         onDismiss = { attachSheet = false },
     )
 }
 
 // Mensaje del usuario: adjuntos como miniaturas con precio y burbuja neutra.
 @Composable
-private fun UserMessage(m: ChatMessage.User) {
+private fun UserMessage(m: ChatMessage.User, photo: (String) -> File) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (m.photos.isNotEmpty()) LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            modifier = Modifier.fillMaxWidth(),
+        ) { items(m.photos, key = { it }) { PhotoThumb(photo(it), 96.dp) } }
         if (m.attachments.isNotEmpty()) LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             modifier = Modifier.fillMaxWidth(),
@@ -281,6 +293,14 @@ private fun Thumb(l: Listing, size: Dp) {
             )
         }
     }
+}
+
+@Composable
+private fun PhotoThumb(file: File, size: Dp) {
+    AsyncImage(
+        file, stringResource(R.string.photo_attached), contentScale = ContentScale.Crop,
+        modifier = Modifier.size(size).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    )
 }
 
 // Respuesta del agente: sin burbuja, a todo el ancho.
@@ -408,11 +428,20 @@ private fun Composer(s: ChatUiState, vm: ChatViewModel, onAttach: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp),
     ) {
         Column(Modifier.padding(vertical = 8.dp)) {
-            if (s.attachments.isNotEmpty()) LazyRow(
+            if (s.attachments.isNotEmpty() || s.photos.isNotEmpty()) LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
             ) {
+                items(s.photos, key = { it }) { p ->
+                    Box {
+                        PhotoThumb(vm.photoFile(p), 56.dp)
+                        FilledTonalIconButton(
+                            onClick = { vm.removePhoto(p) },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp),
+                        ) { Icon(Icons.Filled.Close, stringResource(R.string.remove_attachment), Modifier.size(14.dp)) }
+                    }
+                }
                 items(s.attachments, key = { it.itemId }) { l ->
                     Box {
                         Thumb(l, 56.dp)
@@ -426,7 +455,7 @@ private fun Composer(s: ChatUiState, vm: ChatViewModel, onAttach: () -> Unit) {
             TextField(
                 state = vm.input,
                 placeholder = {
-                    Text(stringResource(if (s.attachments.isEmpty()) R.string.chat_hint else R.string.chat_hint_attached))
+                    Text(stringResource(if (s.attachments.isEmpty() && s.photos.isEmpty()) R.string.chat_hint else R.string.chat_hint_attached))
                 },
                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
                 textStyle = MaterialTheme.typography.bodyLarge,
@@ -504,7 +533,7 @@ private fun ModelChip(choice: ModelChoice, onClick: () -> Unit, modifier: Modifi
     }
 }
 
-// Hoja de adjuntar: cámara y fotos (pronto), ir a Buscar y los vistos hace poco.
+// Hoja de adjuntar: cámara y fotos (null = ya hay MAX_PHOTOS), ir a Buscar y los vistos hace poco.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AttachSheet(
@@ -512,6 +541,8 @@ private fun AttachSheet(
     attached: Set<String>,
     onApply: (Set<String>) -> Unit,
     onSearch: () -> Unit,
+    onCamera: (() -> Unit)?,
+    onGallery: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
@@ -523,8 +554,8 @@ private fun AttachSheet(
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp),
             )
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AttachOption(Icons.Outlined.PhotoCamera, stringResource(R.string.attach_camera), stringResource(R.string.model_soon), null)
-                AttachOption(Icons.Outlined.PhotoLibrary, stringResource(R.string.attach_photos), stringResource(R.string.model_soon), null)
+                AttachOption(Icons.Outlined.PhotoCamera, stringResource(R.string.attach_camera), null, onCamera)
+                AttachOption(Icons.Outlined.PhotoLibrary, stringResource(R.string.attach_photos), null, onGallery)
                 AttachOption(Icons.Outlined.Search, stringResource(R.string.attach_search), null, onSearch)
             }
             if (recent.isNotEmpty()) {
