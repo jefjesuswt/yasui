@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -262,7 +263,7 @@ internal fun SpecBadges(listing: Listing, score: AiScore?, withCpu: Boolean, che
     listing.auction?.let { a ->
         val left = a.endsAt?.let { timeLeft(it - System.currentTimeMillis()) } ?: ""
         InfoBadge(
-            if (left.isEmpty()) stringResource(R.string.auction_ended, a.bids) else stringResource(R.string.auction_badge, a.bids, left),
+            if (left.isEmpty()) pluralStringResource(R.plurals.auction_ended, a.bids, a.bids) else pluralStringResource(R.plurals.auction_badge, a.bids, a.bids, left),
             Icons.Filled.Gavel,
         )
     }
