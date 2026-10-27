@@ -123,7 +123,7 @@ fun refreshListings(messages: List<ChatMessage>, fresh: Map<String, Listing>, en
                 if (p !is AgentPart.Block) return@mapNotNull p
                 when (val b = p.block) {
                     is ChatBlock.Products -> b.items.filterNot { it.listing.itemId in ended }.takeIf { it.isNotEmpty() }
-                        ?.let { AgentPart.Block(b.copy(items = it.map { r -> r.copy(listing = up(r.listing)) })) }
+                        ?.let { AgentPart.Block(b.copy(items = it.map { r -> r.copy(listing = up(r.listing)) }, userPick = b.userPick?.takeIf { id -> id !in ended })) }
                     is ChatBlock.Comparison -> {
                         val keep = b.listings.indices.filter { b.listings[it].itemId !in ended }
                         if (keep.size < 2) null

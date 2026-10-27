@@ -54,17 +54,22 @@
 - [x] Welcome view verified on a Pixel 9
 
 ## Stage 8: builds (budgets / carts)
-- [ ] ADR 0004: build model, license rules, agent tools
-- [ ] Build = name, optional budget, slots (CPU, RAM, GPU…) with candidate listings; packs (e.g. "Budget", "Balanced") pick one candidate per slot, with a total each
-- [ ] Listing data kept like history: id + title + image + price with date; refresh when older than 6 h, drop ended listings
-- [ ] Agent tools: list builds, read one, edit in batches (create, add/remove item, add/rename pack, set budget); available in any chat
-- [ ] Chat block: build card (slots, totals per pack, budget bar) and pack comparison
-- [ ] Builds tab in the navbar (Search · Chat · Builds · More): list, detail, edit by hand, open in eBay
-- [ ] "Saved" list for single listings (replaces a separate favorites feature)
-- [ ] "My pick": tap any card in a carousel to mark it as the user's choice (one per carousel, saved with the chat), shown next to the agent's best pick
-- [ ] The next turn tells the agent which listing the user picked; it starts from it and may ask why when it differs from its own pick
+- [x] ADR 0004: build model, license rules, agent tools
+- [x] Build = name, optional budget, slots (CPU, RAM, GPU…) with candidate listings; packs (e.g. "Budget", "Balanced") pick one candidate per slot, with a total each
+- [x] Listing data kept like history: id + title + image + price with date; refresh when older than 6 h, drop ended listings
+- [x] Agent tools: list builds, read one, edit in batches (create, add/remove item, add/rename pack, set budget); available in any chat
+- [x] Chat block: build card (slots, totals per pack, budget bar) and pack comparison
+- [x] Builds tab in the navbar (Search · Chat · Builds · More): list, detail, edit by hand, open in eBay
+- [x] "Saved" list for single listings (replaces a separate favorites feature), in its own navbar tab (Search · Chat · Budgets · Saved · More)
+- [x] Redesign the Budgets screens from the Open Design prototype: committed summary, cards with status and thumbnails, Parts/Packs tabs, collapsible alternatives with price deltas, pack changes, undo, new-budget sheet, options sheet; Jev score kept per item
+- [x] Budgets redesign verified on a Pixel 9
+- [ ] Saved as background hunts (prototype): needs a license review for price history and Telegram first (ADR 0005, with price alerts)
+- [x] "My pick": tap any card in a carousel to mark it as the user's choice (one per carousel, saved with the chat), shown next to the agent's best pick
+- [x] The next turn tells the agent which listing the user picked; it starts from it and may ask why when it differs from its own pick
 - [ ] A clear pattern in the user's picks may go to the `user` memory as a preference (never the listing itself)
-- [ ] In a build, the user's pick is the one used in the pack
+- [x] In a build, the user's pick is the one used in the pack
+- [x] Builds verified on a Pixel 9: agent builds a PC across messages, packs, Budgets tab, Save from the catalog, My pick
+- [ ] Chat history stores the full `Listing` (seller feedback % and count): reduce to what PLAN promises
 - ~~Adjust Jev's score from user picks~~: the score rates the deal, the pick is a preference; also too close to training on eBay data
 
 ## Stage 9: deal insights and alerts

@@ -19,7 +19,11 @@ import com.yasui.domain.ToolActivity
 import com.yasui.domain.ToolCall
 import com.yasui.domain.Turn
 import com.yasui.domain.scoreAll
+import com.yasui.data.builds.BuildStore
 import com.yasui.data.memory.MemoryState
+import com.yasui.domain.Build
+import com.yasui.domain.BuildEdit
+import com.yasui.domain.BuildOp
 import com.yasui.data.memory.MemoryStore
 import com.yasui.domain.DEFAULT_SOUL
 import com.yasui.domain.Memory
@@ -46,6 +50,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -70,12 +75,14 @@ class ShoppingAgent @Inject constructor(
     private val web: WebResearch,
     private val agent: AgentPrefs,
     private val memory: MemoryStore,
+    private val builds: BuildStore,
     private val json: Json,
 ) {
     // Un turno del usuario hasta que el modelo responde sin pedir herramientas.
-    fun run(session: AgentSession, model: ChatModel, text: String, attachments: List<Listing>): Flow<AgentEvent> = flow {
+    fun run(session: AgentSession, model: ChatModel, text: String, attachments: List<Listing>, pick: Listing? = null): Flow<AgentEvent> = flow {
         attachments.forEach { session.seen[it.itemId] = it }
-        session.turns += Turn.User(text, attachments)
+        pick?.let { session.seen[it.itemId] = it }
+        session.turns += Turn.User(text, attachments, pick)
         val settings = agent.settings.first()
         val research = web.configured()
         // Idioma de la app (per-app locale o el del sistema) en el momento del turno.
@@ -152,6 +159,8 @@ class ShoppingAgent @Inject constructor(
             AgentTools.READ_PAGES ->
                 if (budget.pageReads-- > 0) readPages(args, sources) else error(RESEARCH_EXHAUSTED)
             AgentTools.MEMORY -> remember(args)
+            AgentTools.BUILDS -> readBuilds(args)
+            AgentTools.EDIT_BUILD -> editBuild(args, session)
             else -> error("unknown tool ${call.name}")
         }
     }
@@ -206,7 +215,7 @@ class ShoppingAgent @Inject constructor(
         if (picks.isEmpty()) return error("none of the item_ids are known; use ids from search results")
         val activity = ToolActivity.Scoring(picks.size)
         emit(AgentEvent.ToolStarted(activity))
-        val scores = scorer.scoreAll(userText, picks.map { it.first })
+        val scores = scorer.scoreAll(scoringQuery(args, userText), picks.map { it.first })
         val rated = picks.map { (l, reason) -> RatedListing(l, (scores[l.itemId] as? ApiResult.Ok)?.value, reason) }
         rated.forEach { r -> r.score?.let { session.scores[r.listing.itemId] = it } }
         emit(AgentEvent.ToolFinished(activity, ok = true))
@@ -260,7 +269,7 @@ class ShoppingAgent @Inject constructor(
         if (ids.isNotEmpty()) {
             val activity = ToolActivity.Scoring(ids.size)
             emit(AgentEvent.ToolStarted(activity))
-            scorer.scoreAll(userText, ids.mapNotNull { session.seen[it] }).forEach { (id, r) -> (r as? ApiResult.Ok)?.let { session.scores[id] = it.value } }
+            scorer.scoreAll(scoringQuery(args, userText), ids.mapNotNull { session.seen[it] }).forEach { (id, r) -> (r as? ApiResult.Ok)?.let { session.scores[id] = it.value } }
             emit(AgentEvent.ToolFinished(activity, ok = true))
         }
         val block = resultsFrom(args, session.seen, session.scores, sources.shown()) ?: return error("none of the item_ids are known")
@@ -343,6 +352,89 @@ class ShoppingAgent @Inject constructor(
         }
     }
 
+    private suspend fun FlowCollector<AgentEvent>.readBuilds(args: JsonObject): String {
+        emit(AgentEvent.ToolStarted(ToolActivity.ReadingBuilds))
+        val out = when (args["action"]?.jsonPrimitive?.contentOrNull) {
+            "list" -> {
+                val all = builds.load()
+                buildJsonObject {
+                putJsonArray("builds") {
+                    all.forEach { b ->
+                        add(buildJsonObject {
+                            put("id", b.id); put("name", b.name); put("kind", b.kind.name.lowercase())
+                            b.total?.let { put("total_usd", it.amount.toPlainString()) }
+                            b.budget?.let { put("budget_usd", it.amount.toPlainString()) }
+                            putJsonArray("slots") { b.slots.forEach { add(it.name) } }
+                        })
+                    }
+                }
+                }.toString()
+            }
+            "get" -> {
+                val id = args["build_id"]?.jsonPrimitive?.contentOrNull ?: return error("build_id is required for get")
+                val o = builds.open(id) ?: return error("no build with id $id")
+                buildJson(o.build, removed = o.removed, stale = o.stale)
+            }
+            else -> return error("action must be list or get")
+        }
+        emit(AgentEvent.ToolFinished(ToolActivity.ReadingBuilds, ok = true))
+        return out
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.editBuild(args: JsonObject, session: AgentSession): String {
+        val parsed = when (val p = buildOpsFrom(args, session.seen, session.scores)) {
+            is BuildArgs.Bad -> return error(p.reason)
+            is BuildArgs.Ok -> p
+        }
+        val name = (parsed.ops.firstOrNull() as? BuildOp.Create)?.name
+            ?: builds.load().firstOrNull { it.id == parsed.buildId }?.name.orEmpty()
+        val activity = ToolActivity.EditingBuild(name)
+        emit(AgentEvent.ToolStarted(activity))
+        val r = builds.edit(parsed.buildId, parsed.ops)
+        emit(AgentEvent.ToolFinished(activity, ok = r is BuildEdit.Ok))
+        return when (r) {
+            is BuildEdit.Ok -> {
+                emit(AgentEvent.Block(ChatBlock.BuildCard(r.build)))
+                buildJson(r.build)
+            }
+            is BuildEdit.Rejected -> error(r.reason)
+        }
+    }
+
+    private fun buildJson(b: Build, removed: Int = 0, stale: Boolean = false): String = buildJsonObject {
+        put("id", b.id); put("name", b.name); put("kind", b.kind.name.lowercase())
+        b.budget?.let { put("budget_usd", it.amount.toPlainString()) }
+        b.total?.let { put("total_usd", it.amount.toPlainString()) }
+        if (removed > 0) put("removed_ended_listings", removed)
+        if (stale) put("note", "some prices could not be re-checked and may be older than 6 hours")
+        putJsonArray("slots") {
+            b.slots.forEach { s ->
+                add(buildJsonObject {
+                    put("name", s.name)
+                    s.pick?.let { put("chosen", it.itemId) }
+                    putJsonArray("items") {
+                        s.items.forEach { i ->
+                            add(buildJsonObject {
+                                put("id", i.itemId); put("title", i.title); put("total_usd", i.total.amount.toPlainString())
+                                i.condition?.let { put("condition", it) }
+                                i.note?.let { put("note", it) }
+                            })
+                        }
+                    }
+                })
+            }
+        }
+        putJsonArray("packs") {
+            b.packs.forEach { p ->
+                add(buildJsonObject {
+                    put("name", p.name)
+                    b.total(p)?.let { put("total_usd", it.amount.toPlainString()) }
+                    putJsonObject("picks") { p.picks.forEach { (k, v) -> put(k, v) } }
+                })
+            }
+        }
+    }.toString()
+
     private fun error(msg: String) = buildJsonObject { put("error", msg) }.toString()
 
     // Tope por turno del usuario: suficiente para comparar modelos sin barrer eBay
@@ -384,7 +476,7 @@ How to work:
 1. Turn vague requests into several specific searches (concrete models, generations, specs), at most about 6 per message. Use category_id when you know it (179 = desktops and mini PCs).
 2. Judge by total_usd. Watch out for parts and accessories, and for listings with "variations" (price shown is for one configuration only).
 3. Use get_item to confirm key specs when the title is ambiguous.
-4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups.
+4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups. Set looking_for to what this set of cards is for (one carousel per component when building a set): the app scores each listing against it.
 5. When 2-4 finalists are close, or the user asks to compare, use show_comparison. For candidate models, metrics you computed or research findings, use show_table: the answer must be complete inside the chat.
 6. For open-ended requests (criteria rather than one known model) with 4+ good listings, finish with show_results: verdict, criteria, the metric and its value per listing, pros and cons, and a short compare of the top 2-3.
 7. Keep text short and do not repeat what the cards already show. Write everything (text, reasons, follow-ups, tables) in $language, even when tool results are in English; switch only if the user writes in another language. No emojis.
@@ -393,10 +485,20 @@ How to work:
 Listings the user attached appear inside <attached_listings>; their "id" works with every tool.
 
 $MEMORY_GUIDE
+$BUILDS_GUIDE
 ${memoryBlocks(memory?.memory ?: Memory())}
 """.trimIndent()
 
 private fun memoryBlocks(m: Memory) = m.render(MemoryTarget.USER) + "\n\n" + m.render(MemoryTarget.NOTES)
+
+private val BUILDS_GUIDE = """
+Builds: when the person is putting together a set (a PC, a home office, a kit) or asks to keep something for later, use
+edit_build: one slot per component, add the candidates you showed, choose the best one, and offer packs (for example
+"Budget" and "Balanced") when there are real alternatives. If the person marked a <user_pick>, start from it and make it
+the chosen item when you add that slot; if it differs from your pick, ask briefly why. In a new chat, read builds when the
+person mentions one. Point out incompatibilities you can infer from specs (CPU socket, DDR4 vs DDR5, PSU wattage, case
+size) without blocking. The Saved list (kind "saved") is for single listings the person wants to keep.
+""".trimIndent()
 
 private val MEMORY_GUIDE = """
 Memory: the blocks below persist across chats and are what you know from before. Use the memory tool, without asking, when

@@ -184,7 +184,7 @@
         <item quantity="one">%d step</item>
         <item quantity="other">%d steps</item>
     </plurals>
-    <string name="my_picks">My picks</string>
+    <string name="my_picks">What I found</string>
     <string name="best_pick">Best pick</string>
     <string name="attach">Attach</string>
     <string name="attach_title">Add to message</string>
@@ -329,4 +329,86 @@
     <string name="welcome_for_you">For you</string>
     <string name="welcome_to_start">To get started</string>
     <string name="welcome_resume">Pick up again</string>
+    <string name="activity_reading_builds">Checking your budgets</string>
+    <string name="activity_editing_build">Updating %1$s</string>
+    <string name="activity_editing_build_unnamed">Updating a budget</string>
+    <string name="build_open">Open budget</string>
+    <plurals name="build_slots">
+        <item quantity="one">%d part</item>
+        <item quantity="other">%d parts</item>
+    </plurals>
+    <string name="my_choice">My pick</string>
+    <string name="action_save">Save</string>
+    <string name="saved_listing">Saved to Budgets</string>
+    <string name="saved_full">Saved is full (6 items): remove one first</string>
+    <string name="view_builds">View</string>
+    <string name="tab_builds">Budgets</string>
+    <string name="builds_saved">Saved</string>
+    <string name="builds_empty_title">No budgets yet</string>
+    <string name="builds_empty_body">Group listings into a build or a cart and set how much you want to spend.</string>
+    <string name="builds_saved_empty">Save listings from the catalog menu to keep them here.</string>
+    <string name="build_edit">Edit budget</string>
+    <string name="build_name">Name</string>
+    <string name="build_budget_usd">Budget (USD)</string>
+    <string name="build_delete_title">Delete budget?</string>
+    <string name="build_delete_body">\"%1$s\", its parts and packs will be deleted. Saved items are not affected.</string>
+    <string name="build_gone">This budget is gone</string>
+    <string name="build_use_pack">Use this pack</string>
+    <string name="build_refreshing">Checking prices on eBay…</string>
+    <string name="build_stale">Some prices could not be checked and may be older than 6 h.</string>
+    <string name="build_remove_item">Remove</string>
+    <string name="build_edit_failed">Could not apply that change</string>
+    <plurals name="build_removed">
+        <item quantity="one">%d ended listing was removed</item>
+        <item quantity="other">%d ended listings were removed</item>
+    </plurals>
+    <string name="build_of">of %1$s</string>
+    <string name="builds_yours">Your budgets</string>
+    <string name="build_new">New budget</string>
+    <string name="build_create">Create budget</string>
+    <string name="build_name_hint">e.g. Video editing PC</string>
+    <string name="build_name_required">Give it a name so you can find it later.</string>
+    <string name="build_limit_optional">Optional</string>
+    <string name="build_limit_invalid">Enter a number above 0, for example 1200.</string>
+    <string name="build_no_limit">No limit set</string>
+    <string name="build_left">%1$s left</string>
+    <string name="build_over">%1$s over</string>
+    <string name="build_edited">edited %1$s</string>
+    <string name="build_tab_parts">Parts</string>
+    <string name="build_tab_packs">Packs</string>
+    <string name="build_pct_total">%1$d%% of total</string>
+    <string name="build_shipping_incl">shipping incl.</string>
+    <string name="build_choose">Choose</string>
+    <string name="build_compare_packs">Compare packs</string>
+    <string name="build_matches">Matches current picks</string>
+    <string name="build_vs_current">%1$s vs current</string>
+    <string name="build_in_use">In use</string>
+    <string name="build_options">Budget options</string>
+    <string name="build_rename_limit">Rename and set limit</string>
+    <string name="build_delete">Delete budget</string>
+    <string name="build_picked">%1$s picked · %2$s</string>
+    <string name="build_using_pack">Using \"%1$s\" · %2$s</string>
+    <string name="undo">Undo</string>
+    <string name="build_no_parts_title">No parts yet</string>
+    <string name="build_no_parts_body">Ask the chat to find listings and add them to this budget.</string>
+    <string name="build_no_packs_title">No packs</string>
+    <string name="build_no_packs_body">Packs are alternative picks for the same parts. Ask the chat for a cheaper or an all-new pack.</string>
+    <string name="open_chat">Open chat</string>
+    <string name="saved_empty_title">Nothing saved yet</string>
+    <plurals name="builds_committed">
+        <item quantity="one">Committed across %d budget</item>
+        <item quantity="other">Committed across %d budgets</item>
+    </plurals>
+    <plurals name="build_packs">
+        <item quantity="one">%d pack</item>
+        <item quantity="other">%d packs</item>
+    </plurals>
+    <plurals name="build_alternatives">
+        <item quantity="one">%d alternative</item>
+        <item quantity="other">%d alternatives</item>
+    </plurals>
+    <plurals name="saved_count">
+        <item quantity="one">%d saved item</item>
+        <item quantity="other">%d saved items</item>
+    </plurals>
 </resources>

@@ -106,7 +106,7 @@ import kotlinx.coroutines.launch
 // completa con el historial.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, vm: SearchViewModel = hiltViewModel()) {
+fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, onOpenSaved: () -> Unit, vm: SearchViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
     val res = LocalResources.current
@@ -122,6 +122,13 @@ fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, vm: SearchV
                         actionLabel = res.getString(R.string.view_chat),
                     )
                     if (r == SnackbarResult.ActionPerformed) onOpenChat()
+                }
+                is SearchEvent.Saved -> {
+                    val r = snack.showSnackbar(
+                        res.getString(if (e.full) R.string.saved_full else R.string.saved_listing),
+                        actionLabel = res.getString(R.string.view_builds),
+                    )
+                    if (r == SnackbarResult.ActionPerformed) onOpenSaved()
                 }
             }
         }
@@ -359,16 +366,17 @@ private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel
         items(r.listings, key = { it.itemId }, contentType = { s.layout }) { l ->
             val onSimilar = if (s.selecting) null else { { vm.similar(l) } }
             val onAsk = if (s.selecting) null else { { vm.askAgent(l) } }
+            val onSave = if (s.selecting) null else { { vm.save(l) } }
             val onOpenThis = if (s.selecting) null else { { onOpen(l) } }
             val onClick = { if (s.selecting) vm.toggleSelect(l.itemId) else onOpen(l) }
             val onLongClick = { vm.toggleSelect(l.itemId) }
             val selected = l.itemId in s.selection
             if (list) ListingRow(
                 listing = l, selected = selected, onClick = onClick, onLongClick = onLongClick,
-                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, modifier = Modifier.animateItem(),
+                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, modifier = Modifier.animateItem(),
             ) else ListingCard(
                 listing = l, selected = selected, onClick = onClick, onLongClick = onLongClick,
-                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, modifier = Modifier.animateItem(),
+                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, modifier = Modifier.animateItem(),
             )
         }
         item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {

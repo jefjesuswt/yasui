@@ -1,0 +1,989 @@
+<!doctype html>
+<!--
+  Yasui · Budgets + Saved (deal hunting). Minimal, cohesive with the current app:
+  M3 dark lavender, outlined cards, uppercase section labels, one tonal highlight per screen.
+  Shell: Open Design Android handset (Apache-2.0). App lives in .phone-content.
+-->
+<html lang="en">
+<head><script type="application/json" data-od-external-dependencies>["https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap"]</script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yasui · Budgets & Saved</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap" rel="stylesheet" />
+  <style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio.
+   Put this @layer first; product CSS outside the layer always wins. */
+@layer od-layout {
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }
+  .od-nowrap  { white-space: nowrap; }
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; }
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+/* /OD-LAYOUT-PRIMITIVES v1 */
+
+/* ───────── Tokens: dark lavender (default, matches current Yasui) ───────── */
+:root {
+  --surface:#141218; --sc-lowest:#0F0D13; --sc-low:#1D1B20; --sc:#211F26; --sc-high:#2B2930; --sc-highest:#36343B;
+  --on-surface:#E6E0E9; --on-surface-variant:#CAC4D0; --outline:#938F99; --outline-variant:#49454F;
+  --primary:#D0BCFF; --on-primary:#381E72; --primary-container:#4F378B; --on-primary-container:#EADDFF;
+  --secondary-container:#4A4458; --on-secondary-container:#E8DEF8;
+  --hl:#EFD8F7; --on-hl:#3A2148; --on-hl-variant:#5E4A6A;
+  --error:#F2B8B5; --warn:#E8C26E; --good:#9FD8A8;
+  --inverse-surface:#E6E0E9; --inverse-on-surface:#322F35; --inverse-primary:#6750A4;
+  --scrim: rgba(0,0,0,.56);
+  --lift: 0 1px 0 rgba(255,255,255,.04) inset, 0 1px 2px rgba(0,0,0,.3);
+  --shadow-3: 0 12px 32px -8px rgba(0,0,0,.6);
+
+  --font: "Roboto Flex", "Roboto", system-ui, sans-serif;
+  --fs-total: clamp(30px, 8.5vw, 36px); --fs-title-l: 22px; --fs-title: 16px; --fs-body: 16px; --fs-body-s: 14px; --fs-label: 12px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+  --r-chip:8px; --r-card:16px; --r-sheet:28px;
+  --dur-s:150ms; --dur-m:220ms; --ease-out:cubic-bezier(.2,.8,.2,1); --ease-in:cubic-bezier(.4,0,1,1);
+
+  --phone-screen-width: 412px; --phone-screen-height: 915px; --phone-bezel: 10px;
+  --phone-outer-radius: 46px; --phone-screen-radius: 38px;
+  --phone-safe-top: 52px; --phone-safe-bottom: 28px;
+  --phone-system-fg: var(--on-surface); --phone-screen-bg: var(--surface); --phone-stage-bg: #1A191D;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --surface:#FEF7FF; --sc-lowest:#FFFFFF; --sc-low:#F7F2FA; --sc:#F3EDF7; --sc-high:#ECE6F0; --sc-highest:#E6E0E9;
+  --on-surface:#1D1B20; --on-surface-variant:#49454F; --outline:#79747E; --outline-variant:#CAC4D0;
+  --primary:#65558F; --on-primary:#FFFFFF; --primary-container:#EADDFF; --on-primary-container:#21005D;
+  --secondary-container:#E8DEF8; --on-secondary-container:#1D192B;
+  --hl:#F3DAFB; --on-hl:#3A1D47; --on-hl-variant:#5E4A6A;
+  --error:#B3261E; --warn:#7A5900; --good:#2E6B3A;
+  --inverse-surface:#322F35; --inverse-on-surface:#F5EFF7; --inverse-primary:#D0BCFF;
+  --scrim: rgba(0,0,0,.32);
+  --lift: 0 1px 2px rgba(29,27,32,.06), 0 1px 3px rgba(29,27,32,.04);
+  --shadow-3: 0 12px 32px -8px rgba(29,27,32,.28);
+  --phone-stage-bg: #E7E3EC;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { min-height: 100dvh; display: grid; place-items: center; padding: 32px; background: var(--phone-stage-bg); color: var(--on-surface); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* ───────── Handset shell (Android) ───────── */
+.phone-frame { position: relative; width: calc(var(--phone-screen-width) + var(--phone-bezel) * 2); height: calc(var(--phone-screen-height) + var(--phone-bezel) * 2); padding: var(--phone-bezel); border-radius: var(--phone-outer-radius); background: linear-gradient(145deg, rgba(255,255,255,.2), transparent 18%), linear-gradient(155deg, #414348 0%, #23252a 44%, #0c0d10 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.13), inset 0 0 0 2px rgba(0,0,0,.84), 0 34px 72px -22px rgba(8,10,14,.56), 0 11px 25px -10px rgba(8,10,14,.34); isolation: isolate; }
+.phone-frame::before, .phone-frame::after { content: ""; position: absolute; z-index: -1; top: 92px; bottom: 92px; width: 2px; background: linear-gradient(to bottom, transparent, rgba(255,255,255,.14) 18%, transparent 32%, transparent 72%, rgba(255,255,255,.07) 88%, transparent); }
+.phone-frame::before { left: 0; } .phone-frame::after { right: 0; }
+.hardware-button { position: absolute; right: -3px; width: 4px; border-radius: 3px; background: linear-gradient(90deg, #08090b, #2d3036 62%, #08090b); box-shadow: inset 0 1px rgba(255,255,255,.1); }
+.hardware-button.volume { top: 205px; height: 92px; }
+.hardware-button.power { top: 322px; height: 70px; background: linear-gradient(90deg, #08090b, #3c424c 62%, #08090b); }
+.phone-screen { position: relative; width: var(--phone-screen-width); height: var(--phone-screen-height); overflow: hidden; border-radius: var(--phone-screen-radius); background: var(--phone-screen-bg); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+.phone-content { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-top: var(--phone-safe-top); padding-bottom: var(--phone-safe-bottom); background: var(--phone-screen-bg); }
+.phone-content::-webkit-scrollbar { display: none; }
+.punch-hole { position: absolute; z-index: 40; top: 14px; left: 50%; width: 14px; height: 14px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle at 38% 35%, #283343 0 10%, #090b0f 30%, #000 72%); box-shadow: 0 0 0 1px rgba(255,255,255,.08), inset 0 0 3px #000; pointer-events: none; }
+.status-bar { position: absolute; z-index: 15; inset: 0 0 auto; height: var(--phone-safe-top); display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); align-items: start; padding: 14px 19px 0; color: var(--phone-system-fg); pointer-events: none; }
+.status-time { justify-self: start; display: flex; align-items: center; height: 16px; font-size: 14px; font-weight: 600; line-height: 1; letter-spacing: .01em; }
+.status-cutout-zone { width: 64px; }
+.status-icons { justify-self: end; display: inline-flex; align-items: center; height: 16px; gap: 5px; }
+.status-icons svg { display: block; flex: none; fill: currentColor; }
+.status-icons .wifi { width: 15px; height: 12px; } .status-icons .cellular { width: 14px; height: 12px; } .status-icons .battery { width: 9px; height: 14px; }
+.gesture-indicator { position: absolute; z-index: 40; left: 50%; bottom: 8px; width: 108px; height: 4px; transform: translateX(-50%); border-radius: 99px; background: var(--phone-system-fg); opacity: .86; pointer-events: none; }
+@media (max-height: 998px) { .phone-frame { zoom: 0.9; } }
+@media (max-height: 904px) { .phone-frame { zoom: 0.82; } }
+@media (max-height: 829px) { .phone-frame { zoom: 0.74; } }
+@media (max-height: 754px) { .phone-frame { zoom: 0.66; } }
+@media (max-width: 480px) {
+  body { padding: 0; display: block; }
+  .phone-frame { width: 100%; height: 100dvh; padding: 0; border-radius: 0; background: none; box-shadow: none; zoom: 1; }
+  .phone-frame::before, .phone-frame::after, .hardware-button { display: none; }
+  .phone-screen { width: 100%; height: 100%; border-radius: 0; }
+}
+
+/* ───────── App skeleton ───────── */
+.app { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; font-size: var(--fs-body); line-height: 1.5; }
+.view { position: relative; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.view.enter .od-scroll { animation: viewIn var(--dur-m) var(--ease-out); }
+@keyframes viewIn { from { opacity: 0; transform: translateY(6px); } }
+.scroll-body { padding-bottom: var(--s6); }
+.scroll-body.has-fab { padding-bottom: 96px; }
+.ico { width: 24px; height: 24px; fill: currentColor; flex: none; display: block; }
+.ico.s { width: 18px; height: 18px; } .ico.xs { width: 16px; height: 16px; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 12px; }
+a { color: inherit; text-decoration: none; }
+
+.topbar { display: flex; align-items: center; gap: var(--s1); min-height: 64px; padding: var(--s2) var(--s1); }
+.topbar h1 { margin: 0; font-size: var(--fs-title-l); font-weight: 450; line-height: 28px; }
+.topbar.root h1 { padding-left: var(--s3); }
+.icon-btn { width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; color: var(--on-surface); display: grid; place-items: center; transition: background var(--dur-s); flex: none; }
+.icon-btn.muted { color: var(--on-surface-variant); }
+
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); border-bottom: 1px solid var(--outline-variant); }
+.tab { position: relative; min-height: 48px; border: 0; background: none; color: var(--on-surface-variant); font-size: var(--fs-body-s); font-weight: 600; }
+.tab[aria-selected="true"] { color: var(--primary); }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 50%; bottom: -1px; width: 48px; height: 3px; margin-left: -24px; border-radius: 3px 3px 0 0; background: var(--primary); }
+
+.navbar { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); background: var(--sc); padding: var(--s3) 0 var(--s4); }
+.nav-item { display: grid; justify-items: center; gap: var(--s1); color: var(--on-surface-variant); min-height: 56px; }
+.nav-ind { position: relative; width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; transition: background var(--dur-m) var(--ease-out); }
+.nav-item[aria-current="page"] { color: var(--on-surface); }
+.nav-item[aria-current="page"] .nav-ind { background: var(--secondary-container); color: var(--on-secondary-container); }
+.nav-label { font-size: var(--fs-label); font-weight: 500; line-height: 16px; }
+.nav-item[aria-current="page"] .nav-label { font-weight: 700; }
+.badge { position: absolute; top: 2px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--error); }
+
+/* type */
+.section-label { margin: var(--s6) var(--s4) var(--s2); font-size: var(--fs-label); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--on-surface-variant); }
+.muted { color: var(--on-surface-variant); }
+.num { font-variant-numeric: tabular-nums; }
+.small { font-size: var(--fs-body-s); line-height: 20px; }
+
+/* surfaces */
+.card { margin: 0 var(--s4); border: 1px solid var(--outline-variant); border-radius: var(--r-card); background: var(--sc-low); box-shadow: var(--lift); }
+.card + .card { margin-top: var(--s3); }
+a.card { display: block; transition: background var(--dur-s); }
+.card-pad { padding: var(--s4); }
+.highlight { border-radius: var(--r-chip); padding: var(--s3) var(--s4); background: var(--hl); color: var(--on-hl); }
+.highlight .hl-sub { color: var(--on-hl-variant); font-size: var(--fs-body-s); line-height: 20px; }
+
+/* totals */
+.total-block { padding: var(--s2) var(--s4) 0; }
+.total { font-size: var(--fs-total); font-weight: 600; line-height: 1.15; letter-spacing: -.01em; }
+.bar { height: 4px; border-radius: 2px; background: var(--sc-highest); overflow: hidden; margin-top: var(--s3); }
+.bar > i { display: block; height: 100%; border-radius: 2px; transform-origin: left; transition: transform var(--dur-m) var(--ease-out); }
+.bar.ok > i { background: var(--primary); } .bar.near > i { background: var(--warn); } .bar.over > i { background: var(--error); }
+.state { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-body-s); font-weight: 600; white-space: nowrap; }
+.state.ok { color: var(--on-surface-variant); } .state.near { color: var(--warn); } .state.over { color: var(--error); } .state.good { color: var(--good); }
+
+/* chips & tags */
+.chip { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 var(--s3); border-radius: var(--r-chip); border: 1px solid var(--outline-variant); background: transparent; color: var(--on-surface-variant); font-size: var(--fs-body-s); font-weight: 500; white-space: nowrap; }
+.chip::after { content: ""; position: absolute; inset: -4px 0; }
+.chip[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; padding-left: var(--s2); }
+.tag { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 var(--s2); border-radius: 6px; border: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: var(--fs-label); font-weight: 500; white-space: nowrap; }
+.tag.ai { border-color: transparent; background: var(--secondary-container); color: var(--on-secondary-container); font-weight: 600; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s5); border-radius: 22px; border: 0; font-size: var(--fs-body-s); font-weight: 600; letter-spacing: .01em; white-space: nowrap; transition: background var(--dur-s); }
+.btn-filled { background: var(--primary); color: var(--on-primary); }
+.btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.btn-outline { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1px var(--outline); }
+.btn-text { background: transparent; color: var(--primary); padding: 0 var(--s3); }
+.btn-danger { background: transparent; color: var(--error); padding: 0 var(--s3); }
+.btn.block { width: 100%; }
+.btn[disabled] { opacity: .4; cursor: not-allowed; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.fab { position: absolute; right: var(--s4); bottom: var(--s4); z-index: 5; display: inline-flex; align-items: center; gap: var(--s3); height: 56px; padding: 0 var(--s5) 0 var(--s4); border: 0; border-radius: 16px; background: var(--primary-container); color: var(--on-primary-container); font-size: var(--fs-body-s); font-weight: 600; box-shadow: var(--shadow-3); }
+
+/* image tile: full frame, never cropped */
+.thumb { display: grid; place-items: center; flex: none; border-radius: 12px; background: #F2F1F4; overflow: hidden; padding: 4px; }
+.thumb img { width: auto; height: auto; max-width: 100%; max-height: 100%; display: block; }
+.thumb.s { width: 28px; height: 28px; border-radius: 8px; padding: 2px; }
+.thumb.m { width: 64px; height: 64px; }
+.thumb.l { width: 72px; height: 72px; }
+
+/* budget card */
+.bc-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.bc-name { font-size: var(--fs-title); font-weight: 600; line-height: 24px; }
+.bc-price { font-size: 18px; font-weight: 600; white-space: nowrap; }
+.bc-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s3); }
+.thumbs { display: flex; gap: 4px; }
+
+/* parts */
+.part-head { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-label); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); }
+.part-head span:last-child { color: var(--on-surface-variant); letter-spacing: .02em; text-transform: none; font-weight: 500; }
+.listing { display: flex; gap: var(--s3); margin-top: var(--s3); }
+.listing-title { font-size: 15px; font-weight: 500; line-height: 20px; }
+.listing-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s2); }
+.price { font-size: var(--fs-title); font-weight: 600; white-space: nowrap; text-align: right; }
+.price small { display: block; font-size: var(--fs-label); font-weight: 400; color: var(--on-surface-variant); }
+.alts-toggle { display: flex; width: 100%; align-items: center; gap: var(--s1); min-height: 44px; margin-top: var(--s3); padding: 0; border: 0; border-top: 1px solid var(--outline-variant); background: none; color: var(--on-surface-variant); font-size: var(--fs-body-s); font-weight: 500; }
+.alts-toggle .ico { transition: transform var(--dur-m) var(--ease-out); }
+.alts-toggle[aria-expanded="true"] .ico { transform: rotate(180deg); }
+.alt { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; }
+.alt + .alt { border-top: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent); }
+.alt .t { font-size: var(--fs-body-s); font-weight: 500; line-height: 20px; }
+.alt .d { font-size: var(--fs-label); color: var(--on-surface-variant); line-height: 16px; }
+.delta { font-size: var(--fs-body-s); font-weight: 600; white-space: nowrap; }
+.delta.neg { color: var(--good); } .delta.pos { color: var(--on-surface-variant); }
+
+/* packs */
+.pack-changes { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-body-s); color: var(--on-surface-variant); }
+.pack-changes li { display: flex; justify-content: space-between; gap: var(--s3); }
+.in-use { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-body-s); font-weight: 600; color: var(--primary); }
+
+/* saved */
+.hunt-strip { display: flex; align-items: center; gap: var(--s3); }
+.hunt-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--secondary-container); color: var(--on-secondary-container); flex: none; position: relative; }
+.hunt-ic.live::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--primary); opacity: 0; animation: pulse 2.4s var(--ease-out) infinite; }
+@keyframes pulse { 0% { opacity: .6; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.25); } }
+.s-title { font-size: var(--fs-title); font-weight: 600; line-height: 22px; }
+.s-status { display: flex; align-items: center; gap: 6px; font-size: var(--fs-label); font-weight: 600; letter-spacing: .02em; color: var(--on-surface-variant); }
+.s-status.deal { color: var(--primary); }
+.prices { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s3); margin-top: var(--s3); }
+.prices .best { font-size: 20px; font-weight: 600; line-height: 26px; }
+.spark { width: 88px; height: 28px; display: block; overflow: visible; flex: none; }
+.spark .line { fill: none; stroke: var(--on-surface-variant); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.spark .target { stroke: var(--outline); stroke-width: 1; stroke-dasharray: 3 3; }
+.spark .dot { fill: var(--primary); }
+.s-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s3); }
+.s-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-label); color: var(--on-surface-variant); }
+.s-btns { display: flex; gap: var(--s2); flex: none; }
+.round-btn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--outline-variant); background: transparent; color: var(--on-surface-variant); display: grid; place-items: center; transition: background var(--dur-s), color var(--dur-s); }
+.round-btn::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+.round-btn[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+.deal-link { display: flex; align-items: center; gap: var(--s3); width: 100%; margin-top: var(--s3); border: 0; text-align: left; font: inherit; cursor: pointer; transition: filter var(--dur-s); }
+.deal-link .go { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-body-s); font-weight: 600; white-space: nowrap; }
+.is-paused .thumb img { opacity: .5; }
+
+/* switch */
+.switch { appearance: none; -webkit-appearance: none; position: relative; width: 52px; height: 32px; flex: none; margin: 6px 0; border-radius: 16px; background: var(--sc-highest); box-shadow: inset 0 0 0 2px var(--outline); transition: background var(--dur-m); cursor: pointer; }
+.switch::before { content: ""; position: absolute; top: 8px; left: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); transition: transform var(--dur-m) var(--ease-out), width var(--dur-m), height var(--dur-m), background var(--dur-m); }
+.switch:checked { background: var(--primary); box-shadow: none; }
+.switch:checked::before { transform: translate(20px, -4px); width: 24px; height: 24px; background: var(--on-primary); }
+
+/* settings */
+.setting { display: flex; align-items: center; gap: var(--s4); min-height: 64px; padding: var(--s2) var(--s4); cursor: pointer; }
+.setting + .setting { border-top: 1px solid var(--outline-variant); }
+.setting .ic { color: var(--on-surface-variant); }
+.setting .tt { font-size: var(--fs-body); line-height: 24px; }
+.setting .td { font-size: var(--fs-body-s); line-height: 20px; color: var(--on-surface-variant); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); margin: 0 var(--s4); border-radius: 20px; box-shadow: inset 0 0 0 1px var(--outline); overflow: hidden; }
+.seg button { min-height: 44px; border: 0; background: transparent; font-size: var(--fs-body-s); font-weight: 500; border-left: 1px solid var(--outline); display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-checked="true"] { background: var(--secondary-container); color: var(--on-secondary-container); font-weight: 600; }
+.hint { margin: var(--s2) var(--s4) 0; font-size: var(--fs-label); line-height: 16px; color: var(--on-surface-variant); }
+.radio-row { display: flex; align-items: flex-start; gap: var(--s4); padding: var(--s3) var(--s4); cursor: pointer; }
+.radio { width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--on-surface-variant); flex: none; display: grid; place-items: center; }
+.radio-row[aria-checked="true"] .radio { box-shadow: inset 0 0 0 2px var(--primary); }
+.radio-row[aria-checked="true"] .radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+.radio-row .rt { line-height: 24px; } .radio-row .rd { font-size: var(--fs-body-s); line-height: 20px; color: var(--on-surface-variant); }
+.field { padding: 0 var(--s4); }
+.field label, .field .flabel { display: block; font-size: var(--fs-body-s); font-weight: 500; color: var(--on-surface-variant); }
+.input-wrap { display: flex; align-items: center; gap: var(--s2); min-height: 56px; padding: 0 var(--s4); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--outline); margin-top: 6px; }
+.input-wrap:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
+.input-wrap.invalid { box-shadow: inset 0 0 0 2px var(--error); }
+.input-wrap input { flex: 1 1 0; min-width: 0; border: 0; outline: 0; background: transparent; font-size: var(--fs-body); height: 52px; }
+.err { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; color: var(--error); font-size: var(--fs-label); font-weight: 500; line-height: 16px; }
+.range-row { display: flex; align-items: center; gap: var(--s3); }
+input[type="range"] { flex: 1 1 0; min-width: 0; accent-color: var(--primary); height: 44px; }
+.range-val { min-width: 48px; text-align: right; font-weight: 600; }
+.tg-preview { margin: var(--s3) var(--s4) 0; padding: var(--s3); border-radius: var(--r-card); background: var(--sc); border: 1px solid var(--outline-variant); }
+.tg-bubble { max-width: 92%; padding: 10px 12px; border-radius: 4px 14px 14px 14px; background: var(--sc-highest); font-size: var(--fs-body-s); line-height: 20px; }
+.tg-bubble b { display: block; font-weight: 600; }
+.tg-bubble .lnk { color: var(--primary); font-weight: 600; }
+.tg-from { font-size: var(--fs-label); font-weight: 700; color: var(--primary); margin-bottom: 2px; }
+.tg-time { display: block; text-align: right; font-size: 11px; color: var(--on-surface-variant); }
+.product-head { display: flex; gap: var(--s4); align-items: center; padding: var(--s2) var(--s4) 0; }
+.bottom-bar { padding: var(--s3) var(--s4); background: var(--surface); border-top: 1px solid var(--outline-variant); display: flex; gap: var(--s2); }
+
+/* overlays */
+.overlay-root { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); pointer-events: auto; animation: fadeIn var(--dur-m) var(--ease-out); }
+.scrim.out { animation: fadeOut 150ms var(--ease-in) forwards; }
+@keyframes fadeIn { from { opacity: 0; } } @keyframes fadeOut { to { opacity: 0; } }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; display: grid; grid-template-rows: auto minmax(0,1fr); background: var(--sc-low); border-radius: var(--r-sheet) var(--r-sheet) 0 0; pointer-events: auto; padding-bottom: var(--phone-safe-bottom); animation: sheetIn 300ms var(--ease-out); }
+.sheet.out { animation: sheetOut 200ms var(--ease-in) forwards; }
+@keyframes sheetIn { from { transform: translateY(100%); } } @keyframes sheetOut { to { transform: translateY(100%); } }
+.sheet-handle { display: grid; place-items: center; height: 24px; }
+.sheet-handle::before { content: ""; width: 32px; height: 4px; border-radius: 2px; background: var(--outline); }
+.sheet-body { overflow-y: auto; padding: var(--s2) var(--s6) var(--s5); }
+.sheet h2 { margin: 0; font-size: var(--fs-title-l); font-weight: 450; line-height: 28px; }
+.dialog { position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); padding: var(--s6); border-radius: var(--r-sheet); background: var(--sc-high); pointer-events: auto; box-shadow: var(--shadow-3); animation: fadeIn var(--dur-m) var(--ease-out); }
+.dialog h2 { margin: 0 0 var(--s3); font-size: 24px; font-weight: 400; }
+.dialog p { margin: 0; color: var(--on-surface-variant); font-size: var(--fs-body-s); line-height: 20px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s6); }
+.menu-row { display: flex; align-items: center; gap: var(--s4); width: 100%; min-height: 56px; padding: 0 var(--s2); border: 0; background: none; text-align: left; border-radius: 12px; font-size: var(--fs-body); }
+.menu-row.danger { color: var(--error); }
+.headsup { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 35; display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: 24px; background: var(--sc-highest); color: var(--on-surface); box-shadow: var(--shadow-3); pointer-events: auto; text-align: left; border: 0; animation: dropIn 300ms var(--ease-out); }
+.headsup.out { animation: dropOut 200ms var(--ease-in) forwards; }
+@keyframes dropIn { from { transform: translateY(-120%); } } @keyframes dropOut { to { transform: translateY(-130%); } }
+.headsup .app-ic { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; flex: none; }
+.headsup .hm { display: block; font-size: var(--fs-label); color: var(--on-surface-variant); }
+.headsup .ht { display: block; font-size: var(--fs-body-s); font-weight: 600; line-height: 20px; }
+.headsup .hb { display: block; font-size: var(--fs-body-s); color: var(--on-surface-variant); line-height: 20px; }
+.snackbar { position: absolute; left: 12px; right: 12px; bottom: calc(var(--phone-safe-bottom) + 92px); z-index: 32; display: flex; align-items: center; gap: var(--s2); min-height: 48px; padding: var(--s1) var(--s1) var(--s1) var(--s4); border-radius: 4px; background: var(--inverse-surface); color: var(--inverse-on-surface); font-size: var(--fs-body-s); pointer-events: auto; box-shadow: var(--shadow-3); animation: fadeIn var(--dur-m) var(--ease-out); }
+.snackbar.out { animation: fadeOut 150ms var(--ease-in) forwards; }
+.snackbar .od-fill { line-height: 20px; padding: var(--s2) 0; }
+.snackbar button { border: 0; background: none; color: var(--inverse-primary); font-weight: 600; min-height: 44px; padding: 0 var(--s3); border-radius: 22px; }
+.deal-media { display: grid; place-items: center; padding: var(--s4); border-radius: var(--r-card); background: #F2F1F4; margin: var(--s2) 0 var(--s4); }
+.deal-media img { width: auto; height: auto; max-width: 100%; max-height: 160px; display: block; }
+.reasons { list-style: none; padding: 0; margin: var(--s2) 0 0; display: grid; gap: 4px; }
+.reasons li { display: flex; gap: var(--s2); align-items: flex-start; font-size: var(--fs-body-s); line-height: 20px; }
+.pick-row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 64px; padding: var(--s2) 0; border: 0; border-bottom: 1px solid var(--outline-variant); background: none; text-align: left; }
+.empty { display: grid; justify-items: center; text-align: center; gap: var(--s2); padding: var(--s8) var(--s6); }
+.empty .em-ic { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--sc-high); color: var(--primary); box-shadow: 0 0 0 6px var(--sc-low); margin-bottom: var(--s2); }
+.empty h3 { margin: 0; font-size: 20px; font-weight: 450; color: var(--primary); }
+.empty p { margin: 0 0 var(--s3); color: var(--on-surface-variant); font-size: var(--fs-body-s); max-width: 30ch; }
+.compose { display: grid; gap: var(--s2); padding: var(--s3) var(--s3) var(--s2) var(--s4); margin: var(--s2) var(--s3) var(--s3); border-radius: 24px; background: var(--sc-high); border: 1px solid var(--outline-variant); }
+.compose input { border: 0; outline: 0; background: transparent; font-size: var(--fs-body); height: 32px; }
+
+@media (hover: hover) {
+  .icon-btn:hover, .btn-text:hover, .btn-outline:hover, .menu-row:hover, .pick-row:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+  a.card:hover { background: var(--sc); }
+  .btn-filled:hover { background: color-mix(in srgb, var(--primary) 90%, var(--on-primary)); }
+  .btn-tonal:hover { background: color-mix(in srgb, var(--secondary-container) 88%, var(--on-secondary-container)); }
+  .chip:hover, .tab:hover, .alts-toggle:hover { background: color-mix(in srgb, var(--on-surface) 6%, transparent); }
+  .round-btn:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); color: var(--on-surface); }
+  .round-btn[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--secondary-container) 88%, var(--on-secondary-container)); color: var(--on-secondary-container); }
+  .deal-link:hover { filter: brightness(.96); }
+  .nav-item:hover .nav-ind { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+  .nav-item[aria-current="page"]:hover .nav-ind { background: var(--secondary-container); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
+  </style>
+</head>
+<body>
+  <div class="phone-frame" data-phone-shell data-platform="android">
+    <span class="hardware-button volume" aria-hidden="true"></span>
+    <span class="hardware-button power" aria-hidden="true"></span>
+    <section class="phone-screen" data-phone-screen>
+      <main class="phone-content" data-phone-content>
+        <!-- APP CONTENT START -->
+        <div class="app">
+          <div class="view" id="view"></div>
+          <nav class="navbar" id="navbar" aria-label="Main navigation"></nav>
+        </div>
+        <!-- APP CONTENT END -->
+      </main>
+      <div class="status-bar" aria-hidden="true">
+        <span class="status-time">11:00</span>
+        <span class="status-cutout-zone"></span>
+        <span class="status-icons">
+          <svg class="wifi" viewBox="0 0 16 12"><path d="M8 11.4 6.55 9.95a2.05 2.05 0 0 1 2.9 0L8 11.4Zm3.58-3.55-1.16 1.16a3.43 3.43 0 0 0-4.84 0L4.42 7.85a5.08 5.08 0 0 1 7.16 0Zm3-2.95-1.16 1.16a7.67 7.67 0 0 0-10.84 0L1.42 4.9a9.31 9.31 0 0 1 13.16 0Z"/></svg>
+          <svg class="cellular" viewBox="0 0 14 12"><path d="M1 11h2V8.5H1V11Zm3.35 0h2V6H4.35v5Zm3.35 0h2V3.5h-2V11Zm3.35 0h2V1h-2v10Z"/></svg>
+          <svg class="battery" viewBox="0 0 9 14"><path d="M3 0h3v1H3V0ZM2 1.5h5a1.25 1.25 0 0 1 1.25 1.25v9.75A1.5 1.5 0 0 1 6.75 14h-4.5a1.5 1.5 0 0 1-1.5-1.5V2.75A1.25 1.25 0 0 1 2 1.5Z"/></svg>
+        </span>
+      </div>
+      <div class="overlay-root" id="overlays"></div>
+      <div class="punch-hole" aria-hidden="true"></div>
+      <div class="gesture-indicator" aria-hidden="true"></div>
+    </section>
+  </div>
+
+<script>
+/* ───────── Icons (Material filled 24dp) ───────── */
+const P = {
+  search:"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  chat:"M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z",
+  quote:"M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm1 10h-4v1h3c.55 0 1 .45 1 1v3c0 .55-.45 1-1 1h-1v1h-2v-1H9v-2h4v-1h-3c-.55 0-1-.45-1-1v-3c0-.55.45-1 1-1h1V8h2v1h2v2zm-2-4V3.5L17.5 8H13z",
+  bookmarks:"M19 18l2 1V3c0-1.1-.9-2-2-2H8.99C7.89 1 7 1.9 7 3h10c1.1 0 2 .9 2 2v13zM15 5H5c-1.1 0-2 .9-2 2v16l7-3 7 3V7c0-1.1-.9-2-2-2z",
+  more:"M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  moreV:"M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+  back:"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+  add:"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  close:"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  check:"M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  warning:"M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
+  error:"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z",
+  pause:"M6 19h4V5H6v14zm8-14v14h4V5h-4z",
+  bell:"M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
+  send:"M2.01 21 23 12 2.01 3 2 10l15 2-15 2z",
+  schedule:"M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+  open:"M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z",
+  edit:"M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+  expand:"M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  bolt:"M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z",
+  radar:"M19.07 4.93l-1.41 1.41A8.014 8.014 0 0 1 20 12c0 4.42-3.58 8-8 8s-8-3.58-8-8c0-4.08 3.05-7.44 7-7.93v2.02C8.16 6.57 6 9.03 6 12c0 3.31 2.69 6 6 6s6-2.69 6-6c0-1.66-.67-3.16-1.76-4.24l-1.41 1.41C15.55 9.9 16 10.9 16 12c0 2.21-1.79 4-4 4s-4-1.79-4-4c0-1.86 1.28-3.41 3-3.86v2.14c-.6.35-1 .98-1 1.72 0 1.1.9 2 2 2s2-.9 2-2c0-.74-.4-1.38-1-1.72V2h-1C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-2.76-1.12-5.26-2.93-7.07z",
+  del:"M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
+  ai:"M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z",
+  ship:"M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z",
+  moon:"M10 2c-1.82 0-3.53.5-5 1.35C7.99 5.08 10 8.3 10 12s-2.01 6.92-5 8.65C6.47 21.5 8.18 22 10 22c5.52 0 10-4.48 10-10S15.52 2 10 2z",
+  tag:"M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z",
+  layers:"M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z",
+};
+const ic = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+/* ───────── Data (sample prices; real photos from Wikimedia Commons) ───────── */
+const IMG = {
+  rtx4070:['img/rtx4070.jpg',500,323], r7800:['img/r7800x3d.jpg',500,500], ssd990:['img/ssd990.jpg',500,336],
+  ddr5:['img/ddr5.jpg',500,365], deck:['img/steamdeck.png',500,186], switch:['img/switch.jpg',500,286],
+  x100v:['img/x100v.jpg',500,347], kindle:['img/kindle.jpg',500,354], mx:['img/mxmaster.jpg',500,333], ipad:['img/ipadair.jpg',500,667],
+};
+const img = (k, alt) => { const [s,w,h] = IMG[k]; return `<img src="${s}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy">`; };
+
+const state = {
+  theme: 'dark', tab: {}, openAlts: {}, scroll: {}, hunted: false,
+  budgets: [
+    { id:'pc', name:'Gaming PC 1440p', budget:1150, edited:'2h ago', slots:[
+      { name:'GPU', chosen:'g1', items:[
+        { id:'g1', title:'Gigabyte GeForce RTX 4070 Aero OC 12GB', img:'rtx4070', cond:'Used', total:489, score:9.1 },
+        { id:'g2', title:'Gigabyte GeForce RTX 4070 Aero OC 12GB', img:'rtx4070', cond:'Open box', total:529, score:8.7 } ]},
+      { name:'CPU', chosen:'c1', items:[
+        { id:'c1', title:'AMD Ryzen 7 7800X3D, boxed with warranty', img:'r7800', cond:'New', total:339, score:9.0 },
+        { id:'c2', title:'AMD Ryzen 7 7800X3D, tray', img:'r7800', cond:'Used', total:289, score:8.4 } ]},
+      { name:'RAM', chosen:'r1', items:[
+        { id:'r1', title:'Corsair Vengeance RGB DDR5 32GB (2×16) 6000', img:'ddr5', cond:'New', total:104, score:8.8 },
+        { id:'r2', title:'Corsair Vengeance RGB DDR5 32GB (2×16) 6000', img:'ddr5', cond:'Used', total:82, score:8.0 } ]},
+      { name:'SSD', chosen:'s1', items:[
+        { id:'s1', title:'Samsung 990 PRO 2TB NVMe M.2', img:'ssd990', cond:'New', total:159, score:9.2 },
+        { id:'s2', title:'Samsung 990 PRO 1TB NVMe M.2', img:'ssd990', cond:'New', total:99, score:8.5 } ]},
+    ], packs:[ { name:'Saver', picks:{ CPU:'c2', RAM:'r2', SSD:'s2' } }, { name:'All new', picks:{ GPU:'g2' } } ] },
+    { id:'desk', name:'Reading desk', budget:900, edited:'yesterday', slots:[
+      { name:'Tablet', chosen:'i1', items:[
+        { id:'i1', title:'Apple iPad Air 11" (M2) 128GB Wi-Fi', img:'ipad', cond:'Used', total:469, score:8.9 },
+        { id:'i2', title:'Apple iPad Air 11" (M2) 128GB Wi-Fi', img:'ipad', cond:'New', total:549, score:8.3 } ]},
+      { name:'Mouse', chosen:'m1', items:[
+        { id:'m1', title:'Logitech MX Master 3S, graphite', img:'mx', cond:'New', total:79, score:8.6 },
+        { id:'m2', title:'Logitech MX Master 3S, graphite', img:'mx', cond:'Used', total:58, score:8.1 } ]},
+      { name:'E-reader', chosen:'k1', items:[
+        { id:'k1', title:'Kindle Paperwhite 16GB (2024)', img:'kindle', cond:'New', total:139, score:8.4 },
+        { id:'k2', title:'Kindle Paperwhite 16GB (2024)', img:'kindle', cond:'Refurbished', total:109, score:8.7 } ]},
+    ], packs:[ { name:'All used', picks:{ Mouse:'m2', 'E-reader':'k2' } } ] },
+    { id:'trip', name:'Travel consoles', budget:550, edited:'3 days ago', slots:[
+      { name:'Handheld PC', chosen:'d1', items:[
+        { id:'d1', title:'Valve Steam Deck OLED 512GB', img:'deck', cond:'Used', total:419, score:8.8 },
+        { id:'d2', title:'Valve Steam Deck OLED 512GB', img:'deck', cond:'New', total:529, score:8.0 } ]},
+      { name:'Nintendo', chosen:'n1', items:[
+        { id:'n1', title:'Nintendo Switch OLED with Joy-Con', img:'switch', cond:'Used', total:239, score:8.2 },
+        { id:'n2', title:'Nintendo Switch OLED with Joy-Con', img:'switch', cond:'New', total:329, score:7.6 } ]},
+    ], packs:[] },
+  ],
+  saved: [
+    { id:'x100v', title:'Fujifilm X100V, silver', img:'x100v', avg:1380, target:1150, best:1049, score:9.4, cond:'Used · like new',
+      every:6, last:'12 min ago', nextMin:348, history:[1420,1395,1410,1370,1350,1330,1290,1049], deal:true, paused:false,
+      mode:'pct', pct:20, minScore:9, conds:['Like new','Used'], ship:true, noParts:true, tg:true, push:true, quiet:true },
+    { id:'deck', title:'Steam Deck OLED 1TB', img:'deck', avg:640, target:560, best:589, score:8.2, cond:'Used',
+      every:3, last:'41 min ago', nextMin:139, history:[655,649,640,632,620,611,598,589], deal:false, paused:false,
+      mode:'target', pct:15, minScore:9, conds:['New','Like new','Used'], ship:true, noParts:true, tg:true, push:true, quiet:true },
+    { id:'mx', title:'Logitech MX Master 3S', img:'mx', avg:78, target:60, best:71, score:7.9, cond:'New',
+      every:3, last:'1h ago', nextMin:120, history:[84,80,79,82,77,75,73,71], deal:false, paused:false,
+      mode:'pct', pct:25, minScore:9, conds:['New','Like new'], ship:true, noParts:true, tg:true, push:true, quiet:false },
+    { id:'kindle', title:'Kindle Paperwhite 16GB (2024)', img:'kindle', avg:132, target:105, best:112, score:8.1, cond:'Refurbished',
+      every:24, last:'5h ago', nextMin:1140, history:[139,136,135,129,131,124,118,112], deal:false, paused:false,
+      mode:'target', pct:15, minScore:9, conds:['New','Refurbished'], ship:true, noParts:true, tg:false, push:true, quiet:true },
+    { id:'switch', title:'Nintendo Switch OLED, white', img:'switch', avg:265, target:220, best:241, score:8.0, cond:'Used',
+      every:12, last:'2 days ago', nextMin:null, history:[289,281,276,270,262,258,249,241], deal:false, paused:true,
+      mode:'score', pct:15, minScore:9, conds:['Used','Like new'], ship:true, noParts:true, tg:true, push:true, quiet:true },
+  ],
+};
+
+/* ───────── Helpers ───────── */
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + money(Math.abs(n));
+const pick = s => s.items.find(i => i.id === s.chosen) || s.items[0];
+const slotItem = (s, pack) => (pack && pack.picks[s.name] && s.items.find(i => i.id === pack.picks[s.name])) || pick(s);
+const total = (b, pack) => b.slots.reduce((a, s) => a + (s.items.length ? slotItem(s, pack).total : 0), 0);
+const status = (b, t = total(b)) => !b.budget ? 'none' : t > b.budget ? 'over' : t >= b.budget * .9 ? 'near' : 'ok';
+function stateLine(b, t = total(b)) {
+  const st = status(b, t);
+  if (st === 'none') return `<span class="state ok">No limit set</span>`;
+  const rest = b.budget - t;
+  if (st === 'over') return `<span class="state over">${ic('error','xs')}${money(-rest)} over</span>`;
+  if (st === 'near') return `<span class="state near">${ic('warning','xs')}${money(rest)} left</span>`;
+  return `<span class="state ok">${money(rest)} left</span>`;
+}
+const bar = (b, t) => { const st = status(b, t); const f = b.budget ? Math.min(t / b.budget, 1) : 0;
+  return `<div class="bar ${st === 'none' ? 'ok' : st}" role="progressbar" aria-valuemin="0" aria-valuemax="${b.budget || 0}" aria-valuenow="${Math.round(t)}" aria-label="Spent of limit"><i style="transform:scaleX(${f.toFixed(3)})"></i></div>`; };
+const fmtEvery = h => h === 1 ? 'Every hour' : h === 24 ? 'Once a day' : `Every ${h}h`;
+const fmtIn = m => m == null ? '—' : m < 60 ? `in ${m} min` : `in ${Math.floor(m/60)}h${m%60 ? ' ' + (m%60) + 'm' : ''}`;
+const belowAvg = s => Math.round((s.avg - s.best) / s.avg * 100);
+const dealLimit = s => s.mode === 'target' ? s.target : s.mode === 'pct' ? Math.floor(s.avg * (1 - s.pct/100)) : null;
+
+/* ───────── Router ───────── */
+const view = document.getElementById('view');
+let lastRoute = null;
+function route() { const p = (location.hash.replace(/^#\/?/, '') || 'budgets').split('/'); return { tab:p[0], id:p[1], sub:p[2], key:p.join('/') }; }
+function go(h) { location.hash = h; }
+window.addEventListener('hashchange', () => render(true));
+function render(navigated = false) {
+  const r = route();
+  const sc = view.querySelector('.od-scroll');
+  if (sc && lastRoute) state.scroll[lastRoute] = sc.scrollTop;
+  let html;
+  if (r.tab === 'budgets' && r.id) html = budgetDetail(r.id);
+  else if (r.tab === 'saved' && r.id && r.sub === 'hunt') html = huntSettings(r.id);
+  else if (r.tab === 'saved') html = savedList();
+  else if (r.tab === 'search') html = searchScreen();
+  else if (r.tab === 'chat') html = chatScreen();
+  else if (r.tab === 'more') html = moreScreen();
+  else html = budgetsList();
+  const changed = r.key !== lastRoute;
+  const keep = sc && !changed ? sc.scrollTop : (state.scroll[r.key] || 0);
+  view.innerHTML = html;
+  view.classList.toggle('enter', changed);
+  const nsc = view.querySelector('.od-scroll'); if (nsc) nsc.scrollTop = keep;
+  lastRoute = r.key;
+  renderNav(r.tab);
+  if (changed && navigated) view.querySelector('h1')?.focus({ preventScroll: true });
+}
+const refresh = () => render();
+function renderNav(tab) {
+  const deals = state.saved.filter(s => s.deal && !s.paused).length;
+  const items = [['search','Search','search'],['chat','Chat','chat'],['budgets','Budgets','quote'],['saved','Saved','bookmarks'],['more','More','more']];
+  document.getElementById('navbar').innerHTML = items.map(([k, l, i]) => `
+    <a class="nav-item" href="#/${k}" ${tab === k || (tab === '' && k === 'budgets') ? 'aria-current="page"' : ''} aria-label="${l}${k === 'saved' && deals ? `, ${deals} new deal${deals > 1 ? 's' : ''}` : ''}">
+      <span class="nav-ind">${ic(i)}${k === 'saved' && deals ? '<span class="badge"></span>' : ''}</span>
+      <span class="nav-label" aria-hidden="true">${l}</span>
+    </a>`).join('');
+}
+
+/* ───────── Budgets ───────── */
+function budgetsList() {
+  const bs = state.budgets;
+  const tot = bs.reduce((a, b) => a + total(b), 0), lim = bs.reduce((a, b) => a + (b.budget || 0), 0);
+  return `
+  <header class="topbar root"><h1 class="od-fill" tabindex="-1">Budgets</h1></header>
+  <div class="od-scroll scroll-body has-fab">
+    ${bs.length ? `
+    <div class="total-block">
+      <div class="small muted">Committed across ${bs.length} budget${bs.length > 1 ? 's' : ''}</div>
+      <div class="od-row" style="align-items:baseline;--od-gap:8px">
+        <span class="total num">${money(tot)}</span><span class="small muted od-nowrap">of ${money(lim)}</span>
+      </div>
+      ${bar({ budget: lim }, tot)}
+    </div>
+    <div class="section-label">Your budgets</div>
+    ${bs.map(budgetCard).join('')}` : `
+    <div class="empty"><div class="em-ic">${ic('quote')}</div><h3>No budgets yet</h3>
+      <p>Group listings into a build or a cart and set how much you want to spend.</p></div>`}
+  </div>
+  <button class="fab" onclick="openBudgetSheet()">${ic('add')}New budget</button>`;
+}
+function budgetCard(b) {
+  const t = total(b), items = b.slots.filter(s => s.items.length).map(pick);
+  return `<a class="card card-pad" href="#/budgets/${b.id}">
+    <div class="bc-row"><span class="bc-name od-truncate">${esc(b.name)}</span><span class="bc-price num">${money(t)}</span></div>
+    <div class="bc-row small muted"><span class="od-truncate">${b.slots.length} part${b.slots.length !== 1 ? 's' : ''}${b.packs.length ? ` · ${b.packs.length} pack${b.packs.length > 1 ? 's' : ''}` : ''} · edited ${b.edited}</span>${b.budget ? `<span class="od-nowrap">of ${money(b.budget)}</span>` : ''}</div>
+    ${b.budget ? bar(b, t) : ''}
+    <div class="bc-foot">${stateLine(b, t)}
+      <span class="thumbs" aria-hidden="true">${items.slice(0, 4).map(i => `<span class="thumb s">${img(i.img, '')}</span>`).join('')}</span></div>
+  </a>`;
+}
+function budgetDetail(id) {
+  const b = state.budgets.find(x => x.id === id);
+  if (!b) return `<header class="topbar"><a class="icon-btn" href="#/budgets" aria-label="Back">${ic('back')}</a><h1 tabindex="-1">Budget</h1></header>
+    <div class="od-scroll"><div class="empty"><div class="em-ic">${ic('quote')}</div><h3>This budget is gone</h3><p>It may have been deleted.</p><a class="btn btn-tonal" href="#/budgets">Back to budgets</a></div></div>`;
+  const tab = state.tab[b.id] || 'parts', t = total(b);
+  return `
+  <header class="topbar">
+    <a class="icon-btn" href="#/budgets" aria-label="Back to budgets">${ic('back')}</a>
+    <h1 class="od-fill od-truncate" tabindex="-1">${esc(b.name)}</h1>
+    <button class="icon-btn muted" aria-label="Budget options" onclick="budgetMenu('${b.id}')">${ic('moreV')}</button>
+  </header>
+  <div class="od-scroll scroll-body">
+    <div class="tabs" role="tablist">
+      ${[['parts', 'Parts'], ['packs', 'Packs']].map(([k, l]) => `<button class="tab" role="tab" aria-selected="${tab === k}" onclick="state.tab['${b.id}']='${k}';refresh()">${l}${k === 'packs' && b.packs.length ? ` (${b.packs.length})` : ''}</button>`).join('')}
+    </div>
+    <div class="total-block" style="padding-top:var(--s5)">
+      <div class="od-row" style="align-items:baseline;--od-gap:8px"><span class="total num">${money(t)}</span>${b.budget ? `<span class="small muted od-nowrap">of ${money(b.budget)}</span>` : ''}</div>
+      ${b.budget ? bar(b, t) : ''}
+      <div style="margin-top:var(--s2)">${stateLine(b, t)}</div>
+    </div>
+    ${tab === 'parts' ? partsTab(b, t) : packsTab(b, t)}
+  </div>`;
+}
+function partsTab(b, t) {
+  if (!b.slots.length) return `<div class="empty"><div class="em-ic">${ic('layers')}</div><h3>No parts yet</h3>
+    <p>Ask the chat to find listings and add them to this budget.</p><a class="btn btn-tonal" href="#/chat">${ic('chat','s')}Open chat</a></div>`;
+  return `<div class="section-label">${b.slots.length} part${b.slots.length > 1 ? 's' : ''}</div>` + b.slots.map(s => {
+    const cur = pick(s), alts = s.items.filter(i => i.id !== cur.id), key = b.id + '/' + s.name, open = !!state.openAlts[key];
+    return `<article class="card card-pad">
+      <div class="part-head"><span>${esc(s.name)}</span><span>${Math.round(cur.total / t * 100)}% of total</span></div>
+      <div class="listing">
+        <span class="thumb m">${img(cur.img, cur.title)}</span>
+        <div class="od-fill">
+          <div class="listing-title od-clamp-2">${esc(cur.title)}</div>
+          <div class="listing-meta"><span class="tag ai">${ic('ai','xs')}${cur.score.toFixed(1)}</span><span class="tag">${esc(cur.cond)}</span></div>
+        </div>
+        <div class="price num">${money(cur.total)}<small>shipping incl.</small></div>
+      </div>
+      ${alts.length ? `<button class="alts-toggle" aria-expanded="${open}" onclick="state.openAlts['${key}']=!state.openAlts['${key}'];refresh()">
+        <span class="od-fill" style="text-align:left">${alts.length} alternative${alts.length > 1 ? 's' : ''}</span>${ic('expand','s')}</button>
+      ${open ? alts.map(a => `<div class="alt">
+        <div class="od-fill"><span class="t od-truncate">${esc(a.cond)} · ${ic('ai','xs').replace('class="ico xs"','class="ico xs" style="display:inline;vertical-align:-3px"')} ${a.score.toFixed(1)}</span><span class="d od-truncate">${esc(a.title)}</span></div>
+        <span class="delta ${a.total < cur.total ? 'neg' : 'pos'} num">${signed(a.total - cur.total)}</span>
+        <button class="btn btn-outline" style="min-height:40px;padding:0 var(--s4)" onclick="choose('${b.id}','${esc(s.name)}','${a.id}')" aria-label="Choose ${esc(a.cond)} for ${money(a.total)}">Choose</button>
+      </div>`).join('') : ''}` : ''}
+    </article>`; }).join('');
+}
+function packsTab(b, t) {
+  if (!b.packs.length) return `<div class="empty"><div class="em-ic">${ic('layers')}</div><h3>No packs</h3>
+    <p>Packs are alternative picks for the same parts. Ask the chat to build a cheaper or an all-new pack.</p></div>`;
+  const inUse = p => b.slots.every(s => !p.picks[s.name] || s.chosen === p.picks[s.name]);
+  return `<div class="section-label">Compare packs</div>` + b.packs.map((p, i) => {
+    const pt = total(b, p), d = pt - t, used = inUse(p);
+    const changes = b.slots.filter(s => p.picks[s.name] && p.picks[s.name] !== pick(s).id).map(s => { const it = s.items.find(x => x.id === p.picks[s.name]); return { s: s.name, it, d: it.total - pick(s).total }; });
+    return `<article class="card card-pad">
+      <div class="bc-row"><span class="bc-name">${esc(p.name)}</span><span class="bc-price num">${money(pt)}</span></div>
+      <div class="bc-row small muted"><span>${used ? 'Matches current picks' : `${signed(d)} vs current`}</span>${b.budget ? `<span class="od-nowrap">${pt <= b.budget ? money(b.budget - pt) + ' left' : money(pt - b.budget) + ' over'}</span>` : ''}</div>
+      ${changes.length ? `<ul class="pack-changes">${changes.map(c => `<li><span class="od-truncate">${esc(c.s)} → ${esc(c.it.cond)}</span><span class="num od-nowrap">${signed(c.d)}</span></li>`).join('')}</ul>` : ''}
+      <div style="display:flex;justify-content:flex-end;margin-top:var(--s3)">
+        ${used ? `<span class="in-use">${ic('check','s')}In use</span>` : `<button class="btn btn-tonal" onclick="applyPack('${b.id}',${i})">Use this pack</button>`}
+      </div>
+    </article>`; }).join('');
+}
+function applyPack(id, i) {
+  const b = state.budgets.find(x => x.id === id), p = b.packs[i], prev = b.slots.map(s => s.chosen);
+  b.slots.forEach(s => { if (p.picks[s.name]) s.chosen = p.picks[s.name]; }); b.edited = 'just now'; refresh();
+  toast(`Using “${esc(p.name)}” · ${money(total(b))}`, 'Undo', () => { b.slots.forEach((s, k) => s.chosen = prev[k]); refresh(); });
+}
+function choose(id, slot, itemId) {
+  const b = state.budgets.find(x => x.id === id), s = b.slots.find(x => x.name === slot), prev = s.chosen;
+  s.chosen = itemId; b.edited = 'just now'; state.openAlts[id + '/' + slot] = false; refresh();
+  toast(`${esc(slot)}: ${pick(s).cond.toLowerCase()} picked · ${money(total(b))}`, 'Undo', () => { s.chosen = prev; refresh(); });
+}
+function budgetMenu(id) {
+  sheet('', `<button class="menu-row" onclick="closeOverlay(()=>openBudgetSheet('${id}'))">${ic('edit')}Rename and set limit</button>
+    <button class="menu-row danger" onclick="closeOverlay(()=>confirmDelete('${id}'))">${ic('del')}Delete budget</button>`, 'Budget options');
+}
+
+/* ───────── Saved ───────── */
+function sparkline(s) {
+  const h = s.history, lo = Math.min(...h, s.target), hi = Math.max(...h), W = 88, H = 28;
+  const x = i => i / (h.length - 1) * W, y = v => H - (v - lo) / (hi - lo || 1) * H;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="30-day price: ${money(h[0])} to ${money(h[h.length-1])}, target ${money(s.target)}">
+    <line class="target" x1="0" x2="${W}" y1="${y(s.target).toFixed(1)}" y2="${y(s.target).toFixed(1)}"/>
+    <polyline class="line" points="${h.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>
+    <circle class="dot" cx="${W}" cy="${y(h[h.length-1]).toFixed(1)}" r="3"/></svg>`;
+}
+function savedList() {
+  const ss = state.saved, active = ss.filter(s => !s.paused);
+  const next = active.filter(s => s.nextMin != null).sort((a, b) => a.nextMin - b.nextMin)[0];
+  const order = [...ss].sort((a, b) => (b.deal && !b.paused) - (a.deal && !a.paused) || a.paused - b.paused);
+  return `
+  <header class="topbar root"><h1 class="od-fill" tabindex="-1">Saved</h1></header>
+  <div class="od-scroll scroll-body">
+    ${ss.length ? `
+    <div class="card card-pad" style="margin-top:var(--s1)">
+      <div class="hunt-strip">
+        <span class="hunt-ic ${active.length ? 'live' : ''}">${ic('radar','s')}</span>
+        <div class="od-fill"><div style="font-weight:600">${active.length} hunt${active.length !== 1 ? 's' : ''} running</div>
+          <div class="small muted od-truncate">${next ? `Next ${fmtIn(next.nextMin)} · ${esc(next.title)}` : 'All hunts paused'}</div></div>
+        <button class="btn btn-text" id="runNow" onclick="runNow(this)" ${active.length ? '' : 'disabled'}>Run now</button>
+      </div>
+    </div>
+    <div class="section-label">${ss.length} saved item${ss.length > 1 ? 's' : ''}</div>
+    ${order.map(savedCard).join('')}` : `
+    <div class="empty"><div class="em-ic">${ic('bookmarks')}</div><h3>Nothing saved yet</h3>
+      <p>Save a listing from the chat and Yasui will keep hunting it in the background.</p><a class="btn btn-tonal" href="#/chat">Open chat</a></div>`}
+  </div>`;
+}
+function savedCard(s) {
+  const deal = s.deal && !s.paused;
+  const status = s.paused ? `${ic('pause','xs')}PAUSED` : deal ? `${ic('bolt','xs')}DEAL FOUND` : `${ic('radar','xs')}HUNTING`;
+  const meta = s.paused ? `Paused · last checked ${s.last}` : `${fmtEvery(s.every)} · next ${fmtIn(s.nextMin)}`;
+  return `<article class="card card-pad ${s.paused ? 'is-paused' : ''}">
+    <div class="od-row-top" style="--od-gap:12px">
+      <span class="thumb l">${img(s.img, s.title)}</span>
+      <div class="od-fill">
+        <div class="s-status ${deal ? 'deal' : ''}">${status}</div>
+        <div class="s-title od-clamp-2" style="margin-top:2px">${esc(s.title)}</div>
+      </div>
+    </div>
+    ${deal ? `<button class="highlight deal-link" onclick="openDeal('${s.id}')" aria-label="View deal: ${money(s.best)} for ${esc(s.title)}">
+        <span class="od-fill"><span class="num od-nowrap" style="display:block;font-weight:600">${money(s.best)} · −${belowAvg(s)}% vs avg</span>
+        <span class="hl-sub od-truncate" style="display:block">${esc(s.cond)} · Jev ${s.score.toFixed(1)}</span></span>
+        <span class="go">View${ic('expand','s').replace('class="ico s"','class="ico s" style="transform:rotate(-90deg)"')}</span>
+      </button>` : `
+    <div class="prices">
+      <div class="od-stat"><span class="small muted">Best seen</span><span class="best num">${money(s.best)}</span><span class="small muted od-nowrap">Target ${money(s.target)} · avg ${money(s.avg)}</span></div>
+      ${sparkline(s)}
+    </div>`}
+    <div class="s-foot">
+      <span class="s-meta">${ic('schedule','xs')}<span class="od-truncate">${meta}</span></span>
+      <span class="s-btns">
+        <button class="round-btn" aria-pressed="${s.paused}" onclick="togglePause('${s.id}', ${s.paused})" aria-label="${s.paused ? 'Resume' : 'Pause'} hunt for ${esc(s.title)}">${ic(s.paused ? 'radar' : 'pause', 's')}</button>
+        <a class="round-btn" href="#/saved/${s.id}/hunt" aria-label="Hunt settings for ${esc(s.title)}">${ic('edit', 's')}</a>
+      </span>
+    </div>
+  </article>`;
+}
+function togglePause(id, on) {
+  const s = state.saved.find(x => x.id === id); s.paused = !on; s.nextMin = on ? s.every * 60 : null; refresh();
+  toast(on ? `Hunt resumed · ${fmtEvery(s.every).toLowerCase()}` : 'Hunt paused. No searches will run.');
+}
+function runNow(btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spinner" aria-hidden="true"></span>Searching'; btn.setAttribute('aria-busy', 'true');
+  setTimeout(() => {
+    state.saved.filter(s => !s.paused).forEach(s => { s.last = 'just now'; s.nextMin = s.every * 60; });
+    const mx = state.saved.find(s => s.id === 'mx');
+    if (mx && !state.hunted && !mx.paused) {
+      state.hunted = true;
+      Object.assign(mx, { best:52, score:9.6, cond:'New · open box', deal:true }); mx.history = [...mx.history.slice(1), 52];
+      refresh(); headsUp(mx); setTimeout(() => toast('Telegram message sent'), 900);
+    } else { refresh(); toast(`No new deals · ${state.saved.filter(s => !s.paused).length} hunts checked`); }
+  }, 1500);
+}
+
+/* ───────── Hunt settings ───────── */
+let draft = null;
+function huntSettings(id) {
+  const s = state.saved.find(x => x.id === id);
+  if (!s) return `<header class="topbar"><a class="icon-btn" href="#/saved" aria-label="Back">${ic('back')}</a><h1 tabindex="-1">Hunt settings</h1></header><div class="od-scroll"><div class="empty"><h3>This item is gone</h3><a class="btn btn-tonal" href="#/saved">Back to saved</a></div></div>`;
+  if (!draft || draft.id !== id) draft = JSON.parse(JSON.stringify(s));
+  const d = draft, lim = dealLimit(d);
+  const modes = [
+    ['target', 'Below my target price', 'Total with shipping at or under your target'],
+    ['pct', 'Well below the average', 'A set % under the 30-day average'],
+    ['score', 'High AI score', 'Jev rates the listing at or above a score'],
+  ];
+  const conds = ['New','Like new','Used','Refurbished'];
+  const rule = d.mode === 'score' ? `any listing scored ${d.minScore.toFixed(1)}+` : `${money(lim)} or less`;
+  return `
+  <header class="topbar">
+    <a class="icon-btn" href="#/saved" aria-label="Back to saved" onclick="draft=null">${ic('back')}</a>
+    <h1 class="od-fill" tabindex="-1">Hunt settings</h1>
+    <button class="icon-btn muted" aria-label="Remove from saved" onclick="confirmUnsave('${d.id}')">${ic('del')}</button>
+  </header>
+  <div class="od-scroll scroll-body">
+    <div class="product-head">
+      <span class="thumb l">${img(d.img, d.title)}</span>
+      <div class="od-fill"><div class="s-title od-clamp-2">${esc(d.title)}</div>
+        <div class="small muted">30-day avg <span class="num od-nowrap">${money(d.avg)}</span> · best <span class="num od-nowrap">${money(d.best)}</span></div></div>
+    </div>
+
+    <div class="section-label">Check eBay</div>
+    <div class="seg" role="radiogroup" aria-label="Search frequency">
+      ${[1,3,6,12,24].map(f => `<button role="radio" aria-checked="${d.every === f}" onclick="draft.every=${f};refresh()">${d.every === f ? ic('check','xs') : ''}${f}h</button>`).join('')}
+    </div>
+    <p class="hint">${fmtEvery(d.every)}. Each run searches eBay and scores listings with Jev, using your Zen balance.</p>
+
+    <div class="section-label">Alert me when</div>
+    <div role="radiogroup" aria-label="Alert rule">
+      ${modes.map(([k, t, desc]) => `<div class="radio-row" role="radio" tabindex="0" aria-checked="${d.mode === k}" onclick="draft.mode='${k}';refresh()" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();draft.mode='${k}';refresh()}">
+        <span class="radio"></span><div class="od-fill"><div class="rt">${t}</div><div class="rd">${desc}</div></div></div>`).join('')}
+    </div>
+    <div class="field" style="margin-top:var(--s2)">
+      ${d.mode === 'target' ? `<label for="target">Target price <span aria-hidden="true">*</span></label>
+        <div class="input-wrap" id="targetWrap"><span class="muted">$</span><input id="target" inputmode="decimal" value="${d.target}" aria-required="true" aria-describedby="targetErr" onblur="validateTarget(this)"></div>
+        <div id="targetErr" aria-live="polite"></div>` : ''}
+      ${d.mode === 'pct' ? `<label for="pct">At least this much under average</label>
+        <div class="range-row"><input type="range" id="pct" min="5" max="50" step="1" value="${d.pct}" oninput="draft.pct=+this.value;document.getElementById('pctVal').textContent=this.value+'%'" onchange="refresh()"><span class="range-val num" id="pctVal">${d.pct}%</span></div>` : ''}
+      ${d.mode === 'score' ? `<label for="score">Minimum Jev score</label>
+        <div class="range-row"><input type="range" id="score" min="7" max="10" step="0.1" value="${d.minScore}" oninput="draft.minScore=+this.value;document.getElementById('scVal').textContent=(+this.value).toFixed(1)" onchange="refresh()"><span class="range-val num" id="scVal">${d.minScore.toFixed(1)}</span></div>` : ''}
+    </div>
+    <div class="highlight" style="margin:var(--s3) var(--s4) 0" role="status">
+      <div style="font-weight:600">You’ll be alerted for ${rule}</div>
+      <div class="hl-sub">Only listings that pass the filters below count.</div>
+    </div>
+
+    <div class="section-label">Filters</div>
+    <div class="field"><span class="flabel">Condition</span>
+      <div class="od-cluster" style="margin-top:var(--s2)" role="group" aria-label="Condition">
+        ${conds.map(c => { const on = d.conds.includes(c); return `<button class="chip" aria-pressed="${on}" onclick="toggleCond('${c}')">${on ? ic('check','s') : ''}${c}</button>`; }).join('')}
+      </div>
+      ${d.conds.length ? '' : `<div class="err">${ic('error','xs')}Pick at least one condition or the hunt won’t find anything.</div>`}
+    </div>
+    <label class="setting" style="margin-top:var(--s2)"><span class="ic">${ic('ship')}</span><div class="od-fill"><div class="tt">Ships to my courier</div><div class="td">Skip listings that can’t ship to your zip code</div></div>
+      <input type="checkbox" role="switch" class="switch" ${d.ship ? 'checked' : ''} onchange="draft.ship=this.checked"></label>
+    <label class="setting"><span class="ic">${ic('ai')}</span><div class="od-fill"><div class="tt">Skip parts and accessories</div><div class="td">Jev drops spares, empty boxes and off-target results</div></div>
+      <input type="checkbox" role="switch" class="switch" ${d.noParts ? 'checked' : ''} onchange="draft.noParts=this.checked"></label>
+
+    <div class="section-label">Notify me</div>
+    <label class="setting"><span class="ic">${ic('send')}</span><div class="od-fill"><div class="tt">Telegram</div><div class="td">Uses the bot set up in More</div></div>
+      <input type="checkbox" role="switch" class="switch" ${d.tg ? 'checked' : ''} onchange="draft.tg=this.checked;refresh()"></label>
+    <label class="setting"><span class="ic">${ic('bell')}</span><div class="od-fill"><div class="tt">Phone notification</div><div class="td">High priority, with sound</div></div>
+      <input type="checkbox" role="switch" class="switch" ${d.push ? 'checked' : ''} onchange="draft.push=this.checked;refresh()"></label>
+    <label class="setting"><span class="ic">${ic('moon')}</span><div class="od-fill"><div class="tt">Quiet hours, 11 PM–8 AM</div><div class="td">Notification waits; Telegram still arrives</div></div>
+      <input type="checkbox" role="switch" class="switch" ${d.quiet ? 'checked' : ''} onchange="draft.quiet=this.checked"></label>
+    ${!d.tg && !d.push ? `<div class="err" style="margin:0 var(--s4)">${ic('warning','xs')}No alerts on. The hunt keeps running, but you’ll only see deals here.</div>` : ''}
+    ${d.tg ? `<div class="tg-preview" aria-label="Telegram message preview"><div class="tg-bubble">
+      <div class="tg-from">Yasui</div>
+      <b>Deal: ${esc(d.title)}</b>
+      ${d.mode === 'score' ? `Scored ${d.minScore.toFixed(1)}+ by Jev` : `${money(lim)} or less · −${Math.round((d.avg - lim) / d.avg * 100)}% vs avg ${money(d.avg)}`}<br>
+      Shipping to your courier included<br><span class="lnk">Open on eBay</span>
+      <span class="tg-time">11:00</span></div></div>` : ''}
+  </div>
+  <div class="bottom-bar">
+    <a class="btn btn-text" href="#/saved" onclick="draft=null">Cancel</a>
+    <button class="btn btn-filled od-fill" onclick="saveHunt(this)">Save</button>
+  </div>`;
+}
+function toggleCond(c) { const i = draft.conds.indexOf(c); i < 0 ? draft.conds.push(c) : draft.conds.splice(i, 1); refresh(); }
+function validateTarget(el) {
+  const v = parseFloat(String(el.value).replace(',', '.')), wrap = document.getElementById('targetWrap'), err = document.getElementById('targetErr');
+  let msg = '';
+  if (!el.value.trim() || isNaN(v)) msg = 'Enter a price in dollars, for example 1100.';
+  else if (v <= 0) msg = 'Target must be more than $0.';
+  else if (v > draft.avg * 1.5) msg = `That’s far above the ${money(draft.avg)} average. Lower it so the alert means something.`;
+  wrap.classList.toggle('invalid', !!msg); el.setAttribute('aria-invalid', !!msg);
+  err.innerHTML = msg ? `<div class="err">${ic('error','xs')}${msg}</div>` : '';
+  if (!msg && Math.round(v) !== draft.target) { draft.target = Math.round(v); refresh(); }
+  return !msg;
+}
+function saveHunt(btn) {
+  const inp = document.getElementById('target');
+  if (inp && !validateTarget(inp)) { inp.focus(); return; }
+  if (!draft.conds.length) { toast('Pick at least one condition'); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner" aria-hidden="true"></span>Saving';
+  setTimeout(() => {
+    draft.nextMin = draft.paused ? null : draft.every * 60;
+    state.saved[state.saved.findIndex(s => s.id === draft.id)] = draft; const d = draft; draft = null;
+    go('#/saved'); toast(`Hunt saved · next run ${fmtIn(d.nextMin)}`);
+  }, 800);
+}
+function confirmUnsave(id) {
+  const s = state.saved.find(x => x.id === id);
+  dialog('Remove from saved?', `Hunting for “${esc(s.title)}” stops and its price history is deleted.`, 'Remove', () => {
+    const i = state.saved.indexOf(s); state.saved.splice(i, 1); draft = null; go('#/saved');
+    toast('Removed from saved', 'Undo', () => { state.saved.splice(i, 0, s); refresh(); });
+  });
+}
+
+/* ───────── Other tabs (minimal, for navigation) ───────── */
+function searchScreen() {
+  return `<header class="topbar root"><h1 class="od-fill" tabindex="-1">Search</h1></header>
+  <div class="od-scroll scroll-body"><div class="field"><label for="q">Search eBay</label>
+    <div class="input-wrap" style="border-radius:28px">${ic('search')}<input id="q" placeholder="Model, brand or keyword"></div></div>
+    <div class="section-label">Recent</div>
+    <div class="od-cluster" style="padding:0 var(--s4)">${['RTX 4070 used','X100V','Steam Deck OLED','MX Master 3S'].map(r => `<button class="chip">${r}</button>`).join('')}</div></div>`;
+}
+function chatScreen() {
+  return `<header class="topbar root"><h1 class="od-fill" tabindex="-1">New chat</h1></header>
+  <div class="od-scroll"><div class="empty" style="padding-top:96px"><div class="em-ic">${ic('tag')}</div><h3>Tell me what you need</h3>
+    <p>I search eBay, compare the listings and tell you which one is worth it, shipping to your courier included.</p></div></div>
+  <div class="compose"><label for="msg" style="position:absolute;left:-9999px">Message</label><input id="msg" placeholder="Ask for a deal..."></div>`;
+}
+function moreScreen() {
+  return `<header class="topbar root"><h1 class="od-fill" tabindex="-1">More</h1></header>
+  <div class="od-scroll scroll-body">
+    <div class="section-label" style="margin-top:var(--s2)">Theme</div>
+    <div class="seg" role="radiogroup" aria-label="Theme">${[['dark','Dark'],['light','Light']].map(([k, l]) => `<button role="radio" aria-checked="${state.theme === k}" onclick="setTheme('${k}')">${state.theme === k ? ic('check','xs') : ''}${l}</button>`).join('')}</div>
+    <div class="section-label">Deal alerts</div>
+    <div class="setting"><span class="ic">${ic('send')}</span><div class="od-fill"><div class="tt">Telegram bot</div><div class="td">Connected · token stored encrypted</div></div></div>
+    <div class="setting"><span class="ic">${ic('bell')}</span><div class="od-fill"><div class="tt">Notifications</div><div class="td">Allowed · “Deals” channel</div></div></div>
+  </div>`;
+}
+function setTheme(t) { state.theme = t; document.documentElement.dataset.theme = t; refresh(); }
+
+/* ───────── Overlays ───────── */
+const overlays = document.getElementById('overlays');
+let restoreFocus = null;
+function closeOverlay(cb) {
+  const els = overlays.querySelectorAll('.scrim, .sheet, .dialog');
+  els.forEach(e => e.classList.add('out'));
+  document.removeEventListener('keydown', escClose);
+  setTimeout(() => { els.forEach(e => e.remove()); restoreFocus?.focus?.(); cb && cb(); }, 200);
+}
+function escClose(e) { if (e.key === 'Escape') closeOverlay(); }
+function mount(html) {
+  restoreFocus = document.activeElement;
+  overlays.insertAdjacentHTML('beforeend', `<div class="scrim" onclick="closeOverlay()"></div>` + html);
+  document.addEventListener('keydown', escClose);
+  setTimeout(() => overlays.querySelector('.sheet, .dialog')?.querySelector('input, button, a')?.focus(), 60);
+}
+function sheet(title, body, label) {
+  mount(`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(label || title)}"><div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-body">${title ? `<div class="od-row" style="margin-bottom:var(--s4)"><h2 class="od-fill">${title}</h2><button class="icon-btn muted" aria-label="Close" onclick="closeOverlay()">${ic('close')}</button></div>` : ''}${body}</div></div>`);
+}
+function dialog(title, text, okLabel, onOk) {
+  window.__ok = () => closeOverlay(onOk);
+  mount(`<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgT" aria-describedby="dlgD"><h2 id="dlgT">${title}</h2><p id="dlgD">${text}</p>
+    <div class="dialog-actions"><button class="btn btn-text" onclick="closeOverlay()">Cancel</button><button class="btn btn-danger" onclick="__ok()">${okLabel}</button></div></div>`);
+}
+let snackTimer;
+function toast(msg, action, fn) {
+  overlays.querySelector('.snackbar')?.remove(); clearTimeout(snackTimer);
+  window.__snack = () => { overlays.querySelector('.snackbar')?.remove(); fn && fn(); };
+  overlays.insertAdjacentHTML('beforeend', `<div class="snackbar" role="status"><span class="od-fill">${msg}</span>${action ? `<button onclick="__snack()">${action}</button>` : ''}</div>`);
+  snackTimer = setTimeout(() => { const s = overlays.querySelector('.snackbar'); if (s) { s.classList.add('out'); setTimeout(() => s.remove(), 150); } }, action ? 5000 : 3000);
+}
+function headsUp(s) {
+  overlays.querySelector('.headsup')?.remove();
+  overlays.insertAdjacentHTML('beforeend', `<button class="headsup" onclick="this.remove();openDeal('${s.id}')" aria-label="Notification: deal on ${esc(s.title)}. Open.">
+    <span class="app-ic">${ic('bolt','s')}</span>
+    <span class="od-fill"><span class="hm">Yasui · now</span><span class="ht">Deal: ${esc(s.title)}</span><span class="hb num">${money(s.best)} · −${belowAvg(s)}% vs avg · ${s.score.toFixed(1)}</span></span>
+    <span class="thumb" style="width:44px;height:44px">${img(s.img, '')}</span></button>`);
+  setTimeout(() => { const h = overlays.querySelector('.headsup'); if (h) { h.classList.add('out'); setTimeout(() => h.remove(), 200); } }, 6000);
+}
+function openDeal(id) {
+  const s = state.saved.find(x => x.id === id);
+  sheet('', `
+    <div class="deal-media">${img(s.img, s.title)}</div>
+    <div class="s-status deal">${ic('bolt','xs')}DEAL FOUND · ${s.last === 'just now' ? 'JUST NOW' : s.last.toUpperCase()}</div>
+    <h2 style="margin-top:4px">${esc(s.title)}</h2>
+    <div class="od-row" style="align-items:baseline;margin-top:var(--s2)"><span class="total num">${money(s.best)}</span><span class="small muted od-nowrap">avg ${money(s.avg)}</span></div>
+    <div class="listing-meta"><span class="tag ai">${ic('ai','xs')}${s.score.toFixed(1)}</span><span class="tag">${esc(s.cond)}</span><span class="tag">Shipping incl.</span></div>
+    <div class="highlight" style="margin-top:var(--s4)">
+      <div style="font-weight:600">Why it’s a deal</div>
+      <ul class="reasons">
+        <li>${ic('check','xs')}<span>${belowAvg(s)}% under the 30-day average (save ${money(s.avg - s.best)})</span></li>
+        <li>${ic('check','xs')}<span>${s.best <= s.target ? `Below your ${money(s.target)} target` : `${money(s.best - s.target)} above your ${money(s.target)} target`}</span></li>
+        <li>${ic('check','xs')}<span>Matches the model, not a part or accessory</span></li>
+      </ul>
+    </div>
+    <div class="od-stack" style="--od-gap:8px;margin-top:var(--s5)">
+      <button class="btn btn-filled block" onclick="closeOverlay(()=>toast('Opening listing on eBay…'))">${ic('open','s')}Open on eBay</button>
+      <button class="btn btn-outline block" onclick="closeOverlay(()=>pickBudget('${s.id}'))">Add to budget</button>
+      <button class="btn btn-text block" onclick="dismissDeal('${s.id}')">Dismiss, keep hunting</button>
+    </div>`, 'Deal found');
+}
+function dismissDeal(id) { const s = state.saved.find(x => x.id === id); closeOverlay(() => { s.deal = false; refresh(); toast('Deal dismissed. Still hunting.'); }); }
+function pickBudget(id) {
+  const s = state.saved.find(x => x.id === id);
+  sheet('Add to budget', `<p class="small muted" style="margin:0 0 var(--s2)">${esc(s.title)} · ${money(s.best)}</p>
+    ${state.budgets.map(b => { const t = total(b) + s.best;
+      return `<button class="pick-row" onclick="addToBudget('${s.id}','${b.id}')"><div class="od-fill"><div class="od-truncate" style="font-weight:500">${esc(b.name)}</div><div class="small muted">Would be ${money(t)}${b.budget ? ' of ' + money(b.budget) : ''}</div></div>${stateLine(b, t)}</button>`; }).join('')}`);
+}
+function addToBudget(sid, bid) {
+  const s = state.saved.find(x => x.id === sid), b = state.budgets.find(x => x.id === bid);
+  let slot = b.slots.find(x => x.name === 'Saved'); if (!slot) { slot = { name:'Saved', items:[], chosen:null }; b.slots.push(slot); }
+  const it = { id:'sv' + Date.now(), title:s.title, img:s.img, cond:s.cond, total:s.best, score:s.score };
+  slot.items.push(it); slot.chosen = it.id; b.edited = 'just now';
+  closeOverlay(() => { refresh(); toast(`Added to “${esc(b.name)}”`, 'View', () => go('#/budgets/' + b.id)); });
+}
+function openBudgetSheet(id) {
+  const b = id ? state.budgets.find(x => x.id === id) : null;
+  sheet(b ? 'Edit budget' : 'New budget', `
+    <form class="od-stack" style="--od-gap:16px" onsubmit="event.preventDefault();saveBudget(${b ? `'${b.id}'` : 'null'})" novalidate>
+      <div><label class="small muted" for="bName">Name *</label>
+        <div class="input-wrap" id="bNameWrap"><input id="bName" maxlength="40" value="${b ? esc(b.name) : ''}" placeholder="e.g. Video editing PC" onblur="vName()" aria-required="true" aria-describedby="bNameErr"></div>
+        <div id="bNameErr" aria-live="polite"></div></div>
+      <div><label class="small muted" for="bLimit">Limit (USD)</label>
+        <div class="input-wrap" id="bLimitWrap"><span class="muted">$</span><input id="bLimit" inputmode="decimal" value="${b?.budget ?? ''}" placeholder="Optional" onblur="vLimit()" aria-describedby="bLimitErr"></div>
+        <div id="bLimitErr" aria-live="polite"></div></div>
+      <button class="btn btn-filled block" type="submit">${b ? 'Save' : 'Create budget'}</button>
+    </form>`);
+}
+function setErr(w, e, m) { document.getElementById(w).classList.toggle('invalid', !!m); document.getElementById(e).innerHTML = m ? `<div class="err">${ic('error','xs')}${m}</div>` : ''; }
+function vName() { const m = document.getElementById('bName').value.trim() ? '' : 'Give it a name so you can find it later.'; setErr('bNameWrap', 'bNameErr', m); return !m; }
+function vLimit() { const r = document.getElementById('bLimit').value.trim(); const m = r && (isNaN(parseFloat(r)) || parseFloat(r) <= 0) ? 'Enter a number above 0, for example 1200.' : ''; setErr('bLimitWrap', 'bLimitErr', m); return !m; }
+function saveBudget(id) {
+  const okN = vName(), okL = vLimit();
+  if (!okN || !okL) { document.querySelector('.input-wrap.invalid input')?.focus(); return; }
+  const name = document.getElementById('bName').value.trim(), r = document.getElementById('bLimit').value.trim(), limit = r ? Math.round(parseFloat(r)) : null;
+  if (id) { Object.assign(state.budgets.find(x => x.id === id), { name, budget: limit, edited: 'just now' }); closeOverlay(() => { refresh(); toast('Budget updated'); }); }
+  else { const nid = 'b' + Date.now(); state.budgets.unshift({ id: nid, name, budget: limit, edited: 'just now', slots: [], packs: [] }); closeOverlay(() => go('#/budgets/' + nid)); }
+}
+function confirmDelete(id) {
+  const b = state.budgets.find(x => x.id === id);
+  dialog('Delete budget?', `“${esc(b.name)}”, its ${b.slots.length} parts and packs will be deleted. Saved items aren’t affected.`, 'Delete', () => {
+    const i = state.budgets.indexOf(b); state.budgets.splice(i, 1); go('#/budgets');
+    toast('Budget deleted', 'Undo', () => { state.budgets.splice(i, 0, b); refresh(); });
+  });
+}
+
+document.documentElement.dataset.theme = state.theme;
+if (!location.hash) history.replaceState(null, '', '#/budgets');
+render();
+</script>
+</body>
+</html>

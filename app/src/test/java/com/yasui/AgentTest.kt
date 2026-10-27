@@ -9,6 +9,10 @@ import com.yasui.data.agent.ShoppingAgent
 import com.yasui.data.agent.searchQueryFrom
 import com.yasui.data.agent.showItemsFrom
 import com.yasui.data.agent.systemPrompt
+import kotlinx.serialization.json.jsonPrimitive
+import com.yasui.data.opencode.jevRequest
+import com.yasui.data.agent.scoringQuery
+import com.yasui.data.builds.BuildStore
 import com.yasui.data.memory.MemoryStore
 import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayAuth
@@ -16,6 +20,10 @@ import com.yasui.data.ebay.EbayBrowse
 import com.yasui.data.ebay.EbayTokens
 import com.yasui.data.net.Endpoints
 import com.yasui.data.opencode.ChatApi
+import com.yasui.domain.Specs
+import com.yasui.domain.SellerRating
+import com.yasui.domain.Money
+import com.yasui.data.opencode.userText
 import com.yasui.data.opencode.ChatModel
 import com.yasui.data.opencode.JevScorer
 import com.yasui.data.opencode.LlmClient
@@ -124,7 +132,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.6, 0.6, 0.97))
         }
         val prefs = prefs(backgroundScope)
-        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs), scorer, NoWeb, prefs, memoryStore(), json)
+        val agent = browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), json) }
         val session = AgentSession()
 
         val events = agent.run(session, model("x"), "mini pc 16gb cheapest", emptyList()).toList()
@@ -178,7 +186,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
         }
         val prefs = prefs(backgroundScope)
-        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, web, prefs, memoryStore(), json)
+        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, web, prefs, memoryStore(), buildStore(b), json) }
 
         val events = agent.run(AgentSession(), model("x"), "gpu with most vram per dollar", emptyList()).toList()
 
@@ -216,7 +224,7 @@ class AgentTest {
         }
         val prefs = prefs(backgroundScope)
         val store = memoryStore()
-        val agent = ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, NoWeb, prefs, store, json)
+        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, store, buildStore(b), json) }
         val session = AgentSession()
         val events = agent.run(session, model("x"), "prefiero usado", emptyList()).toList()
 
@@ -226,6 +234,56 @@ class AgentTest {
         assertTrue(systems.all { "Prefiere usado" !in it }, "el mismo chat no ve el cambio (prompt congelado)")
         agent.run(AgentSession(), model("x"), "nuevo chat", emptyList()).toList()
         assertTrue("§ [1970-01-01] Prefiere usado" in systems.last(), "el siguiente chat sí")
+    }
+
+    @Test fun buildsAreEditedFromSeenListingsAndPickReachesTheModel() = runTest {
+        val gpu = Listing(
+            itemId = "v1|7|0", title = "RTX 3060 12GB", price = Money(BigDecimal("220"), "USD"), shipping = Money(BigDecimal("10"), "USD"),
+            calculatedShipping = false, condition = "Used", conditionId = 3000, seller = SellerRating(99.0, 10), locationCountry = "US",
+            imageUrl = null, url = "https://ebay.com/itm/7", buyingOptions = emptySet(), categories = emptyList(), specs = Specs(),
+        )
+        val prompts = mutableListOf<List<Turn>>()
+        var step = 0
+        val llm = object : LlmClient {
+            override fun stream(model: ChatModel, sessionId: String, system: String, turns: List<Turn>, tools: List<ToolSpec>): Flow<LlmEvent> {
+                prompts += turns.toList()
+                step++
+                return flowOf(when (step) {
+                    1 -> LlmEvent.Completed("", listOf(ToolCall("e", AgentTools.EDIT_BUILD,
+                        """{"operations":[{"action":"create","name":"PC gamer","budget_usd":900},{"action":"add_item","slot":"GPU","item_id":"v1|7|0","note":"12 GB"},{"action":"add_item","slot":"CPU","item_id":"nope"}]}""")))
+                    2 -> LlmEvent.Completed("", listOf(ToolCall("e2", AgentTools.EDIT_BUILD,
+                        """{"operations":[{"action":"create","name":"PC gamer","budget_usd":900},{"action":"add_item","slot":"GPU","item_id":"v1|7|0","note":"12 GB"}]}""")))
+                    else -> LlmEvent.Completed("Listo.", emptyList())
+                })
+            }
+        }
+        val scorer = object : Scorer {
+            override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
+        }
+        val prefs = prefs(backgroundScope)
+        val ebay = browse(backgroundScope, Endpoints(), prefs)
+        val store = buildStore(ebay)
+        val events = ShoppingAgent(llm, ebay, scorer, NoWeb, prefs, memoryStore(), store, json)
+            .run(AgentSession(), model("x"), "armemos una pc", emptyList(), pick = gpu).toList()
+
+        val firstResult = prompts[1].filterIsInstance<Turn.ToolResult>().single().content
+        assertTrue("was not seen" in firstResult, "un id no visto rechaza el lote entero")
+        val card = events.filterIsInstance<AgentEvent.Block>().map { it.block }.filterIsInstance<ChatBlock.BuildCard>().single()
+        assertEquals("PC gamer", card.build.name)
+        assertEquals(Money(BigDecimal("230"), "USD"), card.build.total, "total con envío")
+        assertEquals(1, store.load().count { it.name == "PC gamer" })
+        assertTrue("<user_pick>" in userText(prompts[0].filterIsInstance<Turn.User>().single()), "Mi elección viaja en el turno")
+    }
+
+    @Test fun jevScoresAgainstLookingForWhenGiven() {
+        assertEquals("CPU for a Lenovo P720", scoringQuery(Json.parseToJsonElement("""{"looking_for":" CPU for a Lenovo P720 ","items":[]}""").jsonObject, "quiero armar una P720"))
+        assertEquals("quiero armar una P720", scoringQuery(Json.parseToJsonElement("""{"items":[]}""").jsonObject, "quiero armar una P720"), "sin looking_for, el mensaje")
+        val relevance = jevRequest("CPU for a P720", Listing(
+            itemId = "x", title = "Xeon Gold 6134", price = Money(BigDecimal("50"), "USD"), shipping = null, calculatedShipping = false,
+            condition = null, conditionId = null, seller = SellerRating(null, null), locationCountry = null, imageUrl = null,
+            url = "u", buyingOptions = emptySet(), categories = emptyList(), specs = Specs(),
+        ))["questions"]!!.jsonObject["relevant"]!!.jsonObject["instructions"]!!.jsonPrimitive.content
+        assertTrue("part or component counts" in relevance, "una pieza cuenta si es lo que se busca")
     }
 
     @Test fun withoutKeyNoResearchTools() = runTest {
@@ -240,7 +298,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
         }
         val prefs = prefs(backgroundScope)
-        ShoppingAgent(llm, browse(backgroundScope, Endpoints(), prefs), scorer, NoWeb, prefs, memoryStore(), json)
+        browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), json) }
             .run(AgentSession(), model("x"), "hi", emptyList()).toList()
         assertTrue(AgentTools.WEB_SEARCH !in offered && AgentTools.SHOW_TABLE in offered)
     }
@@ -268,6 +326,7 @@ class AgentTest {
             TavilyClient(http, json, endpoints, secrets),
             prefs,
             memoryStore(),
+            buildStore(EbayBrowse(http, json, endpoints, tokens, prefs)),
             json,
         )
         val liveId = System.getenv("LIVE_MODEL") ?: "deepseek-v4.1-flash"
@@ -302,6 +361,8 @@ class AgentTest {
         override suspend fun search(query: String, domains: List<String>, recent: Boolean, max: Int) = ApiResult.Err(ApiError.NotConfigured)
         override suspend fun extract(urls: List<String>, focus: String?) = ApiResult.Err(ApiError.NotConfigured)
     }
+
+    private fun buildStore(ebay: EbayBrowse) = BuildStore(kotlin.io.path.createTempDirectory("builds").toFile(), json, { 0L }, ebay)
 
     private fun memoryStore() = MemoryStore(kotlin.io.path.createTempDirectory("mem").toFile(), json) { 0L }
 }

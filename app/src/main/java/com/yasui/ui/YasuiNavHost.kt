@@ -41,6 +41,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.yasui.R
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.filled.Bookmarks
+import com.yasui.ui.builds.BuildsScreen
+import com.yasui.ui.builds.BuildDetailScreen
+import androidx.compose.material.icons.outlined.RequestQuote
+import androidx.compose.material.icons.filled.RequestQuote
 import com.yasui.ui.chat.ChatScreen
 import com.yasui.ui.history.HistoryScreen
 import com.yasui.ui.memory.MemoryScreen
@@ -55,6 +61,11 @@ import kotlinx.serialization.Serializable
 @Serializable data object ChatDest
 @Serializable data object HistoryDest
 @Serializable data object ResultsDest
+@Serializable data object BuildsGraph
+@Serializable data object BuildsDest
+@Serializable data class BuildDest(val id: String)
+// La lista Guardados: el mismo detalle, sin id (se resuelve al abrir).
+@Serializable data object SavedDest
 @Serializable data object SettingsGraph
 @Serializable data object SettingsDest
 @Serializable data object MemoryDest
@@ -64,6 +75,8 @@ private data class TopLevel(val route: Any, val label: Int, val on: ImageVector,
 private val TopLevels = listOf(
     TopLevel(SearchDest, R.string.tab_search, Icons.Filled.Search, Icons.Outlined.Search),
     TopLevel(ChatGraph, R.string.tab_chat, Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
+    TopLevel(BuildsGraph, R.string.tab_builds, Icons.Filled.RequestQuote, Icons.Outlined.RequestQuote),
+    TopLevel(SavedDest, R.string.builds_saved, Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks),
     TopLevel(SettingsGraph, R.string.tab_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz),
 )
 
@@ -121,6 +134,7 @@ fun YasuiNavHost() {
                     SearchScreen(
                         onOpenSettings = { nav.navigateTopLevel(SettingsGraph) },
                         onOpenChat = { nav.navigateTopLevel(ChatGraph) },
+                        onOpenSaved = { nav.navigateTopLevel(SavedDest) },
                     )
                 }
                 // El historial vive dentro de la pestaña Chat: atrás vuelve al chat.
@@ -130,11 +144,18 @@ fun YasuiNavHost() {
                             onOpenSearch = { nav.navigateTopLevel(SearchDest) },
                             onOpenHistory = { nav.navigate(HistoryDest) },
                             onOpenResults = { nav.navigate(ResultsDest) },
+                            onOpenBuild = { nav.navigate(BuildDest(it)) },
                         )
                     }
                     composable<HistoryDest> { HistoryScreen(onBack = { nav.popBackStack() }, onOpened = { nav.popBackStack() }) }
                     composable<ResultsDest> { ResultsScreen(onBack = { nav.popBackStack() }, onAsk = { nav.popBackStack() }) }
                 }
+                // Presupuestos: lista y detalle; el chat también abre el detalle.
+                navigation<BuildsGraph>(startDestination = BuildsDest) {
+                    composable<BuildsDest> { BuildsScreen(onOpen = { nav.navigate(BuildDest(it)) }) }
+                    composable<BuildDest> { BuildDetailScreen(onBack = { nav.popBackStack() }, onOpenChat = { nav.navigateTopLevel(ChatGraph) }) }
+                }
+                composable<SavedDest> { BuildDetailScreen(onBack = null) }
                 // Memoria vive dentro de la pestaña Más: atrás vuelve a Ajustes.
                 navigation<SettingsGraph>(startDestination = SettingsDest) {
                     composable<SettingsDest> { SettingsScreen(onOpenMemory = { nav.navigate(MemoryDest) }) }

@@ -58,8 +58,9 @@ fun jevRequest(query: String, l: Listing): JsonObject = buildJsonObject {
             put("type", "noul")
             put(
                 "instructions",
-                "The listing is the complete product the shopper asked for, not a part, accessory, " +
-                    "or a different kind of product, and it meets the stated requirements",
+                "The listing is the kind of item the shopper is looking for and meets the stated requirements. " +
+                    "A part or component counts when that part is what the shopper wants (e.g. a CPU for their build); " +
+                    "an accessory, a spare part or a different kind of product does not count when they want the whole item",
             )
         }
         putJsonObject(Q_FIT) {

@@ -6,6 +6,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yasui.data.AgentPrefs
+import com.yasui.domain.BuildEdit
+import com.yasui.data.builds.BuildStore
 import com.yasui.data.AppearanceRepository
 import com.yasui.data.SearchHistory
 import com.yasui.data.chat.ChatDraft
@@ -100,6 +102,8 @@ data class SearchUiState(
 
 sealed interface SearchEvent {
     data class Attached(val added: Int, val total: Int) : SearchEvent
+    // Guardado en la lista Guardados; `full` = no cupo (6 por parte).
+    data class Saved(val full: Boolean) : SearchEvent
 }
 
 @HiltViewModel
@@ -109,6 +113,7 @@ class SearchViewModel @Inject constructor(
     private val recentListings: RecentListings,
     private val history: SearchHistory,
     private val appearance: AppearanceRepository,
+    private val builds: BuildStore,
     agent: AgentPrefs,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
@@ -207,6 +212,10 @@ class SearchViewModel @Inject constructor(
     }
 
     fun askAgent(l: Listing) = attach(listOf(l))
+
+    fun save(l: Listing) {
+        viewModelScope.launch { events.trySend(SearchEvent.Saved(full = builds.save(l) is BuildEdit.Rejected)) }
+    }
 
     private fun attach(listings: List<Listing>) {
         if (listings.isEmpty()) return
