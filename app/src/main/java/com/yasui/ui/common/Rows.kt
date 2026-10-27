@@ -83,9 +83,9 @@ fun EmptyState(
     icon: ImageVector,
     title: String,
     body: String,
+    modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
     Column(

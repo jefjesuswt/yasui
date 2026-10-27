@@ -246,7 +246,7 @@ private fun SeedSwatch(seed: Seed, selected: Boolean, onClick: () -> Unit, modif
         ) {
             // Blanco sobre la muestra: las tres semillas son tonos medios.
             if (selected) Icon(
-                Icons.Filled.Check, stringResource(R.string.selected),
+                Icons.Filled.Check, stringResource(R.string.item_selected),
                 tint = Color.White, modifier = Modifier.size(28.dp)
             )
         }

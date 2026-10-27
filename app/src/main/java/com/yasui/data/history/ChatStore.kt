@@ -4,7 +4,8 @@ import com.yasui.domain.ChatSummary
 import com.yasui.domain.SavedChat
 import com.yasui.domain.summarize
 import java.io.File
-import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,7 +83,8 @@ class ChatStore(private val dir: File, private val json: Json) {
         dir.mkdirs()
         val tmp = File(dir, f.name + ".tmp")
         tmp.writeText(text)
-        if (!tmp.renameTo(f)) throw IOException("no se pudo guardar ${f.name}")
+        // Files.move reemplaza también en Windows (renameTo no pisa un archivo existente).
+        Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }
 
     private fun chatFile(id: String) = File(dir, "$PREFIX${id.filter { it.isLetterOrDigit() || it == '-' }}.json")

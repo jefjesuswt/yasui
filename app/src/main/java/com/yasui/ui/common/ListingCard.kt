@@ -94,7 +94,7 @@ fun ListingCard(
                 modifier = Modifier.fillMaxSize(),
             )
             if (selected) Icon(
-                Icons.Filled.CheckCircle, stringResource(R.string.selected), tint = cs.primary,
+                Icons.Filled.CheckCircle, stringResource(R.string.item_selected), tint = cs.primary,
                 modifier = Modifier.align(Alignment.TopStart).padding(8.dp).background(cs.surface, CircleShape),
             )
             else if (score != null) ScoreBadge(score, Modifier.align(Alignment.TopStart).padding(8.dp))
@@ -191,7 +191,7 @@ fun ListingRow(
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (selected) Icon(
-                    Icons.Filled.CheckCircle, stringResource(R.string.selected), tint = cs.primary,
+                    Icons.Filled.CheckCircle, stringResource(R.string.item_selected), tint = cs.primary,
                     modifier = Modifier.align(Alignment.TopStart).padding(8.dp).background(cs.surface, CircleShape),
                 )
                 else if (score != null) ScoreBadge(score, Modifier.align(Alignment.TopStart).padding(6.dp))

@@ -26,7 +26,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -72,8 +75,8 @@ fun YasuiNavHost() {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination
-    val cfg = LocalConfiguration.current
-    val rail = cfg.screenWidthDp >= 600 || cfg.screenHeightDp < 480
+    val size = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.let { DpSize(it.width.toDp(), it.height.toDp()) } }
+    val rail = size.width >= 600.dp || size.height < 480.dp
     fun selected(t: TopLevel) = current?.hierarchy?.any { it.hasRoute(t.route::class) } == true
     Row(Modifier.fillMaxSize()) {
         if (rail) {

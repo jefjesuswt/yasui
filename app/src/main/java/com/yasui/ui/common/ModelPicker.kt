@@ -128,7 +128,7 @@ private fun ModelRow(m: ChatModel, selected: Boolean, onClick: () -> Unit) {
                 }
             }
         },
-        trailingContent = { if (selected) Icon(Icons.Filled.Check, stringResource(R.string.selected), tint = cs.primary) },
+        trailingContent = { if (selected) Icon(Icons.Filled.Check, stringResource(R.string.item_selected), tint = cs.primary) },
         colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
         modifier = Modifier
             .then(if (m.usable) Modifier.clickable(onClick = onClick) else Modifier.alpha(0.5f)),

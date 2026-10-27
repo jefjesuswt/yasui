@@ -46,31 +46,6 @@ All notable changes to this project are documented here. The format follows
   computed metrics), with the recommended row highlighted.
 - Sources block at the end of an answer that used web research.
 
-### Changed
-- Scores: an unsure answer from Jev moves the rating toward neutral and a
-  doubtful match moves it down (ADR 0002). Confident, relevant ratings are
-  unchanged.
-- The agent always answers in the app language (per-app language or the
-  system one) instead of drifting into English after tool results.
-- Landscape and wide screens use a navigation rail instead of the bottom
-  bar.
-- Chat redesign (v2, `docs/design/`): replies without a bubble, steps on one
-  collapsible line, picks as a card carousel with the best one marked,
-  comparison table that highlights the winning value per row, follow-up
-  suggestions from the agent, and a pill composer with attach button and
-  model chip. New attach sheet with recently seen listings.
-- Saved secrets (eBay client secret, OpenCode key) are never loaded back
-  into Settings: the field starts empty and shows only the last 4
-  characters, the eye toggle only reveals what is being typed, and saved
-  secrets can be deleted. Connection tests use the saved value internally.
-
-### Changed
-- Saved secrets (eBay client secret, OpenCode key) are never loaded back
-  into Settings: the field starts empty and shows only the last 4
-  characters, the eye toggle only reveals what is being typed, and saved
-  secrets can be deleted. Connection tests use the saved value internally.
-
-### Added
 - Chat tab with a shopping agent (OpenCode, streaming, tool calling): it
   runs several concrete eBay searches, reads listings to verify specs,
   shows its picks as cards scored 1-10 by Jev with a short reason, and
@@ -99,3 +74,22 @@ All notable changes to this project are documented here. The format follows
   total cost to the courier ZIP, parsed specs (RAM, storage, CPU) and a
   variations flag.
 - Cloudflare Worker for eBay Marketplace Account Deletion notifications.
+
+### Changed
+- Scores: an unsure answer from Jev moves the rating toward neutral and a
+  doubtful match moves it down (ADR 0002). Confident, relevant ratings are
+  unchanged.
+- The agent always answers in the app language (per-app language or the
+  system one) instead of drifting into English after tool results.
+- Landscape and wide screens use a navigation rail instead of the bottom
+  bar.
+- Chat redesign (v2, `docs/design/`): replies without a bubble, steps on one
+  collapsible line, picks as a card carousel with the best one marked,
+  comparison table that highlights the winning value per row, follow-up
+  suggestions from the agent, and a pill composer with attach button and
+  model chip. New attach sheet with recently seen listings.
+- Saved secrets (eBay client secret, OpenCode key) are never loaded back
+  into Settings: the field starts empty and shows only the last 4
+  characters, the eye toggle only reveals what is being typed, and saved
+  secrets can be deleted. Connection tests use the saved value internally.
+
