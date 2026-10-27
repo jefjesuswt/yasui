@@ -188,6 +188,7 @@ class HistoryTest {
         val again = ChatStore(dir, json)
         again.load()
         assertEquals(listOf("abc-1"), again.summaries.value!!.map { it.id }, "índice roto: se rehace")
+        assertTrue("\"version\"" in File(dir, "index.json").readText(), "y se guarda, para no rehacerlo en cada arranque")
 
         again.delete("abc-1")
         assertNull(again.get("abc-1"))

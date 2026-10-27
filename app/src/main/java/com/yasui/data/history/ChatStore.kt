@@ -34,7 +34,8 @@ class ChatStore(private val dir: File, private val json: Json) {
 
     suspend fun load() = io {
         if (_summaries.value != null) return@io
-        _summaries.value = readIndex() ?: rebuildIndex()
+        // Rehecho: se guarda para no reescribir todos los chats en cada arranque.
+        _summaries.value = readIndex() ?: rebuildIndex().also { publish(it) }
     }
 
     suspend fun get(id: String): SavedChat? = io { read(chatFile(id)) }
