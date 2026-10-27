@@ -1,6 +1,6 @@
 package com.yasui.data.builds
 
-import android.util.Log
+import com.yasui.data.JsonFile
 import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayBrowse
 import com.yasui.data.ebay.recheck
@@ -15,18 +15,12 @@ import com.yasui.domain.isStale
 import com.yasui.domain.refreshed
 import com.yasui.domain.savedBuild
 import java.io.File
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.util.UUID
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
@@ -41,6 +35,7 @@ class BuildStore(
     private val clock: Clock,
     private val ebay: EbayBrowse,
 ) {
+    private val file = JsonFile(File(dir, "builds.json"), ListSerializer(Build.serializer()), json)
     private val mutex = Mutex()
     private val _builds = MutableStateFlow<List<Build>?>(null)
     // null = aún sin leer del disco. Guardados siempre existe.
@@ -83,33 +78,15 @@ class BuildStore(
         }
     }
 
-    private suspend fun loaded(): List<Build> = _builds.value ?: withContext(Dispatchers.IO) {
-        val f = File(dir, FILE)
-        val list = f.takeIf { it.exists() }?.let {
-            try {
-                json.decodeFromString(ListSerializer(Build.serializer()), it.readText())
-            } catch (e: SerializationException) {
-                // Ilegible: se aparta (builds.json.bad) para no pisarlo y se empieza de cero.
-                Log.w(TAG, "presupuestos ilegibles, apartados: ${e.message}")
-                it.copyTo(File(dir, "$FILE.bad"), overwrite = true)
-                null
-            }
-        }.orEmpty()
+    private suspend fun loaded(): List<Build> = _builds.value ?: run {
+        val list = file.read().orEmpty()
         if (list.any { it.kind == BuildKind.SAVED }) list else list + savedBuild(UUID.randomUUID().toString(), clock.nowMs())
     }.also { _builds.value = it }
 
     private suspend fun publish(list: List<Build>) {
-        withContext(Dispatchers.IO) {
-            if (!dir.exists() && !dir.mkdirs()) throw IOException("no se pudo crear ${dir.name}")
-            val tmp = File(dir, "$FILE.tmp")
-            tmp.writeText(json.encodeToString(ListSerializer(Build.serializer()), list))
-            Files.move(tmp.toPath(), File(dir, FILE).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-        }
+        file.write(list)
         _builds.value = list
     }
 
-    private companion object {
-        const val FILE = "builds.json"
-        const val TAG = "YasuiBuilds"
-    }
+
 }

@@ -11,6 +11,9 @@ import com.yasui.data.builds.BuildStore
 import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayBrowse
 import com.yasui.data.history.ChatStore
+import com.yasui.data.hunts.DealAlerts
+import com.yasui.data.hunts.DealNotifier
+import com.yasui.data.hunts.HuntStore
 import com.yasui.data.memory.MemoryStore
 import com.yasui.data.opencode.JevScorer
 import com.yasui.data.opencode.LlmClient
@@ -42,6 +45,12 @@ object DataModule {
     @Singleton
     fun chats(@ApplicationContext ctx: Context, json: Json): ChatStore = ChatStore(File(ctx.filesDir, "chats"), json)
 
+    // Búsquedas en marcha (ADR 0005).
+    @Provides
+    @Singleton
+    fun hunts(@ApplicationContext ctx: Context, json: Json, clock: Clock): HuntStore =
+        HuntStore(File(ctx.filesDir, "hunts"), json, clock)
+
     // Presupuestos (ADR 0004): un archivo, solo en el teléfono.
     @Provides
     @Singleton
@@ -64,6 +73,9 @@ abstract class BindingsModule {
     // Jev hoy; Laya (ONNX en el teléfono) se enchufa aquí cuando exista.
     @Binds
     abstract fun scorer(impl: JevScorer): Scorer
+
+    @Binds
+    abstract fun dealAlerts(impl: DealNotifier): DealAlerts
 
     @Binds
     abstract fun llm(impl: OpenCodeChatClient): LlmClient

@@ -411,4 +411,6 @@
         <item quantity="one">%d saved item</item>
         <item quantity="other">%d saved items</item>
     </plurals>
+    <string name="deals_channel">Deals</string>
+    <string name="deal_found_title">Deal: %1$s</string>
 </resources>

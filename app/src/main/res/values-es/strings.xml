@@ -437,4 +437,6 @@
         <item quantity="many">%d guardados</item>
         <item quantity="other">%d guardados</item>
     </plurals>
+    <string name="deals_channel">Ofertas</string>
+    <string name="deal_found_title">Oferta: %1$s</string>
 </resources>
