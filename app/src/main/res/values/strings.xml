@@ -6,8 +6,6 @@
     <string name="close">Close</string>
     <string name="tab_search">Search</string>
     <string name="tab_more">More</string>
-    <string name="search_empty_title">Find a deal</string>
-    <string name="search_empty_body">Tap Search to look on eBay. Send the listings you like to the chat and the agent will compare and score them.</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="theme_system">System default</string>
@@ -552,4 +550,20 @@
     <string name="good_price">Cheaper than %1$d%% here</string>
     <string name="photo_attached">Attached photo</string>
     <string name="activity_searching_photo">Searching eBay with photo %1$d</string>
+    <string name="catalog_home_title">What are we looking for today?</string>
+    <string name="catalog_home_body">Search eBay or pick a shortcut. Totals include shipping.</string>
+    <string name="catalog_home_body_zip">Search eBay or pick a shortcut. Totals include shipping to %1$s.</string>
+    <string name="catalog_home_recent">Pick up where you left off</string>
+    <string name="catalog_home_seen">Seen recently</string>
+    <string name="catalog_home_explore">Explore</string>
+    <string name="catalog_home_ask_title">Not sure what to buy?</string>
+    <string name="catalog_home_ask_body">Tell Yasui what you need and it finds and scores the deals.</string>
+    <string name="explore_laptops">Laptops</string>
+    <string name="explore_mini_pcs">Mini PCs</string>
+    <string name="explore_gpus">Graphics cards</string>
+    <string name="explore_phones">Phones</string>
+    <string name="explore_cameras">Cameras</string>
+    <string name="explore_headphones">Headphones</string>
+    <string name="explore_consoles">Consoles</string>
+    <string name="explore_monitors">Monitors</string>
 </resources>

@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Catalog home instead of an empty screen: recent searches, listings seen
+  recently (in memory only), shortcuts by category and a card to ask Yasui.
 - Photos in the chat: attach from the camera or the gallery (up to 4 per
   message). Models with image input see them; any model can search eBay
   with them (`search_by_photo`). Photos stay on the phone, next to their

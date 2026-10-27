@@ -185,11 +185,13 @@ fun SearchScreen(
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val r = s.results) {
-                    Results.Idle -> EmptyState(
-                        icon = Icons.Filled.Search,
-                        title = stringResource(R.string.search_empty_title),
-                        body = stringResource(R.string.search_empty_body),
-                        modifier = Modifier.align(Alignment.Center),
+                    Results.Idle -> CatalogHome(
+                        recent = s.recent,
+                        seen = s.seen,
+                        courierZip = s.courierZip,
+                        onSearch = search,
+                        onOpen = { uri.openUri(it.url) },
+                        onAskYasui = onOpenChat,
                     )
                     Results.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                     is Results.Failed -> ErrorState(r.error, vm::retry, onOpenSettings, Modifier.align(Alignment.Center))

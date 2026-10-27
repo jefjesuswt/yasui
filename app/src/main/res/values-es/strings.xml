@@ -5,8 +5,6 @@
     <string name="close">Cerrar</string>
     <string name="tab_search">Buscar</string>
     <string name="tab_more">Más</string>
-    <string name="search_empty_title">Encuentra una oferta</string>
-    <string name="search_empty_body">Toca Buscar para buscar en eBay. Manda al chat los anuncios que te gusten y el agente los compara y puntúa.</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Predeterminado del sistema</string>
@@ -584,4 +582,20 @@
     <string name="good_price">Más barato que el %1$d%% aquí</string>
     <string name="photo_attached">Foto adjunta</string>
     <string name="activity_searching_photo">Buscando en eBay con la foto %1$d</string>
+    <string name="catalog_home_title">¿Qué buscamos hoy?</string>
+    <string name="catalog_home_body">Busca en eBay o toca un atajo. Los totales incluyen el envío.</string>
+    <string name="catalog_home_body_zip">Busca en eBay o toca un atajo. Los totales incluyen el envío a %1$s.</string>
+    <string name="catalog_home_recent">Retoma donde te quedaste</string>
+    <string name="catalog_home_seen">Vistos hace poco</string>
+    <string name="catalog_home_explore">Explora</string>
+    <string name="catalog_home_ask_title">¿No sabes qué comprar?</string>
+    <string name="catalog_home_ask_body">Cuéntale a Yasui qué necesitas y él busca y puntúa las ofertas.</string>
+    <string name="explore_laptops">Laptops</string>
+    <string name="explore_mini_pcs">Mini PCs</string>
+    <string name="explore_gpus">Tarjetas gráficas</string>
+    <string name="explore_phones">Teléfonos</string>
+    <string name="explore_cameras">Cámaras</string>
+    <string name="explore_headphones">Audífonos</string>
+    <string name="explore_consoles">Consolas</string>
+    <string name="explore_monitors">Monitores</string>
 </resources>

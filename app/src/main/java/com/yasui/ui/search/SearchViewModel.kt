@@ -100,6 +100,8 @@ data class SearchUiState(
     val results: Results = Results.Idle,
     val selection: Set<String> = emptySet(),
     val recent: List<String> = emptyList(),
+    // Anuncios vistos hace poco (RecentListings, solo memoria) para el inicio.
+    val seen: List<Listing> = emptyList(),
     val courierZip: String = "",
     val attached: Int = 0,
     val layout: CatalogLayout = CatalogLayout.GRID,
@@ -141,7 +143,10 @@ class SearchViewModel @Inject constructor(
     private var searchJob: Job? = null
 
     val state: StateFlow<SearchUiState> =
-        combine(ui, agent.settings, draft.attached, history.recent, appearance.appearance) { s, a, attached, recent, look ->
+        combine(
+            combine(ui, recentListings.items) { s, seen -> s.copy(seen = seen) },
+            agent.settings, draft.attached, history.recent, appearance.appearance,
+        ) { s, a, attached, recent, look ->
             s.copy(courierZip = a.courierZip, attached = attached.size, recent = recent, layout = look.catalogLayout)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ui.value)
 

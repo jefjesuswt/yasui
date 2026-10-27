@@ -93,6 +93,7 @@
 - ~~AliExpress~~: viable (affiliate API) but parked; eBay only for now
 
 ## Home (later)
+- [x] Catalog home (no search yet): recent searches, seen recently, category shortcuts, ask Yasui
 - [ ] Home screen with three blocks, each with its own UI: suggestions, recommendations and history (searches and chats)
 
 ## Stage 4: OpenCode with tool calling
