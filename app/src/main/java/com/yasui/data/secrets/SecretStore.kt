@@ -21,10 +21,14 @@ data class Secrets(
     val openCodeKey: String = "",
     // Búsqueda web del agente (Tavily).
     val tavilyKey: String = "",
+    // Avisos por Telegram (ADR 0005): token del bot y el chat que mandó /start.
+    val telegramToken: String = "",
+    val telegramChatId: Long? = null,
 ) {
     val hasEbay: Boolean get() = ebayClientId.isNotBlank() && ebayClientSecret.isNotBlank()
     val hasOpenCode: Boolean get() = openCodeKey.isNotBlank()
     val hasTavily: Boolean get() = tavilyKey.isNotBlank()
+    val hasTelegram: Boolean get() = telegramToken.isNotBlank() && telegramChatId != null
 }
 
 // Lo único que la UI ve de un secreto guardado: sus últimos 4 caracteres.
@@ -73,5 +77,18 @@ class SecretStore @Inject constructor(private val store: DataStore<Secrets>) {
 
     suspend fun clearTavily() {
         store.updateData { it.copy(tavilyKey = "") }
+    }
+
+    // Un token nuevo olvida el chat vinculado: hay que volver a mandar /start.
+    suspend fun saveTelegramToken(token: String) {
+        store.updateData { it.copy(telegramToken = token.trim(), telegramChatId = null) }
+    }
+
+    suspend fun saveTelegramChat(chatId: Long) {
+        store.updateData { it.copy(telegramChatId = chatId) }
+    }
+
+    suspend fun clearTelegram() {
+        store.updateData { it.copy(telegramToken = "", telegramChatId = null) }
     }
 }

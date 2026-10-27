@@ -17,6 +17,7 @@ import com.yasui.data.opencode.OpenCodePlan
 import com.yasui.data.opencode.ModelCatalog
 import com.yasui.data.opencode.SystemOneClient
 import com.yasui.data.research.TavilyClient
+import com.yasui.data.telegram.TelegramClient
 import com.yasui.data.secrets.SecretStore
 import com.yasui.data.secrets.Secrets
 import com.yasui.data.secrets.secretHint
@@ -69,6 +70,21 @@ data class OpenCodeForm(
     val hasKey: Boolean get() = newKey.isNotBlank() || keyStored
 }
 
+// Telegram: token (secreto) y el chat vinculado con /start.
+// `link`: Idle, Running (buscando el /start), Ok (vinculado) o Failed.
+data class TelegramForm(
+    val newToken: String = "",
+    val tokenHint: String? = null,
+    val tokenStored: Boolean = false,
+    val dirty: Boolean = false,
+    val botName: String? = null,
+    val linked: Boolean = false,
+    val check: Check = Check.Idle,
+    val link: Check = Check.Idle,
+    // No llegó ningún /start todavía.
+    val waitingStart: Boolean = false,
+)
+
 data class TavilyForm(
     val newKey: String = "",
     val keyHint: String? = null,
@@ -92,6 +108,7 @@ data class Forms(
     val ebay: EbayForm = EbayForm(),
     val openCode: OpenCodeForm = OpenCodeForm(),
     val tavily: TavilyForm = TavilyForm(),
+    val telegram: TelegramForm = TelegramForm(),
     val courier: CourierForm = CourierForm(),
     val modelId: String? = null,
     val models: ModelsState = ModelsState.Closed,
@@ -120,6 +137,7 @@ class SettingsViewModel @Inject constructor(
     private val chatProbe: ChatProbe,
     private val catalog: ModelCatalog,
     private val tavily: TavilyClient,
+    private val telegram: TelegramClient,
 ) : ViewModel(), SettingsActions {
 
     private val forms = MutableStateFlow(Forms())
@@ -134,8 +152,73 @@ class SettingsViewModel @Inject constructor(
             val s = secrets.secrets.first()
             val a = agent.settings.first()
             forms.update { initialForms(s, a) }
+            // El nombre del bot no se guarda: se pregunta a Telegram para el enlace t.me.
+            if (s.telegramToken.isNotBlank()) (telegram.botName(s.telegramToken) as? ApiResult.Ok)?.let { r ->
+                forms.update { it.copy(telegram = it.telegram.copy(botName = r.value)) }
+            }
         }
     }
+
+    // Telegram
+    override fun onTelegramToken(v: String) = forms.update {
+        it.copy(telegram = it.telegram.copy(newToken = v.trim(), dirty = true, check = Check.Idle))
+    }
+
+    // Guardar prueba el token (getMe) y, si sirve, lo guarda y olvida el chat anterior.
+    override fun saveTelegram() {
+        val token = forms.value.telegram.newToken.takeIf { it.isNotBlank() } ?: return
+        forms.update { it.copy(telegram = it.telegram.copy(check = Check.Running)) }
+        viewModelScope.launch {
+            when (val r = telegram.botName(token)) {
+                is ApiResult.Err -> forms.update { it.copy(telegram = it.telegram.copy(check = Check.Failed(r.error))) }
+                is ApiResult.Ok -> {
+                    secrets.saveTelegramToken(token)
+                    forms.update {
+                        it.copy(telegram = TelegramForm(tokenHint = secretHint(token), tokenStored = true, botName = r.value, check = Check.Ok))
+                    }
+                }
+            }
+        }
+    }
+
+    // Busca el /start que la persona le mandó al bot.
+    override fun linkTelegram() {
+        forms.update { it.copy(telegram = it.telegram.copy(link = Check.Running, waitingStart = false)) }
+        viewModelScope.launch {
+            val token = secrets.secrets.first().telegramToken
+            when (val r = telegram.startChat(token)) {
+                is ApiResult.Err -> forms.update { it.copy(telegram = it.telegram.copy(link = Check.Failed(r.error))) }
+                is ApiResult.Ok -> {
+                    val chat = r.value
+                    if (chat == null) forms.update { it.copy(telegram = it.telegram.copy(link = Check.Idle, waitingStart = true)) }
+                    else {
+                        secrets.saveTelegramChat(chat)
+                        forms.update { it.copy(telegram = it.telegram.copy(link = Check.Ok, linked = true)) }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun testTelegram() {
+        forms.update { it.copy(telegram = it.telegram.copy(check = Check.Running)) }
+        viewModelScope.launch {
+            val s = secrets.secrets.first()
+            val chat = s.telegramChatId ?: return@launch
+            val r = telegram.send(s.telegramToken, chat, testMessage())
+            forms.update { it.copy(telegram = it.telegram.copy(check = r.toCheck())) }
+        }
+    }
+
+    override fun forgetTelegram() = launch {
+        secrets.clearTelegram()
+        forms.update { it.copy(telegram = TelegramForm()) }
+    }
+
+    // ponytail: texto de prueba fijo en inglés y español según el idioma del sistema; sin Context aquí.
+    private fun testMessage() =
+        if (java.util.Locale.getDefault().language == "es") "Yasui está conectado: aquí te avisaré de las ofertas."
+        else "Yasui is connected: deal alerts will arrive here."
 
     override fun setThemeMode(mode: ThemeMode) = launch { appearance.setThemeMode(mode) }
     override fun setSeed(seed: Seed) = launch { appearance.setSeed(seed) }
@@ -343,6 +426,7 @@ fun initialForms(s: Secrets, a: AgentSettings): Forms = Forms(
         plan = a.plan,
     ),
     tavily = TavilyForm(keyHint = secretHint(s.tavilyKey), keyStored = s.hasTavily),
+    telegram = TelegramForm(tokenHint = secretHint(s.telegramToken), tokenStored = s.telegramToken.isNotBlank(), linked = s.telegramChatId != null),
     courier = CourierForm(a.courierCountry, a.courierZip),
     modelId = a.modelId,
 )

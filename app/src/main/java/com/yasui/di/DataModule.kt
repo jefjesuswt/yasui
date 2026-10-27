@@ -12,7 +12,7 @@ import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayBrowse
 import com.yasui.data.history.ChatStore
 import com.yasui.data.hunts.DealAlerts
-import com.yasui.data.hunts.DealNotifier
+import com.yasui.data.hunts.DealAlerter
 import com.yasui.data.hunts.HuntStore
 import com.yasui.data.memory.MemoryStore
 import com.yasui.data.opencode.JevScorer
@@ -75,7 +75,7 @@ abstract class BindingsModule {
     abstract fun scorer(impl: JevScorer): Scorer
 
     @Binds
-    abstract fun dealAlerts(impl: DealNotifier): DealAlerts
+    abstract fun dealAlerts(impl: DealAlerter): DealAlerts
 
     @Binds
     abstract fun llm(impl: OpenCodeChatClient): LlmClient

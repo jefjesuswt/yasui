@@ -526,4 +526,19 @@
         <item>Lets the agent read reviews and Reddit before searching eBay. You can skip it.</item>
         <item>Create a free account at tavily.com (1,000 searches a month) and paste the API key below.</item>
     </string-array>
+    <string name="telegram_deal">Deal for \"%1$s\". Open Yasui to see it.</string>
+    <string name="settings_telegram">Telegram alerts</string>
+    <string name="telegram_help">Deals from your hunts also arrive in Telegram, as a short message without listing details. Create a bot with @BotFather and paste its token. Stored encrypted on this phone only.</string>
+    <string name="telegram_token">Bot token</string>
+    <string name="telegram_token_ok">Telegram: token works</string>
+    <string name="telegram_your_bot">your bot</string>
+    <string name="telegram_send_start">Open %1$s in Telegram, send /start, then tap Link.</string>
+    <string name="telegram_open_bot">Open bot</string>
+    <string name="telegram_link">Link</string>
+    <string name="telegram_no_start">No /start yet. Send it to the bot and tap Link again.</string>
+    <string name="telegram_linked">Linked to your chat</string>
+    <string name="telegram_test">Send a test</string>
+    <string name="telegram_test_sent">Test message sent</string>
+    <string name="hunt_telegram">Telegram</string>
+    <string name="hunt_telegram_sub">Short message, only if Telegram is linked in More</string>
 </resources>

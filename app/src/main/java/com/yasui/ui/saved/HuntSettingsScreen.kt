@@ -153,6 +153,7 @@ private fun HuntForm(h: Hunt, onDraft: (Hunt?) -> Unit) {
     var conditions by rememberSaveable { mutableStateOf(h.query.conditions.map { it.name }.toSet()) }
     var notify by rememberSaveable { mutableStateOf(h.notify) }
     var quiet by rememberSaveable { mutableStateOf(h.quiet) }
+    var telegram by rememberSaveable { mutableStateOf(h.telegram) }
     val priceValue = price.trim().replace(',', '.').toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
     val valid = name.isNotBlank() && query.isNotBlank() && (kind != RuleKind.PRICE || priceValue != null)
     val rule = when (kind) {
@@ -161,7 +162,7 @@ private fun HuntForm(h: Hunt, onDraft: (Hunt?) -> Unit) {
         RuleKind.SCORE -> HuntRule.MinScore((score * 10).toInt() / 10.0)
     }
     val edited = h.copy(
-        name = name.trim(), everyHours = every, rule = rule, notify = notify, quiet = quiet,
+        name = name.trim(), everyHours = every, rule = rule, notify = notify, quiet = quiet, telegram = telegram,
         query = h.query.copy(q = query.trim(), conditions = conditions.map { ConditionGroup.valueOf(it) }.toSet()),
     )
     SideEffect { onDraft(if (valid) edited else null) }
@@ -228,6 +229,7 @@ private fun HuntForm(h: Hunt, onDraft: (Hunt?) -> Unit) {
             item { SectionLabel(stringResource(R.string.hunt_notify)) }
             item { SwitchRow(R.string.hunt_notify_phone, R.string.hunt_notify_phone_sub, notify) { notify = it } }
             item { SwitchRow(R.string.hunt_quiet, R.string.hunt_quiet_sub, quiet) { quiet = it } }
+            item { SwitchRow(R.string.hunt_telegram, R.string.hunt_telegram_sub, telegram) { telegram = it } }
         }
     }
 }

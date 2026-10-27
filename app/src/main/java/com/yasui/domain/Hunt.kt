@@ -47,6 +47,8 @@ import kotlinx.serialization.Serializable
     val notify: Boolean = true,
     // Entre 23:00 y 08:00 el aviso sale sin sonido.
     val quiet: Boolean = true,
+    // También por Telegram, si está vinculado (mensaje mínimo, sin datos del anuncio).
+    val telegram: Boolean = true,
     val paused: Boolean = false,
     val createdAt: Long,
     val lastRunAt: Long? = null,

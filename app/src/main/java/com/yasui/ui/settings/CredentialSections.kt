@@ -28,6 +28,8 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -114,6 +116,41 @@ fun TavilySection(form: TavilyForm, onKey: (String) -> Unit, onForgetKey: () -> 
             onTest = onTest,
             onSave = onSave,
         )
+    }
+}
+
+// Telegram: guardar el token (lo prueba con getMe), mandar /start al bot,
+// vincular y enviar una prueba. El token nunca vuelve a la UI.
+@Composable
+fun TelegramSection(
+    form: TelegramForm,
+    onToken: (String) -> Unit,
+    onSave: () -> Unit,
+    onLink: () -> Unit,
+    onTest: () -> Unit,
+    onForget: () -> Unit,
+) {
+    val uri = LocalUriHandler.current
+    FormColumn(help = stringResource(R.string.telegram_help)) {
+        SecretField(form.newToken, onToken, stringResource(R.string.telegram_token), form.tokenHint, form.tokenStored, onForget)
+        CheckLine(form.check, okText = stringResource(if (form.linked) R.string.telegram_test_sent else R.string.telegram_token_ok))
+        if (form.dirty && form.newToken.isNotBlank()) FilledTonalButton(onClick = onSave, enabled = form.check != Check.Running) { Text(stringResource(R.string.save)) }
+        if (form.tokenStored && !form.linked) {
+            Text(
+                stringResource(R.string.telegram_send_start, form.botName?.let { "@$it" } ?: stringResource(R.string.telegram_your_bot)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                form.botName?.let { name -> OutlinedButton(onClick = { uri.openUri("https://t.me/$name") }) { Text(stringResource(R.string.telegram_open_bot)) } }
+                FilledTonalButton(onClick = onLink, enabled = form.link != Check.Running) { Text(stringResource(R.string.telegram_link)) }
+            }
+            if (form.waitingStart) Text(stringResource(R.string.telegram_no_start), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            CheckLine(form.link, okText = stringResource(R.string.telegram_linked))
+        }
+        if (form.linked) {
+            Text(stringResource(R.string.telegram_linked), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            OutlinedButton(onClick = onTest, enabled = form.check != Check.Running) { Text(stringResource(R.string.telegram_test)) }
+        }
     }
 }
 
