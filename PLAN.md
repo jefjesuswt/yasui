@@ -49,9 +49,9 @@
 - [x] Snapshot frozen per chat; SOUL (personality) written by the user only, with a default seed
 - [x] Scan: invisible Unicode, injection phrasing, keys, eBay listings/item ids
 - [x] Settings → Memory: edit the three files, usage bar, clear
-- [ ] Verify on the phone: agent saves a preference, next chat uses it, editing in Settings
+- [x] Verified on a Pixel 9: agent saves a preference, next chat uses it, editing in Settings
 - [x] Welcome view like Gema (gInm): orb with rotating halo, greeting shimmer, "For you" (recent chats) + fixed suggestions, staggered tiles, pulsing placeholders
-- [ ] Verify the welcome view on the phone (light and dark)
+- [x] Welcome view verified on a Pixel 9
 
 ## Home (later)
 - [ ] Home screen with three blocks, each with its own UI: suggestions, recommendations and history (searches and chats)
@@ -90,3 +90,4 @@
 - [x] Request `POST_NOTIFICATIONS` (13+) on the first turn, only once
 - [x] Chat scroll: follow the bottom only when you are there; "jump to latest" button with a ring while writing
 - [x] Verified on a Pixel 9: permission, immediate notification, follow the bottom, button, minimizing without ANR
+- [x] Follow the bottom with the exact remaining distance (the giant scroll delta jumped to the first message when thinking started)

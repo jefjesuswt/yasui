@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- The chat no longer jumps to the first message when the agent starts
+  thinking.
 - The chat no longer jumps while the agent alternates between thinking and
   writing. It follows new content only when you are at the bottom; scrolled
   up, it stays put and a small button takes you back (with a ring while the
