@@ -2,6 +2,7 @@ package com.yasui.data.history
 
 import com.yasui.domain.ChatSummary
 import com.yasui.domain.SavedChat
+import com.yasui.domain.forDisk
 import com.yasui.domain.summarize
 import java.io.File
 import java.nio.file.Files
@@ -33,13 +34,14 @@ class ChatStore(private val dir: File, private val json: Json) {
 
     suspend fun load() = io {
         if (_summaries.value != null) return@io
-        _summaries.value = readIndex() ?: rebuildIndex()
+        // Rehecho: se guarda para no reescribir todos los chats en cada arranque.
+        _summaries.value = readIndex() ?: rebuildIndex().also { publish(it) }
     }
 
     suspend fun get(id: String): SavedChat? = io { read(chatFile(id)) }
 
     suspend fun save(chat: SavedChat) = io {
-        write(chatFile(chat.id), json.encodeToString(SavedChat.serializer(), chat))
+        write(chatFile(chat.id), json.encodeToString(SavedChat.serializer(), chat.forDisk()))
         val list = (current().filterNot { it.id == chat.id } + summarize(chat)).sortedByDescending { it.updatedAt }
         publish(list)
     }
@@ -65,10 +67,13 @@ class ChatStore(private val dir: File, private val json: Json) {
         null
     }
 
-    // Índice perdido o de otra versión: se rehace con los chats que se puedan leer.
+    // Índice perdido o de otra versión: se rehace con los chats que se puedan
+    // leer, y cada chat se reescribe limpio (v3: sin datos del vendedor).
     private fun rebuildIndex(): List<ChatSummary> =
         dir.listFiles { f -> f.name.startsWith(PREFIX) && f.name.endsWith(".json") }.orEmpty()
-            .mapNotNull { read(it)?.let(::summarize) }.sortedByDescending { it.updatedAt }
+            .mapNotNull { f ->
+                read(f)?.forDisk()?.also { write(f, json.encodeToString(SavedChat.serializer(), it)) }?.let(::summarize)
+            }.sortedByDescending { it.updatedAt }
 
     private fun read(f: File): SavedChat? = try {
         f.takeIf { it.exists() }?.readText()?.let { json.decodeFromString(SavedChat.serializer(), it) }
@@ -94,6 +99,6 @@ class ChatStore(private val dir: File, private val json: Json) {
 
     private companion object {
         const val PREFIX = "chat-"
-        const val INDEX_VERSION = 2
+        const val INDEX_VERSION = 3
     }
 }

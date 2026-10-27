@@ -1,6 +1,11 @@
 package com.yasui.domain
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 // Tema del chat: decide el icono en el historial.
 @Serializable enum class ChatTopic { GPU, MINI_PC, LAPTOP, MONITOR, PHONE, AUDIO, OTHER }
@@ -180,3 +185,52 @@ private const val GREAT_FROM = 8.0
 private const val GOOD_FROM = 6.5
 private const val MAX_THUMBS = 3
 private const val PREVIEW_CHARS = 160
+
+// Lo que va a disco: nada del vendedor (PLAN y la exención de Marketplace
+// Account Deletion). Fuera la valoración de cada anuncio guardado y las
+// claves seller_* de los resultados de herramientas que vio el modelo.
+fun SavedChat.forDisk(): SavedChat {
+    fun clean(l: Listing) = if (l.seller == NO_SELLER) l else l.copy(seller = NO_SELLER)
+    return copy(
+        messages = messages.map { m ->
+            when (m) {
+                is ChatMessage.User -> m.copy(attachments = m.attachments.map(::clean))
+                is ChatMessage.Agent -> m.copy(parts = m.parts.map { p ->
+                    if (p !is AgentPart.Block) p
+                    else AgentPart.Block(
+                        when (val b = p.block) {
+                            is ChatBlock.Products -> b.copy(items = b.items.map { it.copy(listing = clean(it.listing)) })
+                            is ChatBlock.Comparison -> b.copy(listings = b.listings.map(::clean))
+                            is ChatBlock.Results -> b.copy(items = b.items.map { it.copy(listing = clean(it.listing)) })
+                            else -> b
+                        }
+                    )
+                })
+            }
+        },
+        turns = turns.map { t ->
+            when (t) {
+                is Turn.User -> t.copy(attachments = t.attachments.map(::clean), pick = t.pick?.let(::clean))
+                is Turn.ToolResult -> t.copy(content = withoutSellerKeys(t.content))
+                is Turn.Assistant -> t
+            }
+        },
+    )
+}
+
+private val NO_SELLER = SellerRating(null, null)
+
+// Los resultados son JSON nuestro; si no lo fuera, no trae claves seller_*.
+fun withoutSellerKeys(content: String): String {
+    if ("\"seller_" !in content) return content
+    fun strip(e: JsonElement): JsonElement = when (e) {
+        is JsonObject -> JsonObject(e.filterKeys { !it.startsWith("seller_") }.mapValues { strip(it.value) })
+        is JsonArray -> JsonArray(e.map(::strip))
+        else -> e
+    }
+    return try {
+        strip(Json.parseToJsonElement(content)).toString()
+    } catch (e: SerializationException) {
+        content
+    }
+}
