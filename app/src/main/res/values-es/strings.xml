@@ -19,7 +19,7 @@
     <string name="seed_ocean">Océano</string>
     <string name="seed_meadow">Pradera</string>
     <string name="seed_dusk">Crepúsculo</string>
-    <string name="selected">Seleccionado</string>
+    <string name="item_selected">Seleccionado</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_about_app">Acerca de Yasui</string>
@@ -118,25 +118,27 @@
     <string name="score_irrelevant">No es lo que buscas</string>
     <string name="shipping_unknown">envío desconocido</string>
     <string name="shipping_free">envío gratis</string>
-    <string name="shipping_calculated">incl. %1$s de envío</string>
     <string name="shipping_included">incl. %1$s de envío</string>
     <string name="seller_feedback">%1$s positivo</string>
-    <string name="seller_feedback_count">%1$s positivo (%2$d)</string>
     <plurals name="attached_to_chat">
         <item quantity="one">%1$d añadido · %2$d en el chat</item>
         <item quantity="other">%1$d añadidos · %2$d en el chat</item>
+        <item quantity="many">%1$d añadidos · %2$d en el chat</item>
     </plurals>
     <plurals name="selected_count">
         <item quantity="one">%d seleccionado</item>
         <item quantity="other">%d seleccionados</item>
+        <item quantity="many">%d seleccionados</item>
     </plurals>
     <plurals name="results_count">
         <item quantity="one">%d resultado</item>
         <item quantity="other">%d resultados</item>
+        <item quantity="many">%d resultados</item>
     </plurals>
     <plurals name="similar_count">
         <item quantity="one">%d anuncio similar</item>
         <item quantity="other">%d anuncios similares</item>
+        <item quantity="many">%d anuncios similares</item>
     </plurals>
     <string name="back">Atrás</string>
     <string name="search_for">Buscar “%1$s”</string>
@@ -171,19 +173,23 @@
     <plurals name="activity_scoring">
         <item quantity="one">Puntuando %d anuncio con IA</item>
         <item quantity="other">Puntuando %d anuncios con IA</item>
+        <item quantity="many">Puntuando %d anuncios con IA</item>
     </plurals>
     <string name="show_steps">Ver pasos</string>
     <plurals name="summary_searches">
         <item quantity="one">%d búsqueda</item>
         <item quantity="other">%d búsquedas</item>
+        <item quantity="many">%d búsquedas</item>
     </plurals>
     <plurals name="summary_reads">
         <item quantity="one">%d anuncio leído</item>
         <item quantity="other">%d anuncios leídos</item>
+        <item quantity="many">%d anuncios leídos</item>
     </plurals>
     <plurals name="summary_steps">
         <item quantity="one">%d paso</item>
         <item quantity="other">%d pasos</item>
+        <item quantity="many">%d pasos</item>
     </plurals>
     <string name="my_picks">Mis elecciones</string>
     <string name="best_pick">Recomendada</string>
