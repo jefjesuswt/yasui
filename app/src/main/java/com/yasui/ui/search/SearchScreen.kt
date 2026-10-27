@@ -106,7 +106,7 @@ import kotlinx.coroutines.launch
 // completa con el historial.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, onOpenBuilds: () -> Unit, vm: SearchViewModel = hiltViewModel()) {
+fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, onOpenSaved: () -> Unit, vm: SearchViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
     val res = LocalResources.current
@@ -128,7 +128,7 @@ fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, onOpenBuild
                         res.getString(if (e.full) R.string.saved_full else R.string.saved_listing),
                         actionLabel = res.getString(R.string.view_builds),
                     )
-                    if (r == SnackbarResult.ActionPerformed) onOpenBuilds()
+                    if (r == SnackbarResult.ActionPerformed) onOpenSaved()
                 }
             }
         }

@@ -3,12 +3,11 @@ package com.yasui.ui.builds
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
 import com.yasui.data.builds.BuildStore
 import com.yasui.domain.Build
 import com.yasui.domain.BuildEdit
+import com.yasui.domain.BuildKind
 import com.yasui.domain.BuildOp
-import com.yasui.ui.BuildDest
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -38,16 +37,20 @@ class BuildDetailViewModel @Inject constructor(
     private val store: BuildStore,
     saved: SavedStateHandle,
 ) : ViewModel() {
-    private val id = saved.toRoute<BuildDest>().id
+    // BuildDest trae "id"; SavedDest no trae nada y se abre Guardados.
+    private val routeId: String? = saved.get<String>("id")
+    private val resolved = MutableStateFlow(routeId)
+    private val id: String get() = resolved.value.orEmpty()
     private val ui = MutableStateFlow(BuildDetailUiState())
 
-    val state: StateFlow<BuildDetailUiState> = combine(ui, store.builds) { s, all ->
-        s.copy(build = all?.firstOrNull { it.id == id }, loading = s.loading || all == null)
+    val state: StateFlow<BuildDetailUiState> = combine(ui, store.builds, resolved) { s, all, id ->
+        s.copy(build = all?.firstOrNull { it.id == id }, loading = s.loading || all == null || id == null)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BuildDetailUiState())
 
     init {
         viewModelScope.launch {
-            store.load()
+            val all = store.load()
+            if (resolved.value == null) resolved.value = all.first { it.kind == BuildKind.SAVED }.id
             ui.update { it.copy(loading = false, refreshing = true) }
             val o = store.open(id)
             ui.update { it.copy(refreshing = false, removed = o?.removed ?: 0, stale = o?.stale ?: false) }

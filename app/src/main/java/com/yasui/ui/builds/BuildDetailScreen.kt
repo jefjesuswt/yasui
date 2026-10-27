@@ -64,7 +64,8 @@ import com.yasui.ui.common.YasuiScaffold
 import com.yasui.ui.common.formatMoney
 
 @Composable
-fun BuildDetailScreen(onBack: () -> Unit, vm: BuildDetailViewModel = hiltViewModel()) {
+// `onBack` null = pestaña de primer nivel (Guardados), sin flecha.
+fun BuildDetailScreen(onBack: (() -> Unit)?, vm: BuildDetailViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -81,7 +82,7 @@ fun BuildDetailScreen(onBack: () -> Unit, vm: BuildDetailViewModel = hiltViewMod
     YasuiScaffold(
         title = if (saved) stringResource(R.string.builds_saved) else b?.name.orEmpty(),
         snack = snack,
-        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+        navigationIcon = onBack?.let { back -> { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } } },
         actions = {
             if (b != null && !saved) {
                 IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.build_edit)) }
@@ -100,7 +101,7 @@ fun BuildDetailScreen(onBack: () -> Unit, vm: BuildDetailViewModel = hiltViewMod
         onDismissRequest = { deleting = false },
         title = { Text(stringResource(R.string.build_delete_title)) },
         text = { Text(stringResource(R.string.build_delete_body)) },
-        confirmButton = { TextButton(onClick = { deleting = false; vm.delete(onBack) }) { Text(stringResource(R.string.delete)) } },
+        confirmButton = { TextButton(onClick = { deleting = false; vm.delete { onBack?.invoke() } }) { Text(stringResource(R.string.delete)) } },
         dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }

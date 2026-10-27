@@ -60,7 +60,8 @@
 - [x] Agent tools: list builds, read one, edit in batches (create, add/remove item, add/rename pack, set budget); available in any chat
 - [x] Chat block: build card (slots, totals per pack, budget bar) and pack comparison
 - [x] Builds tab in the navbar (Search · Chat · Builds · More): list, detail, edit by hand, open in eBay
-- [x] "Saved" list for single listings (replaces a separate favorites feature)
+- [x] "Saved" list for single listings (replaces a separate favorites feature), in its own navbar tab (Search · Chat · Budgets · Saved · More)
+- [ ] Redesign the Budgets screens (list and detail) from an Open Design proposal
 - [x] "My pick": tap any card in a carousel to mark it as the user's choice (one per carousel, saved with the chat), shown next to the agent's best pick
 - [x] The next turn tells the agent which listing the user picked; it starts from it and may ask why when it differs from its own pick
 - [ ] A clear pattern in the user's picks may go to the `user` memory as a preference (never the listing itself)

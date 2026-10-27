@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -25,7 +24,6 @@ import com.yasui.domain.Build
 import com.yasui.domain.BuildKind
 import com.yasui.ui.common.EmptyState
 import com.yasui.ui.common.LeadingCircle
-import com.yasui.ui.common.SectionLabel
 import com.yasui.ui.common.YasuiListRow
 import com.yasui.ui.common.YasuiScaffold
 import com.yasui.ui.common.formatMoney
@@ -44,7 +42,7 @@ class BuildsViewModel @Inject constructor(private val store: BuildStore) : ViewM
     }
 }
 
-// Pestaña Presupuestos: Guardados primero, luego por último cambio.
+// Pestaña Presupuestos: por último cambio.
 @Composable
 fun BuildsScreen(onOpen: (String) -> Unit, vm: BuildsViewModel = hiltViewModel()) {
     val builds by vm.builds.collectAsStateWithLifecycle()
@@ -58,20 +56,9 @@ fun BuildsContent(builds: List<Build>?, onOpen: (String) -> Unit) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
             return@YasuiScaffold
         }
-        val saved = builds.firstOrNull { it.kind == BuildKind.SAVED }
+        // Guardados tiene su propia pestaña.
         val projects = builds.filter { it.kind == BuildKind.PROJECT }.sortedByDescending { it.updatedAt }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            saved?.let { s ->
-                item(key = s.id) {
-                    YasuiListRow(
-                        title = stringResource(R.string.builds_saved),
-                        subtitle = pluralStringResource(R.plurals.build_items, s.items.size, s.items.size),
-                        leading = { LeadingCircle(Icons.Outlined.Bookmarks) },
-                        onOpen = { onOpen(s.id) },
-                    )
-                }
-            }
-            item(key = "label") { SectionLabel(stringResource(R.string.tab_builds)) }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
             if (projects.isEmpty()) item(key = "empty") {
                 EmptyState(
                     icon = Icons.Outlined.RequestQuote,
