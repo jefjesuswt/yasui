@@ -486,4 +486,44 @@
     <string name="voice_prompt">What are you looking for?</string>
     <string name="voice_dictate">Dictate</string>
     <string name="voice_unavailable">Voice input is not available on this phone</string>
+    <string name="setup_step">Step %1$d of %2$d</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_later">Later</string>
+    <string name="setup_start">Start</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_finish">Done</string>
+    <string name="setup_done">Done</string>
+    <string name="setup_pick_model">Pick the chat model</string>
+    <string name="setup_welcome_title">Welcome to Yasui</string>
+    <string name="setup_welcome_body">Yasui finds the best eBay deals from a conversation. It runs on your phone with your own keys, which stay encrypted here. Setting it up takes a few minutes.</string>
+    <string name="setup_ebay_title">eBay keys</string>
+    <string name="setup_ebay_link">Open eBay Developers</string>
+    <string name="setup_opencode_title">OpenCode key</string>
+    <string name="setup_opencode_link">Open OpenCode</string>
+    <string name="setup_courier_title">Your courier</string>
+    <string name="setup_tavily_title">Web research (optional)</string>
+    <string name="setup_tavily_link">Open Tavily</string>
+    <string name="setup_group">Setup</string>
+    <string name="setup_row">Guided setup</string>
+    <string name="setup_row_sub">Get and test your keys step by step</string>
+    <string-array name="setup_ebay_steps">
+        <item>Sign in at developer.ebay.com with an eBay account and join the developer program (free).</item>
+        <item>Open Application Keysets and create a keyset in the Production column.</item>
+        <item>When eBay asks about account deletion notifications, choose that you do not keep eBay user data (exemption).</item>
+        <item>Copy the App ID (Client ID) and the Cert ID (Client secret) below, save and test the connection.</item>
+    </string-array>
+    <string-array name="setup_opencode_steps">
+        <item>Create an account at opencode.ai.</item>
+        <item>Choose Zen (pay per use) or Go (subscription). Jev scoring always uses your Zen balance.</item>
+        <item>Create an API key, paste it below, save and test.</item>
+        <item>Pick the model for the chat.</item>
+    </string-array>
+    <string-array name="setup_courier_steps">
+        <item>Enter the country and ZIP code of the courier that receives your packages.</item>
+        <item>eBay uses it to include the real shipping cost in every total.</item>
+    </string-array>
+    <string-array name="setup_tavily_steps">
+        <item>Lets the agent read reviews and Reddit before searching eBay. You can skip it.</item>
+        <item>Create a free account at tavily.com (1,000 searches a month) and paste the API key below.</item>
+    </string-array>
 </resources>

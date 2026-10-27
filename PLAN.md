@@ -83,8 +83,9 @@
 - ~~Telegram alerts~~: deferred; the license does not clearly allow sending listing data through a third party
 
 ## Stage 10: onboarding and input
-- [ ] Voice input in the composer (Android speech recognizer)
-- [ ] Guided first-run setup: eBay keys step by step with links and "Test connection", then OpenCode, courier
+- [x] Voice input in the composer (system speech recognizer, no mic permission; mic shows when the field is empty)
+- [x] Guided setup: welcome, eBay, OpenCode + model, courier, Tavily (optional), reusing the Settings forms; first run without keys, and from Settings → Guided setup
+- [ ] Verify voice and guided setup on the phone
 
 ## Other stores
 - ~~Amazon~~: Creators API needs Associates + 10 qualifying sales in 30 days; revisit if that changes

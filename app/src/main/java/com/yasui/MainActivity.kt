@@ -13,6 +13,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yasui.data.AppearanceRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import com.yasui.ui.setup.SetupScreen
+import com.yasui.data.secrets.SecretStore
+import com.yasui.data.AgentPrefs
 import com.yasui.data.hunts.DealNotifier
 import com.yasui.domain.Appearance
 import com.yasui.ui.YasuiNavHost
@@ -38,11 +43,19 @@ class MainActivity : ComponentActivity() {
             // null hasta la primera lectura de DataStore: así no parpadea el tema.
             val appearance by vm.appearance.collectAsStateWithLifecycle()
             val a = appearance ?: return@setContent
+            val setup by vm.needsSetup.collectAsStateWithLifecycle()
             YasuiTheme(
                 darkTheme = a.isDark(isSystemInDarkTheme()),
                 seed = a.seed,
                 dynamicColor = a.dynamic,
-            ) { YasuiNavHost(openSaved.intValue) }
+            ) {
+                // null = aún leyendo; así no asoma la app antes de la configuración guiada.
+                when (setup) {
+                    null -> Unit
+                    true -> SetupScreen(onDone = vm::finishSetup)
+                    false -> YasuiNavHost(openSaved.intValue)
+                }
+            }
         }
     }
 
@@ -56,9 +69,17 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// Solo el tema: lo demás vive en el ViewModel de cada destino.
+// El tema y si toca la configuración guiada; lo demás vive en el ViewModel de cada destino.
 @HiltViewModel
-class MainViewModel @Inject constructor(repo: AppearanceRepository) : ViewModel() {
+class MainViewModel @Inject constructor(repo: AppearanceRepository, private val agent: AgentPrefs, secrets: SecretStore) : ViewModel() {
     val appearance: StateFlow<Appearance?> =
         repo.appearance.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    // Primera vez sin claves: configuración guiada. Una vez terminada o saltada, no vuelve sola.
+    val needsSetup: StateFlow<Boolean?> = combine(agent.settings, secrets.secrets) { a, s -> !a.setupDone && (!s.hasEbay || !s.hasOpenCode) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun finishSetup() {
+        viewModelScope.launch { agent.markSetupDone() }
+    }
 }

@@ -28,6 +28,11 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Voice input in the chat: tap the mic when the field is empty to dictate.
+- Guided setup: step-by-step instructions and the same forms as Settings to
+  get and test the eBay and OpenCode keys, pick the chat model, set the
+  courier and, optionally, Tavily. It opens on first run without keys and
+  from Settings.
 - Hunts (ADR 0005): Yasui watches eBay in the background for a search and
   notifies the phone when a listing is at or below your price, gets a high
   Jev score, or is cheaper than most of the same search. Create them from a
@@ -96,6 +101,8 @@ All notable changes to this project are documented here. The format follows
 - Cloudflare Worker for eBay Marketplace Account Deletion notifications.
 
 ### Changed
+- Hunt settings: Save moved to the top bar; the Cancel button is gone (back
+  does that).
 - Yasui opens on the agent: the first tab is "Yasui", with the logo, and the
   catalog comes second.
 - The catalog connects to the rest: add a listing to a budget, hunt it, or

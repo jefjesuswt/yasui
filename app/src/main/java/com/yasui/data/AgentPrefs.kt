@@ -21,6 +21,8 @@ data class AgentSettings(
     val courierZip: String = "",
     // Ya se pidió el permiso de notificaciones (Android 13+): no insistir.
     val notificationsAsked: Boolean = false,
+    // La configuración guiada ya se terminó o se saltó.
+    val setupDone: Boolean = false,
 )
 
 // Validación por país. Solo EE. UU. tiene regla: 5 dígitos o ZIP+4.
@@ -38,6 +40,7 @@ class AgentPrefs @Inject constructor(private val store: DataStore<Preferences>) 
             courierCountry = p[COUNTRY] ?: "US",
             courierZip = p[ZIP] ?: "",
             notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
+            setupDone = p[SETUP_DONE] ?: false,
         )
     }
 
@@ -64,11 +67,16 @@ class AgentPrefs @Inject constructor(private val store: DataStore<Preferences>) 
         store.edit { it[NOTIFICATIONS_ASKED] = true }
     }
 
+    suspend fun markSetupDone() {
+        store.edit { it[SETUP_DONE] = true }
+    }
+
     private companion object {
         val PLAN = stringPreferencesKey("opencode_plan")
         val MODEL = stringPreferencesKey("model_id")
         val COUNTRY = stringPreferencesKey("courier_country")
         val ZIP = stringPreferencesKey("courier_zip")
         val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
+        val SETUP_DONE = booleanPreferencesKey("setup_done")
     }
 }
