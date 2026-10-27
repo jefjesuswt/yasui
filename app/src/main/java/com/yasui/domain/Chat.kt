@@ -42,6 +42,18 @@ sealed interface LlmEvent {
         val highlight: Int?,
         val note: String?,
     ) : ChatBlock
+    // Gráfico nativo. bar/line/radar usan `labels` + `series` (un valor por
+    // etiqueta); scatter usa `points`.
+    @Serializable data class Chart(
+        val kind: ChartKind,
+        val title: String?,
+        val labels: List<String> = emptyList(),
+        val series: List<ChartSeries> = emptyList(),
+        val points: List<ChartPoint> = emptyList(),
+        val xLabel: String? = null,
+        val yLabel: String? = null,
+        val note: String? = null,
+    ) : ChatBlock
     // Páginas que el agente consultó en este turno.
     @Serializable data class Sources(val items: List<WebSource>) : ChatBlock
     // Vista completa para decidir (pantalla Resultados). En el chat solo es una entrada.
@@ -81,6 +93,10 @@ sealed interface LlmEvent {
     val pros: List<String>,
     val cons: List<String>,
 )
+
+@Serializable enum class ChartKind { BAR, LINE, SCATTER, RADAR }
+@Serializable data class ChartSeries(val name: String, val values: List<Double>)
+@Serializable data class ChartPoint(val label: String, val x: Double, val y: Double)
 
 @Serializable data class WebSource(val title: String, val url: String)
 
