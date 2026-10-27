@@ -6,7 +6,8 @@ import kotlinx.serialization.json.JsonObject
 // Historial neutral (sin formato de proveedor): cada adaptador lo traduce a
 // chat/completions o a messages.
 @Serializable sealed interface Turn {
-    @Serializable data class User(val text: String, val attachments: List<Listing> = emptyList()) : Turn
+    // `pick`: anuncio que el usuario marcó como "Mi elección" antes de escribir.
+    @Serializable data class User(val text: String, val attachments: List<Listing> = emptyList(), val pick: Listing? = null) : Turn
     @Serializable data class Assistant(val text: String, val toolCalls: List<ToolCall> = emptyList()) : Turn
     @Serializable data class ToolResult(val callId: String, val name: String, val content: String) : Turn
 }
@@ -28,7 +29,10 @@ sealed interface LlmEvent {
 // Bloques ricos que el agente pide mostrar con sus herramientas.
 @Serializable sealed interface ChatBlock {
     // `followUps`: preguntas cortas que el agente propone para seguir.
-    @Serializable data class Products(val title: String?, val items: List<RatedListing>, val followUps: List<String> = emptyList()) : ChatBlock
+    // `userPick`: itemId que el usuario marcó como "Mi elección" (uno por carrusel).
+    @Serializable data class Products(val title: String?, val items: List<RatedListing>, val followUps: List<String> = emptyList(), val userPick: String? = null) : ChatBlock
+    // Presupuesto tras una edición del agente (copia del momento).
+    @Serializable data class BuildCard(val build: Build) : ChatBlock
     @Serializable data class Comparison(val title: String?, val listings: List<Listing>, val rows: List<ComparisonRow>) : ChatBlock
     // Tabla resumen libre (modelos, métricas): vive en el chat, sin otra pantalla.
     @Serializable data class Table(
@@ -110,4 +114,6 @@ sealed interface AgentEvent {
     @Serializable data class ReadingPage(val host: String) : ToolActivity
     // Guardó o cambió algo en la memoria (`user` o `memory`).
     @Serializable data class Remembering(val target: String) : ToolActivity
+    @Serializable data object ReadingBuilds : ToolActivity
+    @Serializable data class EditingBuild(val name: String) : ToolActivity
 }

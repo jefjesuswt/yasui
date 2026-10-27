@@ -26,10 +26,13 @@ import kotlinx.serialization.json.putJsonObject
 // Traducción historial neutral ⇄ formato de cada proveedor. Todo puro: la
 // red vive en ChatClient. Los parsers reciben el `data:` de cada evento SSE.
 
-// Adjuntos del catálogo: van como JSON compacto dentro del texto del usuario.
-fun userText(u: Turn.User): String =
-    if (u.attachments.isEmpty()) u.text
-    else u.text + "\n\n<attached_listings>\n" + compactListings(u.attachments) + "\n</attached_listings>"
+// Adjuntos del catálogo y "Mi elección": JSON compacto dentro del texto del usuario.
+fun userText(u: Turn.User): String {
+    var t = u.text
+    if (u.attachments.isNotEmpty()) t += "\n\n<attached_listings>\n" + compactListings(u.attachments) + "\n</attached_listings>"
+    if (u.pick != null) t += "\n\n<user_pick>\n" + compactListings(listOf(u.pick)) + "\n</user_pick>"
+    return t
+}
 
 // ---------- chat/completions (OpenAI compatible) ----------
 

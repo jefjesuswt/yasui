@@ -40,6 +40,11 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -260,6 +265,7 @@ private val ToolActivity.icon: ImageVector
         is ToolActivity.ResearchingWeb -> Icons.Filled.Public
         is ToolActivity.ReadingPage -> Icons.AutoMirrored.Filled.Article
         is ToolActivity.Remembering -> Icons.Filled.Bookmark
+        ToolActivity.ReadingBuilds, is ToolActivity.EditingBuild -> Icons.Outlined.RequestQuote
     }
 
 @Composable
@@ -273,11 +279,14 @@ private fun activityText(a: ToolActivity): String = when (a) {
         else stringResource(R.string.activity_web, a.query)
     is ToolActivity.ReadingPage -> stringResource(R.string.activity_page, a.host)
     is ToolActivity.Remembering -> stringResource(if (a.target == "user") R.string.activity_remember_user else R.string.activity_remember_notes)
+    ToolActivity.ReadingBuilds -> stringResource(R.string.activity_reading_builds)
+    is ToolActivity.EditingBuild ->
+        if (a.name.isBlank()) stringResource(R.string.activity_editing_build_unnamed) else stringResource(R.string.activity_editing_build, a.name)
 }
 
 // Elecciones del agente: carrusel de tarjetas; la primera es la recomendada.
 @Composable
-fun PicksBlock(block: ChatBlock.Products) {
+fun PicksBlock(block: ChatBlock.Products, onPick: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -290,7 +299,9 @@ fun PicksBlock(block: ChatBlock.Products) {
             contentPadding = PaddingValues(horizontal = CHAT_GUTTER),
             modifier = Modifier.bleed(CHAT_GUTTER),
         ) {
-            itemsIndexed(block.items, key = { _, r -> r.listing.itemId }) { i, r -> PickCard(r, best = i == 0) }
+            itemsIndexed(block.items, key = { _, r -> r.listing.itemId }) { i, r ->
+                PickCard(r, best = i == 0, mine = r.listing.itemId == block.userPick, onPick = { onPick(r.listing.itemId) })
+            }
         }
         if (block.items.any { it.score == null }) Text(
             stringResource(R.string.scores_unavailable),
@@ -300,14 +311,19 @@ fun PicksBlock(block: ChatBlock.Products) {
 }
 
 @Composable
-private fun PickCard(r: RatedListing, best: Boolean) {
+private fun PickCard(r: RatedListing, best: Boolean, mine: Boolean, onPick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val uri = LocalUriHandler.current
     val l = r.listing
     OutlinedCard(
         onClick = { uri.openUri(l.url) },
         shape = MaterialTheme.shapes.extraLarge,
-        border = if (best) BorderStroke(2.dp, cs.primary) else BorderStroke(1.dp, cs.outlineVariant),
+        // Mi elección en tertiary para no confundirla con la del agente (primary).
+        border = when {
+            mine -> BorderStroke(2.dp, cs.tertiary)
+            best -> BorderStroke(2.dp, cs.primary)
+            else -> BorderStroke(1.dp, cs.outlineVariant)
+        },
         modifier = Modifier.width(PICK_WIDTH),
     ) {
         Box(Modifier.fillMaxWidth().height(128.dp).background(cs.surfaceContainerHighest)) {
@@ -339,6 +355,18 @@ private fun PickCard(r: RatedListing, best: Boolean) {
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = cs.outlineVariant)
                 Text(r.reason, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
+            FilterChip(
+                selected = mine,
+                onClick = onPick,
+                label = { Text(stringResource(R.string.my_choice)) },
+                leadingIcon = { Icon(if (mine) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, null, Modifier.size(FilterChipDefaults.IconSize)) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = cs.tertiaryContainer,
+                    selectedLabelColor = cs.onTertiaryContainer,
+                    selectedLeadingIconColor = cs.onTertiaryContainer,
+                ),
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }

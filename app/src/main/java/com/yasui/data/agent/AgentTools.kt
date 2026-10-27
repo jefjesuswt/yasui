@@ -13,6 +13,7 @@ import com.yasui.domain.SearchQuery
 import com.yasui.domain.SearchSort
 import com.yasui.domain.ToolSpec
 import com.yasui.domain.MemoryOp
+import com.yasui.domain.BuildOp
 import com.yasui.domain.MemoryTarget
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -42,6 +43,8 @@ object AgentTools {
     const val WEB_SEARCH = "web_search"
     const val READ_PAGES = "read_pages"
     const val MEMORY = "memory"
+    const val BUILDS = "builds"
+    const val EDIT_BUILD = "edit_build"
 
     const val MAX_SEARCH_LIMIT = 30
     const val MAX_SHOWN = 8
@@ -54,7 +57,7 @@ object AgentTools {
     val presentation: List<ToolSpec> get() = all.filter { it.name in setOf(SHOW_PRODUCTS, SHOW_COMPARISON, SHOW_TABLE, SHOW_RESULTS) }
 
     // Las de investigación solo si hay key de Tavily.
-    fun forTurn(web: Boolean): List<ToolSpec> = if (web) all + research else all
+    fun forTurn(web: Boolean): List<ToolSpec> = (if (web) all + research else all) + buildTools
 
     val research: List<ToolSpec> = listOf(
         ToolSpec(
@@ -255,6 +258,80 @@ object AgentTools {
             },
         ),
     )
+}
+
+// Presupuestos (ADR 0004): leer y editar, en cualquier chat.
+val buildTools: List<ToolSpec> = listOf(
+    ToolSpec(
+        AgentTools.BUILDS,
+        "Read the person's saved builds (sets they are pricing: a PC, a setup) and the Saved list. action \"list\" gives " +
+            "ids, names, totals and slot names; action \"get\" gives one build with its items, chosen item per slot and packs. " +
+            "Prices older than 6 hours are re-checked on get.",
+        schema(required = listOf("action")) {
+            putJsonObject("action") { put("type", "string"); putJsonArray("enum") { add("list"); add("get") } }
+            putJsonObject("build_id") { put("type", "string"); put("description", "Required for get") }
+        },
+    ),
+    ToolSpec(
+        AgentTools.EDIT_BUILD,
+        "Create or change a build in one batch (all or nothing). One slot per component (\"CPU\", \"RAM\", \"GPU\"). " +
+            "item_id must be a listing seen in this chat. choose = the item counted in the total; packs are alternative " +
+            "selections (e.g. \"Budget\", \"Balanced\") with their own totals. You cannot delete a build. The chat shows the build after the edit.",
+        schema(required = listOf("operations")) {
+            putJsonObject("build_id") { put("type", "string"); put("description", "Omit only when the first operation is create") }
+            putJsonObject("operations") {
+                put("type", "array")
+                putJsonObject("items") {
+                    put("type", "object")
+                    putJsonObject("properties") {
+                        putJsonObject("action") {
+                            put("type", "string")
+                            putJsonArray("enum") { listOf("create", "rename", "set_budget", "add_item", "remove_item", "choose", "set_pack", "remove_pack").forEach { add(it) } }
+                        }
+                        putJsonObject("name") { put("type", "string"); put("description", "Build name (create, rename) or pack name") }
+                        putJsonObject("budget_usd") { put("type", "number"); put("description", "create, set_budget; omit to clear") }
+                        putJsonObject("slot") { put("type", "string") }
+                        putJsonObject("item_id") { put("type", "string") }
+                        putJsonObject("note") { put("type", "string"); put("description", "add_item: why this item, one short line") }
+                        putJsonObject("picks") { put("type", "object"); put("description", "set_pack: slot name → item_id") }
+                    }
+                    putJsonArray("required") { add("action") }
+                }
+            }
+        },
+    ),
+)
+
+sealed interface BuildArgs {
+    data class Ok(val buildId: String?, val ops: List<BuildOp>) : BuildArgs
+    data class Bad(val reason: String) : BuildArgs
+}
+
+// Pura: argumentos de edit_build → presupuesto y operaciones. `seen` resuelve
+// item_id a anuncios vistos en el chat.
+fun buildOpsFrom(args: JsonObject, seen: Map<String, Listing>): BuildArgs {
+    val bad = BuildArgs.Bad("operations must be a list of objects with a valid action")
+    val ops = (args["operations"] as? JsonArray)?.map { el ->
+        val o = el as? JsonObject ?: return bad
+        fun str(k: String) = o[k]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val budget = o["budget_usd"]?.jsonPrimitive?.doubleOrNull?.takeIf { it > 0 }?.toBigDecimal()
+        when (str("action")) {
+            "create" -> BuildOp.Create(str("name"), budget)
+            "rename" -> BuildOp.Rename(str("name"))
+            "set_budget" -> BuildOp.SetBudget(budget)
+            "add_item" -> BuildOp.AddItem(
+                str("slot"),
+                seen[str("item_id")] ?: return BuildArgs.Bad("item_id ${str("item_id")} was not seen in this chat; search or get_item first"),
+                o["note"]?.jsonPrimitive?.contentOrNull,
+            )
+            "remove_item" -> BuildOp.RemoveItem(str("slot"), str("item_id"))
+            "choose" -> BuildOp.Choose(str("slot"), str("item_id"))
+            "set_pack" -> BuildOp.SetPack(str("name"), (o["picks"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.contentOrNull.orEmpty() }.orEmpty())
+            "remove_pack" -> BuildOp.RemovePack(str("name"))
+            else -> return bad
+        }
+    } ?: return bad
+    return BuildArgs.Ok(args["build_id"]?.jsonPrimitive?.contentOrNull, ops)
 }
 
 // Pura: argumentos de memory → almacén y operaciones; null si no se entienden.

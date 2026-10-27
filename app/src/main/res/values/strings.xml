@@ -184,7 +184,7 @@
         <item quantity="one">%d step</item>
         <item quantity="other">%d steps</item>
     </plurals>
-    <string name="my_picks">My picks</string>
+    <string name="my_picks">What I found</string>
     <string name="best_pick">Best pick</string>
     <string name="attach">Attach</string>
     <string name="attach_title">Add to message</string>
@@ -329,4 +329,45 @@
     <string name="welcome_for_you">For you</string>
     <string name="welcome_to_start">To get started</string>
     <string name="welcome_resume">Pick up again</string>
+    <string name="activity_reading_builds">Checking your budgets</string>
+    <string name="activity_editing_build">Updating %1$s</string>
+    <string name="activity_editing_build_unnamed">Updating a budget</string>
+    <string name="build_open">Open budget</string>
+    <string name="build_budget">Budget %1$s</string>
+    <string name="build_over_budget">Over the %1$s budget</string>
+    <plurals name="build_slots">
+        <item quantity="one">%d part</item>
+        <item quantity="other">%d parts</item>
+    </plurals>
+    <string name="my_choice">My pick</string>
+    <string name="action_save">Save</string>
+    <string name="saved_listing">Saved to Budgets</string>
+    <string name="saved_full">Saved is full (6 items): remove one first</string>
+    <string name="view_builds">View</string>
+    <string name="tab_builds">Budgets</string>
+    <string name="builds_saved">Saved</string>
+    <string name="builds_empty_title">No budgets yet</string>
+    <string name="builds_empty_body">Ask the agent to put one together, like \"let\'s build a gaming PC for $900\".</string>
+    <string name="builds_saved_empty">Save listings from the catalog menu to keep them here.</string>
+    <string name="build_of_budget">%1$s of %2$s</string>
+    <string name="build_edit">Edit budget</string>
+    <string name="build_name">Name</string>
+    <string name="build_budget_usd">Budget (USD)</string>
+    <string name="build_delete_title">Delete budget?</string>
+    <string name="build_delete_body">The budget and its listings are removed from this phone.</string>
+    <string name="build_gone">This budget no longer exists.</string>
+    <string name="build_current">Current</string>
+    <string name="build_use_pack">Use this pack</string>
+    <string name="build_refreshing">Checking prices on eBay…</string>
+    <string name="build_stale">Some prices could not be checked and may be older than 6 h.</string>
+    <string name="build_remove_item">Remove</string>
+    <string name="build_edit_failed">Could not apply that change</string>
+    <plurals name="build_items">
+        <item quantity="one">%d listing</item>
+        <item quantity="other">%d listings</item>
+    </plurals>
+    <plurals name="build_removed">
+        <item quantity="one">%d ended listing was removed</item>
+        <item quantity="other">%d ended listings were removed</item>
+    </plurals>
 </resources>

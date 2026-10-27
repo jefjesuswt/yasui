@@ -191,7 +191,7 @@
         <item quantity="other">%d pasos</item>
         <item quantity="many">%d pasos</item>
     </plurals>
-    <string name="my_picks">Mis elecciones</string>
+    <string name="my_picks">Lo que encontré</string>
     <string name="best_pick">Recomendada</string>
     <string name="attach">Adjuntar</string>
     <string name="attach_title">Añadir al mensaje</string>
@@ -349,4 +349,48 @@
     <string name="welcome_for_you">Para ti</string>
     <string name="welcome_to_start">Para empezar</string>
     <string name="welcome_resume">Retomar</string>
+    <string name="activity_reading_builds">Revisando tus presupuestos</string>
+    <string name="activity_editing_build">Actualizando %1$s</string>
+    <string name="activity_editing_build_unnamed">Actualizando un presupuesto</string>
+    <string name="build_open">Ver presupuesto</string>
+    <string name="build_budget">Monto %1$s</string>
+    <string name="build_over_budget">Se pasa del monto de %1$s</string>
+    <plurals name="build_slots">
+        <item quantity="one">%d parte</item>
+        <item quantity="many">%d partes</item>
+        <item quantity="other">%d partes</item>
+    </plurals>
+    <string name="my_choice">Mi elección</string>
+    <string name="action_save">Guardar</string>
+    <string name="saved_listing">Guardado en Presupuestos</string>
+    <string name="saved_full">Guardados está lleno (6): quita uno primero</string>
+    <string name="view_builds">Ver</string>
+    <string name="tab_builds">Presupuestos</string>
+    <string name="builds_saved">Guardados</string>
+    <string name="builds_empty_title">Todavía no hay presupuestos</string>
+    <string name="builds_empty_body">Pídele al agente que te arme uno, por ejemplo \"armemos una PC gamer por $900\".</string>
+    <string name="builds_saved_empty">Guarda anuncios desde el menú del catálogo para tenerlos aquí.</string>
+    <string name="build_of_budget">%1$s de %2$s</string>
+    <string name="build_edit">Editar presupuesto</string>
+    <string name="build_name">Nombre</string>
+    <string name="build_budget_usd">Monto (USD)</string>
+    <string name="build_delete_title">¿Borrar el presupuesto?</string>
+    <string name="build_delete_body">El presupuesto y sus anuncios se borran de este teléfono.</string>
+    <string name="build_gone">Este presupuesto ya no existe.</string>
+    <string name="build_current">Actual</string>
+    <string name="build_use_pack">Usar este pack</string>
+    <string name="build_refreshing">Revisando precios en eBay…</string>
+    <string name="build_stale">Algunos precios no se pudieron revisar y pueden tener más de 6 h.</string>
+    <string name="build_remove_item">Quitar</string>
+    <string name="build_edit_failed">No se pudo aplicar ese cambio</string>
+    <plurals name="build_items">
+        <item quantity="one">%d anuncio</item>
+        <item quantity="many">%d anuncios</item>
+        <item quantity="other">%d anuncios</item>
+    </plurals>
+    <plurals name="build_removed">
+        <item quantity="one">Se quitó %d anuncio terminado</item>
+        <item quantity="many">Se quitaron %d anuncios terminados</item>
+        <item quantity="other">Se quitaron %d anuncios terminados</item>
+    </plurals>
 </resources>

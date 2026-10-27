@@ -15,6 +15,7 @@ import com.yasui.data.chat.OpenResults
 import com.yasui.data.chat.RecentListings
 import com.yasui.data.chat.ResultsViewer
 import com.yasui.data.ebay.EbayBrowse
+import com.yasui.data.ebay.recheck
 import com.yasui.data.history.ChatRequest
 import com.yasui.data.history.ChatRequests
 import com.yasui.data.history.ChatStore
@@ -24,7 +25,6 @@ import com.yasui.data.ebay.Clock
 import com.yasui.data.opencode.ChatModel
 import com.yasui.data.opencode.ModelCatalog
 import com.yasui.domain.AgentEvent
-import com.yasui.domain.ApiError
 import com.yasui.domain.ApiResult
 import com.yasui.domain.ChatBlock
 import com.yasui.domain.Listing
@@ -44,9 +44,6 @@ import com.yasui.ui.common.ModelsState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,8 +52,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 
 // Para dibujar: pasos seguidos (herramientas y razonamiento) van en una sola línea.
 sealed interface PartGroup {
@@ -135,6 +130,8 @@ class ChatViewModel @Inject constructor(
     private var nextId = 0L
     private var createdAt: Long? = null
     private var titling = false
+    // "Mi elección" marcada desde el último mensaje: viaja en el próximo turno.
+    private var pendingPick: Listing? = null
     // Cuándo se consultaron los anuncios más viejos que muestra el chat.
     private var pricesAt: Long? = null
 
@@ -208,6 +205,27 @@ class ChatViewModel @Inject constructor(
 
     fun openChat(id: String) = open(id)
 
+    // Uno por carrusel: tocar el mismo lo desmarca.
+    fun togglePick(messageId: Long, itemId: String) {
+        var picked: Listing? = null
+        ui.update { s ->
+            s.copy(messages = s.messages.map { m ->
+                if (m !is ChatMessage.Agent || m.id != messageId) m
+                else m.copy(parts = m.parts.map { p ->
+                    val b = (p as? AgentPart.Block)?.block as? ChatBlock.Products
+                    if (b == null || b.items.none { it.listing.itemId == itemId }) p
+                    else {
+                        val next = if (b.userPick == itemId) null else itemId
+                        picked = b.items.firstOrNull { it.listing.itemId == next }?.listing
+                        AgentPart.Block(b.copy(userPick = next))
+                    }
+                })
+            })
+        }
+        pendingPick = picked
+        if (!ui.value.running) persist()
+    }
+
     private fun open(id: String) {
         if (id == session.id) return
         if (ui.value.running) stop()
@@ -235,13 +253,10 @@ class ChatViewModel @Inject constructor(
         val listings = listingsIn(ui.value.messages)
         ui.update { it.copy(freshness = Freshness.Refreshing(hours)) }
         viewModelScope.launch {
-            val gate = Semaphore(REFRESH_PARALLEL)
-            val results = coroutineScope {
-                listings.take(MAX_REFRESH).map { l -> async { gate.withPermit { l.itemId to ebay.getItem(l.itemId) } } }.awaitAll()
-            }
-            val fresh = results.mapNotNull { (id, r) -> (r as? ApiResult.Ok)?.let { id to it.value.listing } }.toMap()
-            val ended = results.filter { (_, r) -> (r as? ApiResult.Err)?.error.let { it is ApiError.Http && it.code in GONE } }.map { it.first }.toSet()
-            val complete = fresh.size + ended.size == listings.size
+            val r = ebay.recheck(listings.take(MAX_REFRESH).map { it.itemId })
+            val fresh = r.fresh
+            val ended = r.ended
+            val complete = r.complete(listings.size)
             if (fresh.isEmpty() && ended.isEmpty()) {
                 ui.update { it.copy(freshness = Freshness.Stale(hours)) }
                 return@launch
@@ -340,7 +355,8 @@ class ChatViewModel @Inject constructor(
         if (ui.value.title == null) nameChat((ui.value.messages.first { it is ChatMessage.User } as ChatMessage.User).text)
         keepAlive.hold()
         job = viewModelScope.launch {
-            agent.run(session, model, text, attachments).collect { e ->
+            val pick = pendingPick.also { pendingPick = null }
+            agent.run(session, model, text, attachments, pick).collect { e ->
                 when (e) {
                     AgentEvent.StepStarted -> updateAgent { it.endThinking().copy(phase = AgentPhase.WAITING) }
                     is AgentEvent.Reasoning -> appendReasoning(e.text)
@@ -422,8 +438,5 @@ class ChatViewModel @Inject constructor(
         const val HOUR_MS = 60 * 60 * 1000L
         const val RECENT_CHATS = 2
         const val MAX_REFRESH = 20
-        const val REFRESH_PARALLEL = 4
-        // eBay contesta 404 (o 410) por un anuncio que ya no existe.
-        val GONE = setOf(404, 410)
     }
 }

@@ -21,6 +21,14 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Budgets (ADR 0004): the agent puts together sets across messages and
+  chats (a PC, a setup), with one slot per component, the chosen item,
+  alternative packs with their own totals and an optional budget. New
+  Budgets tab to review and edit them, and a Saved list fed from the
+  catalog card menu.
+- "My pick" on carousel cards: mark the one you want even if it is not the
+  agent's; the next message tells the agent, and it becomes the chosen item
+  when added to a budget.
 - New chat welcome: the logo over a slowly spinning halo, a greeting with a
   one-time shimmer, and "For you" tiles that pick up your recent chats.
 - Memory: the agent keeps a short profile of you and its own notes across
@@ -76,6 +84,8 @@ All notable changes to this project are documented here. The format follows
 - Cloudflare Worker for eBay Marketplace Account Deletion notifications.
 
 ### Changed
+- The agent's carousel is titled "What I found" so it does not clash with
+  "My pick".
 - Scores: an unsure answer from Jev moves the rating toward neutral and a
   doubtful match moves it down (ADR 0002). Confident, relevant ratings are
   unchanged.

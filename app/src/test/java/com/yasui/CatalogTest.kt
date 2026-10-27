@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import com.yasui.data.AgentPrefs
+import com.yasui.data.builds.BuildStore
 import com.yasui.data.DataStoreAppearanceRepository
 import com.yasui.data.SearchHistory
 import com.yasui.data.matchRecent
@@ -209,7 +210,8 @@ class SearchViewModelTest {
         val prefs = PreferenceDataStoreFactory.create(scope = scope) { File(dir, "p.preferences_pb") }
         val agent = AgentPrefs(prefs)
         val browse = EbayBrowse(http, json, endpoints, EbayTokens(EbayAuth(http, json, endpoints), secrets, Clock { 0 }), agent)
-        return SearchViewModel(browse, draft, RecentListings(), SearchHistory(prefs), DataStoreAppearanceRepository(prefs), agent, SavedStateHandle())
+        return SearchViewModel(browse, draft, RecentListings(), SearchHistory(prefs), DataStoreAppearanceRepository(prefs),
+            BuildStore(kotlin.io.path.createTempDirectory("builds").toFile(), Json, { 0L }, browse), agent, SavedStateHandle())
     }
 
     // Espera real (la red simulada corre en IO), con tope para no colgar el test.

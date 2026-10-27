@@ -133,7 +133,13 @@ internal val CHAT_GUTTER = 20.dp
 
 // El agente: conversación, adjuntos del catálogo y bloques ricos.
 @Composable
-fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResults: () -> Unit, vm: ChatViewModel = hiltViewModel()) {
+fun ChatScreen(
+    onOpenSearch: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenResults: () -> Unit,
+    onOpenBuild: (String) -> Unit,
+    vm: ChatViewModel = hiltViewModel(),
+) {
     val s by vm.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -199,6 +205,8 @@ fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResult
                                 onRetry = vm::retry,
                                 onFollowUp = vm::suggest,
                                 onOpenResults = { vm.openResults(it); onOpenResults() },
+                                onPick = { itemId -> vm.togglePick(m.id, itemId) },
+                                onOpenBuild = onOpenBuild,
                             )
                         }
                     }
@@ -277,6 +285,8 @@ private fun AgentMessage(
     onRetry: () -> Unit,
     onFollowUp: (String) -> Unit,
     onOpenResults: (ChatBlock.Results) -> Unit,
+    onPick: (String) -> Unit,
+    onOpenBuild: (String) -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
     val body = MaterialTheme.typography.bodyLarge
@@ -287,11 +297,12 @@ private fun AgentMessage(
                 is PartGroup.Single -> when (val p = g.part) {
                     is AgentPart.Text -> Text(simpleMarkdown(p.text.trim()), style = body.copy(lineHeight = body.fontSize * 1.5f))
                     is AgentPart.Block -> when (val b = p.block) {
-                        is ChatBlock.Products -> PicksBlock(b)
+                        is ChatBlock.Products -> PicksBlock(b, onPick)
                         is ChatBlock.Comparison -> ComparisonBlock(b)
                         is ChatBlock.Table -> TableBlock(b)
                         is ChatBlock.Sources -> SourcesBlock(b)
                         is ChatBlock.Results -> ResultsEntry(b, onOpen = { onOpenResults(b) })
+                        is ChatBlock.BuildCard -> BuildBlock(b, onOpenBuild)
                     }
                     is AgentPart.Activity, is AgentPart.Thinking -> StepsLine(listOf(p))
                 }
