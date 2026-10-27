@@ -483,4 +483,7 @@
     <string name="budget_pick_part_hint">e.g. GPU</string>
     <string name="budget_pick_none">No budgets yet. Create one in Budgets, or ask Yasui to put one together.</string>
     <string name="add">Add</string>
+    <string name="voice_prompt">What are you looking for?</string>
+    <string name="voice_dictate">Dictate</string>
+    <string name="voice_unavailable">Voice input is not available on this phone</string>
 </resources>

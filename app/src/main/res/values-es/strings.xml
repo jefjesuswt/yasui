@@ -513,4 +513,7 @@
     <string name="budget_pick_part_hint">p. ej. GPU</string>
     <string name="budget_pick_none">Todavía no hay presupuestos. Crea uno en Presupuestos o pídele a Yasui que te arme uno.</string>
     <string name="add">Agregar</string>
+    <string name="voice_prompt">¿Qué buscas?</string>
+    <string name="voice_dictate">Dictar</string>
+    <string name="voice_unavailable">El dictado no está disponible en este teléfono</string>
 </resources>

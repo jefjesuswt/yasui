@@ -1,6 +1,12 @@
 package com.yasui.ui.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import java.util.Locale
+import androidx.compose.material.icons.filled.Mic
+import android.speech.RecognizerIntent
+import android.content.Intent
+import android.content.ActivityNotFoundException
 import kotlinx.coroutines.launch
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
@@ -435,7 +441,10 @@ private fun Composer(s: ChatUiState, vm: ChatViewModel, onAttach: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 if (s.running) FilledIconButton(onClick = vm::stop, modifier = Modifier.padding(start = 8.dp)) {
                     Icon(Icons.Filled.Stop, stringResource(R.string.stop))
-                } else FilledIconButton(
+                } else if (vm.input.text.isBlank()) VoiceButton(
+                    onText = { vm.input.setTextAndPlaceCursorAtEnd(it) },
+                    modifier = Modifier.padding(start = 8.dp),
+                ) else FilledIconButton(
                     onClick = { keyboard?.hide(); vm.send() },
                     enabled = vm.input.text.isNotBlank(),
                     colors = IconButtonDefaults.filledIconButtonColors(disabledContainerColor = cs.surfaceContainerHighest),
@@ -444,6 +453,33 @@ private fun Composer(s: ChatUiState, vm: ChatViewModel, onAttach: () -> Unit) {
             }
         }
     }
+}
+
+// Dictado con el reconocedor del sistema: sin permiso de micrófono (lo pide
+// la propia ventana de dictado), en el idioma de la app. El texto queda en el
+// campo para revisarlo antes de enviar.
+@Composable
+private fun VoiceButton(onText: (String) -> Unit, modifier: Modifier = Modifier) {
+    var unavailable by remember { mutableStateOf(false) }
+    val prompt = stringResource(R.string.voice_prompt)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let(onText)
+    }
+    FilledIconButton(
+        onClick = {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+            try {
+                launcher.launch(intent)
+            } catch (e: ActivityNotFoundException) {
+                unavailable = true
+            }
+        },
+        enabled = !unavailable,
+        modifier = modifier,
+    ) { Icon(Icons.Filled.Mic, stringResource(if (unavailable) R.string.voice_unavailable else R.string.voice_dictate)) }
 }
 
 @Composable
