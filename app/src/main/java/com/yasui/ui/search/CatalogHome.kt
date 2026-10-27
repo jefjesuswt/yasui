@@ -74,8 +74,8 @@ private val SHORTCUTS = listOf(
     Shortcut(R.string.explore_watches, "smartwatch", Icons.Outlined.Watch),
 )
 
-// Vitrina del catálogo antes de buscar, al estilo de una tienda: el título se
-// va con el scroll y el buscador queda fijo arriba; debajo accesos, filas de
+// Vitrina del catálogo antes de buscar, al estilo de una tienda: el buscador
+// queda fijo arriba; debajo accesos, filas de
 // anuncios con "Ver todo", categorías y búsquedas recientes.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -93,12 +93,6 @@ fun CatalogHome(
 ) {
     val cs = MaterialTheme.colorScheme
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-        item(key = "title") {
-            Text(
-                stringResource(R.string.catalog_home_title), style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-            )
-        }
         stickyHeader(key = "search") {
             Surface(color = cs.surface, modifier = Modifier.fillMaxWidth()) {
                 Surface(

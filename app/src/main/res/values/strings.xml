@@ -550,7 +550,6 @@
     <string name="good_price">Cheaper than %1$d%% here</string>
     <string name="photo_attached">Attached photo</string>
     <string name="activity_searching_photo">Searching eBay with photo %1$d</string>
-    <string name="catalog_home_title">What are we looking for today?</string>
     <string name="catalog_home_recent">Jump back in</string>
     <string name="explore_laptops">Laptops</string>
     <string name="explore_mini_pcs">Mini PCs</string>
