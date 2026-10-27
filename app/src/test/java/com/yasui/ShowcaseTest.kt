@@ -9,11 +9,9 @@ import com.yasui.domain.Listing
 import com.yasui.domain.Money
 import com.yasui.domain.SellerRating
 import com.yasui.domain.Specs
-import com.yasui.ui.search.ShowcaseTag
 import com.yasui.ui.search.showcase
 import java.math.BigDecimal
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import org.junit.Test
 
 class ShowcaseTest {
@@ -38,8 +36,10 @@ class ShowcaseTest {
             seen = listOf(seen("s1"), seen("noimg", img = null)),
             now = now,
         )
-        assertEquals(listOf("m-new", "m-old", "s1", "fresh"), items.map { it.itemId }, "sin pausadas, sin foto, sin precio viejo ni repetidos")
-        assertIs<ShowcaseTag.Deal>(items[0].tag)
-        assertEquals(usd(55), items[2].total, "visto: total con envío")
+        assertEquals(listOf("m-new", "m-old"), items.deals.map { it.itemId }, "sin pausadas; la más reciente primero")
+        assertEquals(listOf("s1"), items.seen.map { it.itemId }, "sin foto fuera")
+        assertEquals(usd(55), items.seen[0].total, "visto: total con envío")
+        assertEquals(listOf("fresh"), items.saved.map { it.itemId }, "sin precio viejo ni lo que ya es oferta")
+        assertEquals(90 * hour, items.deals[0].foundAt)
     }
 }

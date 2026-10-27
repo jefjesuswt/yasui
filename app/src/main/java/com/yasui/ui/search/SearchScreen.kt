@@ -119,6 +119,7 @@ fun SearchScreen(
     onOpenSettings: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenSaved: () -> Unit,
+    onOpenBudgets: () -> Unit,
     onOpenBuild: (String) -> Unit,
     onOpenHunt: (String) -> Unit,
     vm: SearchViewModel = hiltViewModel(),
@@ -186,13 +187,15 @@ fun SearchScreen(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val r = s.results) {
                     Results.Idle -> CatalogHome(
-                        items = s.showcase,
+                        showcase = s.showcase,
                         recent = s.recent,
                         courierZip = s.courierZip,
                         now = s.now,
                         onOpenSearch = { scope.launch { bar.animateToExpanded() } },
                         onSearch = search,
                         onOpen = { uri.openUri(it.url) },
+                        onOpenSaved = onOpenSaved,
+                        onOpenBudgets = onOpenBudgets,
                         onAskYasui = onOpenChat,
                     )
                     Results.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))

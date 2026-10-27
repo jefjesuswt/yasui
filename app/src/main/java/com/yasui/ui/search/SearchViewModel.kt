@@ -101,7 +101,7 @@ data class SearchUiState(
     val selection: Set<String> = emptySet(),
     val recent: List<String> = emptyList(),
     // Vitrina del inicio: ofertas de las búsquedas guardadas, lo visto y lo guardado.
-    val showcase: List<ShowcaseItem> = emptyList(),
+    val showcase: Showcase = Showcase(),
     val now: Long = 0,
     val courierZip: String = "",
     val attached: Int = 0,

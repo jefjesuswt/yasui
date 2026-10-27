@@ -584,8 +584,6 @@
     <string name="activity_searching_photo">Buscando en eBay con la foto %1$d</string>
     <string name="catalog_home_title">¿Qué buscamos hoy?</string>
     <string name="catalog_home_recent">Retoma</string>
-    <string name="catalog_home_ask_title">¿No sabes qué comprar?</string>
-    <string name="catalog_home_ask_body">Cuéntale a Yasui qué necesitas y él busca y puntúa las ofertas.</string>
     <string name="explore_laptops">Laptops</string>
     <string name="explore_mini_pcs">Mini PCs</string>
     <string name="explore_gpus">Tarjetas gráficas</string>
@@ -596,10 +594,12 @@
     <string name="explore_monitors">Monitores</string>
     <string name="catalog_home_search">Buscar en eBay</string>
     <string name="catalog_home_zip">Totales con envío a %1$s</string>
-    <string name="catalog_home_for_you">Para ti</string>
-    <string name="showcase_deal">Encontrada %1$s</string>
-    <string name="showcase_seen">Visto hace poco</string>
-    <string name="showcase_saved">Guardado</string>
     <string name="showcase_empty">Aquí aparecen las ofertas de tus búsquedas guardadas y lo que vayas viendo.</string>
     <string name="explore_watches">Relojes</string>
+    <string name="catalog_home_ask">Pregúntale a Yasui</string>
+    <string name="catalog_home_deals">Ofertas de tus búsquedas</string>
+    <string name="catalog_home_seen">Vistos hace poco</string>
+    <string name="catalog_home_saved">Tus guardados</string>
+    <string name="catalog_home_categories">Categorías</string>
+    <string name="see_all">Ver todo</string>
 </resources>

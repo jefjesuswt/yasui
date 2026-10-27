@@ -144,6 +144,7 @@ fun YasuiNavHost(openSaved: Int = 0) {
                         onOpenSettings = { nav.navigateTopLevel(SettingsGraph) },
                         onOpenChat = { nav.navigateTopLevel(ChatGraph) },
                         onOpenSaved = { nav.navigateTopLevel(SavedDest) },
+                        onOpenBudgets = { nav.navigateTopLevel(BuildsGraph) },
                         onOpenBuild = { nav.navigate(BuildDest(it)) },
                         onOpenHunt = { nav.navigate(HuntDest(it)) },
                     )
