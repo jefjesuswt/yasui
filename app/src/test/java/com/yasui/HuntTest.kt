@@ -1,6 +1,9 @@
 package com.yasui
 
 import com.yasui.domain.AiScore
+import kotlinx.serialization.json.jsonObject
+import com.yasui.data.agent.huntArgsFrom
+import com.yasui.data.agent.HuntArgs
 import com.yasui.domain.Hunt
 import com.yasui.domain.HuntQuery
 import com.yasui.domain.HuntRule
@@ -58,5 +61,17 @@ class HuntTest {
         val picked = score.pick(listOf(all[0] to AiScore(8.0, 0.6, 0.9), all[1] to AiScore(9.2, 0.6, 0.9), all[2] to null), 5)
         assertEquals("b", picked!!.itemId, "el barato no llega a 9; sin puntaje no cuenta")
         assertNull(hunt(HuntRule.AtOrBelow(usd("1000"))).pick(listOf(all[0] to AiScore(9.0, 0.6, 0.05)), 5), "no es lo buscado")
+    }
+
+    @Test fun agentArgsAreValidated() {
+        fun parse(j: String) = huntArgsFrom(kotlinx.serialization.json.Json.parseToJsonElement(j).jsonObject)
+        val c = parse("""{"action":"create","name":"X100V","query":"fujifilm x100v","conditions":["used","nope"],"rule":"at_or_below","price_usd":1100,"every_hours":5}""")
+        c as HuntArgs.Create
+        assertEquals(HuntRule.AtOrBelow(usd("1100.0")), c.rule)
+        assertEquals(6, c.everyHours, "una frecuencia que no existe vuelve a 6 h")
+        assertEquals(setOf(com.yasui.domain.ConditionGroup.USED), c.query.conditions)
+        assertTrue(parse("""{"action":"create","query":"x","rule":"min_score","score":11}""") is HuntArgs.Bad)
+        assertTrue(parse("""{"action":"create","rule":"at_or_below","price_usd":10}""") is HuntArgs.Bad, "sin query")
+        assertEquals(HuntArgs.Pause("h1", true), parse("""{"action":"pause","hunt_id":"h1"}"""))
     }
 }

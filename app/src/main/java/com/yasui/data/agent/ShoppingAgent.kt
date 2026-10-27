@@ -20,6 +20,8 @@ import com.yasui.domain.ToolCall
 import com.yasui.domain.Turn
 import com.yasui.domain.scoreAll
 import com.yasui.data.builds.BuildStore
+import com.yasui.domain.HuntRule
+import com.yasui.data.hunts.HuntStore
 import com.yasui.data.memory.MemoryState
 import com.yasui.domain.Build
 import com.yasui.domain.BuildEdit
@@ -76,6 +78,7 @@ class ShoppingAgent @Inject constructor(
     private val agent: AgentPrefs,
     private val memory: MemoryStore,
     private val builds: BuildStore,
+    private val hunts: HuntStore,
     private val json: Json,
 ) {
     // Un turno del usuario hasta que el modelo responde sin pedir herramientas.
@@ -161,6 +164,7 @@ class ShoppingAgent @Inject constructor(
             AgentTools.MEMORY -> remember(args)
             AgentTools.BUILDS -> readBuilds(args)
             AgentTools.EDIT_BUILD -> editBuild(args, session)
+            AgentTools.HUNTS -> hunt(args)
             else -> error("unknown tool ${call.name}")
         }
     }
@@ -401,6 +405,38 @@ class ShoppingAgent @Inject constructor(
         }
     }
 
+    private suspend fun FlowCollector<AgentEvent>.hunt(args: JsonObject): String {
+        val a = huntArgsFrom(args)
+        if (a is HuntArgs.Bad) return error(a.reason)
+        val activity = ToolActivity.Hunting((a as? HuntArgs.Create)?.name.orEmpty())
+        emit(AgentEvent.ToolStarted(activity))
+        val out = when (a) {
+            HuntArgs.List -> {
+                val all = hunts.load()
+                buildJsonObject {
+                putJsonArray("hunts") {
+                    all.forEach { h ->
+                        add(buildJsonObject {
+                            put("id", h.id); put("name", h.name); put("query", h.query.q)
+                            put("every_hours", h.everyHours); put("paused", h.paused)
+                            put("rule", huntRuleText(h.rule))
+                        })
+                    }
+                }
+                }.toString()
+            }
+            is HuntArgs.Create -> hunts.create(a.name, a.query, a.rule, a.everyHours)
+                ?.let { buildJsonObject { put("created", it.id); put("note", "runs in the background and notifies the phone") }.toString() }
+                ?: error("at most ${HuntStore.MAX_HUNTS} hunts; ask the person to delete one in Saved")
+            is HuntArgs.Pause -> hunts.update(a.id) { it.copy(paused = a.paused) }
+                ?.let { buildJsonObject { put("id", it.id); put("paused", it.paused) }.toString() }
+                ?: error("no hunt with id ${a.id}")
+            is HuntArgs.Bad -> error(a.reason)
+        }
+        emit(AgentEvent.ToolFinished(activity, ok = "\"error\"" !in out))
+        return out
+    }
+
     private fun buildJson(b: Build, removed: Int = 0, stale: Boolean = false): String = buildJsonObject {
         put("id", b.id); put("name", b.name); put("kind", b.kind.name.lowercase())
         b.budget?.let { put("budget_usd", it.amount.toPlainString()) }
@@ -485,11 +521,19 @@ How to work:
 Listings the user attached appear inside <attached_listings>; their "id" works with every tool.
 
 $MEMORY_GUIDE
+$HUNTS_GUIDE
 $BUILDS_GUIDE
 ${memoryBlocks(memory?.memory ?: Memory())}
 """.trimIndent()
 
 private fun memoryBlocks(m: Memory) = m.render(MemoryTarget.USER) + "\n\n" + m.render(MemoryTarget.NOTES)
+
+private val HUNTS_GUIDE = """
+Hunts: when the person wants to be told when something gets cheaper or shows up ("let me know if one drops below 900"),
+create one with the hunts tool: specific keywords, the rule (a target total with shipping, a minimum Jev score, or cheaper
+than most listings of the same search) and how often (6 hours by default). Ask for the target only if it is missing. Say
+it runs in the background and will notify the phone.
+""".trimIndent()
 
 private val BUILDS_GUIDE = """
 Builds: when the person is putting together a set (a PC, a home office, a kit) or asks to keep something for later, use
@@ -544,4 +588,11 @@ internal class Sources {
     private companion object {
         const val MAX_SOURCES = 6
     }
+}
+
+// Regla legible para el modelo.
+internal fun huntRuleText(r: HuntRule): String = when (r) {
+    is HuntRule.AtOrBelow -> "at or below ${r.price.amount.toPlainString()} USD"
+    is HuntRule.MinScore -> "Jev score ${r.rating}+"
+    is HuntRule.CheaperThan -> "cheaper than ${r.percent}% of the same search"
 }

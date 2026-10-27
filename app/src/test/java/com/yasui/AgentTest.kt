@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import com.yasui.data.opencode.jevRequest
 import com.yasui.data.agent.scoringQuery
 import com.yasui.data.builds.BuildStore
+import com.yasui.data.hunts.HuntStore
 import com.yasui.data.memory.MemoryStore
 import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayAuth
@@ -132,7 +133,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.6, 0.6, 0.97))
         }
         val prefs = prefs(backgroundScope)
-        val agent = browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), json) }
+        val agent = browse(backgroundScope, Endpoints(ebay = server.url("/")), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), huntStore(), json) }
         val session = AgentSession()
 
         val events = agent.run(session, model("x"), "mini pc 16gb cheapest", emptyList()).toList()
@@ -186,7 +187,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
         }
         val prefs = prefs(backgroundScope)
-        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, web, prefs, memoryStore(), buildStore(b), json) }
+        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, web, prefs, memoryStore(), buildStore(b), huntStore(), json) }
 
         val events = agent.run(AgentSession(), model("x"), "gpu with most vram per dollar", emptyList()).toList()
 
@@ -224,7 +225,7 @@ class AgentTest {
         }
         val prefs = prefs(backgroundScope)
         val store = memoryStore()
-        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, store, buildStore(b), json) }
+        val agent = browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, store, buildStore(b), huntStore(), json) }
         val session = AgentSession()
         val events = agent.run(session, model("x"), "prefiero usado", emptyList()).toList()
 
@@ -263,7 +264,7 @@ class AgentTest {
         val prefs = prefs(backgroundScope)
         val ebay = browse(backgroundScope, Endpoints(), prefs)
         val store = buildStore(ebay)
-        val events = ShoppingAgent(llm, ebay, scorer, NoWeb, prefs, memoryStore(), store, json)
+        val events = ShoppingAgent(llm, ebay, scorer, NoWeb, prefs, memoryStore(), store, huntStore(), json)
             .run(AgentSession(), model("x"), "armemos una pc", emptyList(), pick = gpu).toList()
 
         val firstResult = prompts[1].filterIsInstance<Turn.ToolResult>().single().content
@@ -298,7 +299,7 @@ class AgentTest {
             override suspend fun score(query: String, listing: Listing) = ApiResult.Ok(AiScore(8.0, 0.5, 0.9))
         }
         val prefs = prefs(backgroundScope)
-        browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), json) }
+        browse(backgroundScope, Endpoints(), prefs).let { b -> ShoppingAgent(llm, b, scorer, NoWeb, prefs, memoryStore(), buildStore(b), huntStore(), json) }
             .run(AgentSession(), model("x"), "hi", emptyList()).toList()
         assertTrue(AgentTools.WEB_SEARCH !in offered && AgentTools.SHOW_TABLE in offered)
     }
@@ -327,6 +328,7 @@ class AgentTest {
             prefs,
             memoryStore(),
             buildStore(EbayBrowse(http, json, endpoints, tokens, prefs)),
+            huntStore(),
             json,
         )
         val liveId = System.getenv("LIVE_MODEL") ?: "deepseek-v4.1-flash"
@@ -361,6 +363,8 @@ class AgentTest {
         override suspend fun search(query: String, domains: List<String>, recent: Boolean, max: Int) = ApiResult.Err(ApiError.NotConfigured)
         override suspend fun extract(urls: List<String>, focus: String?) = ApiResult.Err(ApiError.NotConfigured)
     }
+
+    private fun huntStore() = HuntStore(kotlin.io.path.createTempDirectory("hunts").toFile(), json) { 0L }
 
     private fun buildStore(ebay: EbayBrowse) = BuildStore(kotlin.io.path.createTempDirectory("builds").toFile(), json, { 0L }, ebay)
 

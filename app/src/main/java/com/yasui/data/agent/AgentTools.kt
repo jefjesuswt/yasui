@@ -14,6 +14,10 @@ import com.yasui.domain.SearchSort
 import com.yasui.domain.ToolSpec
 import com.yasui.domain.MemoryOp
 import com.yasui.domain.BuildOp
+import com.yasui.domain.Money
+import com.yasui.domain.HUNT_EVERY
+import com.yasui.domain.HuntRule
+import com.yasui.domain.HuntQuery
 import com.yasui.domain.MemoryTarget
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -45,6 +49,7 @@ object AgentTools {
     const val MEMORY = "memory"
     const val BUILDS = "builds"
     const val EDIT_BUILD = "edit_build"
+    const val HUNTS = "hunts"
 
     const val MAX_SEARCH_LIMIT = 30
     const val MAX_SHOWN = 8
@@ -57,7 +62,7 @@ object AgentTools {
     val presentation: List<ToolSpec> get() = all.filter { it.name in setOf(SHOW_PRODUCTS, SHOW_COMPARISON, SHOW_TABLE, SHOW_RESULTS) }
 
     // Las de investigación solo si hay key de Tavily.
-    fun forTurn(web: Boolean): List<ToolSpec> = (if (web) all + research else all) + buildTools
+    fun forTurn(web: Boolean): List<ToolSpec> = (if (web) all + research else all) + buildTools + huntTools
 
     val research: List<ToolSpec> = listOf(
         ToolSpec(
@@ -315,6 +320,73 @@ val buildTools: List<ToolSpec> = listOf(
 sealed interface BuildArgs {
     data class Ok(val buildId: String?, val ops: List<BuildOp>) : BuildArgs
     data class Bad(val reason: String) : BuildArgs
+}
+
+// Búsquedas en marcha (ADR 0005): vigilan eBay en segundo plano y avisan al teléfono.
+val huntTools: List<ToolSpec> = listOf(
+    ToolSpec(
+        AgentTools.HUNTS,
+        "Background deal alerts. action \"create\" watches eBay for a query every few hours and notifies the phone " +
+            "when a listing matches the rule; \"list\" shows the person's hunts; \"pause\" and \"resume\" take hunt_id. " +
+            "Rules: at_or_below (price_usd, total with shipping), min_score (Jev score 1-10), cheaper_than (percent of the " +
+            "other listings in the same run). Each run spends a little Jev balance.",
+        schema(required = listOf("action")) {
+            putJsonObject("action") { put("type", "string"); putJsonArray("enum") { listOf("list", "create", "pause", "resume").forEach { add(it) } } }
+            putJsonObject("hunt_id") { put("type", "string") }
+            putJsonObject("name") { put("type", "string"); put("description", "Short name, e.g. \"Fujifilm X100V\"") }
+            putJsonObject("query") { put("type", "string"); put("description", "eBay search keywords, specific (model, key spec)") }
+            putJsonObject("conditions") {
+                put("type", "array")
+                putJsonObject("items") { put("type", "string"); putJsonArray("enum") { listOf("new", "refurbished", "used").forEach { add(it) } } }
+            }
+            putJsonObject("rule") { put("type", "string"); putJsonArray("enum") { listOf("at_or_below", "min_score", "cheaper_than").forEach { add(it) } } }
+            putJsonObject("price_usd") { put("type", "number") }
+            putJsonObject("score") { put("type", "number") }
+            putJsonObject("percent") { put("type", "integer") }
+            putJsonObject("every_hours") { put("type", "integer"); putJsonArray("enum") { HUNT_EVERY.forEach { add(it) } } }
+        },
+    ),
+)
+
+sealed interface HuntArgs {
+    data object List : HuntArgs
+    data class Create(val name: String, val query: HuntQuery, val rule: HuntRule, val everyHours: Int) : HuntArgs
+    data class Pause(val id: String, val paused: Boolean) : HuntArgs
+    data class Bad(val reason: String) : HuntArgs
+}
+
+// Pura: argumentos de hunts → acción; valores fuera de rango se rechazan.
+fun huntArgsFrom(args: JsonObject): HuntArgs {
+    fun str(k: String) = args[k]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+    fun num(k: String) = args[k]?.jsonPrimitive?.doubleOrNull
+    return when (str("action")) {
+        "list" -> HuntArgs.List
+        "pause", "resume" -> str("hunt_id").ifEmpty { null }?.let { HuntArgs.Pause(it, str("action") == "pause") }
+            ?: HuntArgs.Bad("hunt_id is required")
+        "create" -> {
+            val q = str("query").ifEmpty { return HuntArgs.Bad("query is required") }
+            val rule = when (str("rule")) {
+                "at_or_below" -> num("price_usd")?.takeIf { it > 0 }?.let { HuntRule.AtOrBelow(Money(it.toBigDecimal(), "USD")) }
+                    ?: return HuntArgs.Bad("price_usd above 0 is required for at_or_below")
+                "min_score" -> num("score")?.takeIf { it in 1.0..10.0 }?.let { HuntRule.MinScore(it) }
+                    ?: return HuntArgs.Bad("score between 1 and 10 is required for min_score")
+                "cheaper_than" -> num("percent")?.toInt()?.takeIf { it in 1..99 }?.let { HuntRule.CheaperThan(it) }
+                    ?: return HuntArgs.Bad("percent between 1 and 99 is required for cheaper_than")
+                else -> return HuntArgs.Bad("rule must be at_or_below, min_score or cheaper_than")
+            }
+            val every = num("every_hours")?.toInt()?.takeIf { it in HUNT_EVERY } ?: 6
+            val conditions = (args["conditions"] as? JsonArray)?.mapNotNull { e ->
+                when (e.jsonPrimitive.contentOrNull) {
+                    "new" -> ConditionGroup.NEW
+                    "refurbished" -> ConditionGroup.REFURBISHED
+                    "used" -> ConditionGroup.USED
+                    else -> null
+                }
+            }?.toSet().orEmpty()
+            HuntArgs.Create(str("name").ifEmpty { q }, HuntQuery(q, conditions = conditions), rule, every)
+        }
+        else -> HuntArgs.Bad("action must be list, create, pause or resume")
+    }
 }
 
 // Pura: argumentos de edit_build → presupuesto y operaciones. `seen` resuelve

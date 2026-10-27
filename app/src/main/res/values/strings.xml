@@ -413,4 +413,6 @@
     </plurals>
     <string name="deals_channel">Deals</string>
     <string name="deal_found_title">Deal: %1$s</string>
+    <string name="activity_hunts">Checking your hunts</string>
+    <string name="activity_hunt_create">Watching %1$s</string>
 </resources>

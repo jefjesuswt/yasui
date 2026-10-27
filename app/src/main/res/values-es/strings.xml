@@ -439,4 +439,6 @@
     </plurals>
     <string name="deals_channel">Ofertas</string>
     <string name="deal_found_title">Oferta: %1$s</string>
+    <string name="activity_hunts">Revisando tus búsquedas</string>
+    <string name="activity_hunt_create">Vigilando %1$s</string>
 </resources>
