@@ -1,6 +1,6 @@
 # ADR 0005 — Hunts: background deal alerts without keeping eBay data
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-10-27
 
 ## Context
@@ -49,10 +49,11 @@ Match(itemId, title, imageUrl, url, total, condition, score, foundAt)
   that are due. Each hunt costs one eBay search; only listings that pass the
   price and condition filters are scored with Jev (at most 5 per run, using
   the Zen balance).
-- WorkManager is a new dependency (`androidx.work:work-runtime-ktx`), the
-  supported way to run deferrable background work. Workers get their
-  dependencies through a small `WorkerFactory` built from the Hilt graph in
-  `YasuiApplication` (`Configuration.Provider`), without adding hilt-work.
+- WorkManager is a new dependency (`androidx.work:work-runtime` 2.12.0;
+  the `-ktx` artifact is empty since 2.9), the supported way to run
+  deferrable background work. The worker gets its dependencies from Hilt
+  through an `@EntryPoint`, so neither hilt-work nor a custom
+  `WorkerFactory` with manifest changes is needed.
 - A match posts a "Deals" notification (high importance; silent during quiet
   hours, 23:00–08:00) that opens the hunt in the app.
 

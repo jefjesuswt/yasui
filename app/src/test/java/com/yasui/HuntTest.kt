@@ -1,0 +1,62 @@
+package com.yasui
+
+import com.yasui.domain.AiScore
+import com.yasui.domain.Hunt
+import com.yasui.domain.HuntQuery
+import com.yasui.domain.HuntRule
+import com.yasui.domain.Listing
+import com.yasui.domain.Money
+import com.yasui.domain.SellerRating
+import com.yasui.domain.Specs
+import com.yasui.domain.afterRun
+import com.yasui.domain.candidates
+import com.yasui.domain.cheaperThanShare
+import com.yasui.domain.pick
+import java.math.BigDecimal
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.junit.Test
+
+class HuntTest {
+    private val hour = 60 * 60 * 1000L
+    private fun usd(v: String) = Money(BigDecimal(v), "USD")
+    private fun l(id: String, total: String) = Listing(
+        itemId = id, title = "X100V $id", price = usd(total), shipping = usd("0"), calculatedShipping = false,
+        condition = "Used", conditionId = 3000, seller = SellerRating(null, null), locationCountry = "US",
+        imageUrl = null, url = "u/$id", buyingOptions = emptySet(), categories = emptyList(), specs = Specs(),
+    )
+    private fun hunt(rule: HuntRule) = Hunt("h", "X100V", HuntQuery("fujifilm x100v"), rule, everyHours = 6, createdAt = 0)
+
+    @Test fun dueEveryNHoursWithSlackAndNotWhenPaused() {
+        val h = hunt(HuntRule.AtOrBelow(usd("1100")))
+        assertTrue(h.isDue(0), "nunca corrió")
+        val ran = h.afterRun(0, null)
+        assertFalse(ran.isDue(5 * hour))
+        assertTrue(ran.isDue(6 * hour - 5 * 60 * 1000L), "unos minutos antes cuenta")
+        assertFalse(ran.copy(paused = true).isDue(100 * hour))
+        assertNull(ran.copy(paused = true).nextRunAt)
+    }
+
+    @Test fun priceRuleFiltersAndAlertedAreSkipped() {
+        val all = listOf(l("a", "1200"), l("b", "1050"), l("c", "990"))
+        val h = hunt(HuntRule.AtOrBelow(usd("1100")))
+        assertEquals(listOf("c", "b"), h.candidates(all).map { it.itemId }, "los que pasan, del más barato")
+        val after = h.afterRun(1, h.pick(h.candidates(all).map { it to null }, 1))
+        assertEquals("c", after.lastMatch!!.itemId)
+        assertEquals(listOf("b"), after.candidates(all).map { it.itemId }, "no avisa dos veces lo mismo")
+        assertTrue(after.afterRun(31 * 24 * hour, null).alerted.isEmpty(), "a los 30 días se olvida")
+    }
+
+    @Test fun cheaperThanIsLiveAndScoreRuleNeedsJev() {
+        val all = listOf(l("a", "100"), l("b", "200"), l("c", "300"), l("d", "400"), l("e", "500"))
+        assertEquals(100, cheaperThanShare(all[0], all))
+        assertEquals(50, cheaperThanShare(all[2], all))
+        assertEquals(listOf("a", "b"), hunt(HuntRule.CheaperThan(75)).candidates(all).map { it.itemId })
+        val score = hunt(HuntRule.MinScore(9.0))
+        val picked = score.pick(listOf(all[0] to AiScore(8.0, 0.6, 0.9), all[1] to AiScore(9.2, 0.6, 0.9), all[2] to null), 5)
+        assertEquals("b", picked!!.itemId, "el barato no llega a 9; sin puntaje no cuenta")
+        assertNull(hunt(HuntRule.AtOrBelow(usd("1000"))).pick(listOf(all[0] to AiScore(9.0, 0.6, 0.05)), 5), "no es lo buscado")
+    }
+}
