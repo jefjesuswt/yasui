@@ -26,6 +26,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import com.yasui.ui.common.formatMoney
+import com.yasui.domain.Build
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.Button
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -106,7 +114,14 @@ import kotlinx.coroutines.launch
 // completa con el historial.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, onOpenSaved: () -> Unit, vm: SearchViewModel = hiltViewModel()) {
+fun SearchScreen(
+    onOpenSettings: () -> Unit,
+    onOpenChat: () -> Unit,
+    onOpenSaved: () -> Unit,
+    onOpenBuild: (String) -> Unit,
+    onOpenHunt: (String) -> Unit,
+    vm: SearchViewModel = hiltViewModel(),
+) {
     val s by vm.state.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
     val res = LocalResources.current
@@ -130,10 +145,20 @@ fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, onOpenSaved
                     )
                     if (r == SnackbarResult.ActionPerformed) onOpenSaved()
                 }
+                is SearchEvent.AddedToBudget -> {
+                    val r = snack.showSnackbar(res.getString(R.string.added_to_budget, e.name), actionLabel = res.getString(R.string.view_builds))
+                    if (r == SnackbarResult.ActionPerformed) onOpenBuild(e.buildId)
+                }
+                SearchEvent.BudgetFull -> snack.showSnackbar(res.getString(R.string.budget_slot_full))
+                is SearchEvent.HuntCreated -> onOpenHunt(e.id)
+                SearchEvent.HuntsFull -> snack.showSnackbar(res.getString(R.string.hunts_full))
             }
         }
     }
     val focus = LocalFocusManager.current
+    // Anuncio para la hoja "Agregar a presupuesto" (por id: sobrevive a rotar mientras siga en los resultados).
+    var budgetFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val budgets by vm.budgets.collectAsStateWithLifecycle()
     val search: (String) -> Unit = { q ->
         vm.search(q)
         focus.clearFocus()
@@ -174,7 +199,10 @@ fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, onOpenSaved
                         actionLabel = if (s.filters.active > 0) stringResource(R.string.clear_filters) else null,
                         onAction = vm::clearFilters,
                         modifier = Modifier.align(Alignment.Center),
-                    ) else ResultsGrid(s, r, vm, grid, onOpen = { uri.openUri(it.url) })
+                    ) else ResultsGrid(
+                        s, r, vm, grid, onOpen = { uri.openUri(it.url) },
+                        onBudgetFor = { vm.loadBudgets(); budgetFor = it.itemId },
+                    )
                 }
             }
         }
@@ -195,6 +223,11 @@ fun SearchScreen(onOpenSettings: () -> Unit, onOpenChat: () -> Unit, onOpenSaved
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
+        }
+        budgetFor?.let { id ->
+            val l = (s.results as? Results.Loaded)?.listings?.firstOrNull { it.itemId == id }
+            if (l == null) budgetFor = null
+            else AddToBudgetSheet(budgets, onDismiss = { budgetFor = null }, onAdd = { b, slot -> budgetFor = null; vm.addToBudget(l, b, slot) })
         }
         ExpandedFullScreenSearchBar(state = bar, inputField = { QueryField(vm, bar, search) }) {
             RecentList(
@@ -345,8 +378,54 @@ private fun Chip(selected: Boolean, label: String, onClick: () -> Unit) = Filter
     leadingIcon = if (selected) { { Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) } } else null,
 )
 
+// Elegir presupuesto y parte (una existente o una nueva).
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel, grid: LazyGridState, onOpen: (Listing) -> Unit) {
+private fun AddToBudgetSheet(budgets: List<Build>, onDismiss: () -> Unit, onAdd: (String, String) -> Unit) {
+    var buildId by rememberSaveable { mutableStateOf(budgets.firstOrNull()?.id) }
+    var slot by rememberSaveable { mutableStateOf("") }
+    val chosen = budgets.firstOrNull { it.id == buildId }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.budget_pick_title), style = MaterialTheme.typography.titleLarge)
+            if (budgets.isEmpty()) {
+                Text(stringResource(R.string.budget_pick_none), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                return@Column
+            }
+            budgets.forEach { b ->
+                Row(Modifier.fillMaxWidth().clickable { buildId = b.id; slot = "" }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = b.id == buildId, onClick = { buildId = b.id; slot = "" })
+                    Column(Modifier.weight(1f)) {
+                        Text(b.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        b.total?.let { Text(formatMoney(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+            if (chosen != null && chosen.slots.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                chosen.slots.forEach { p -> FilterChip(selected = slot == p.name, onClick = { slot = p.name }, label = { Text(p.name) }) }
+            }
+            OutlinedTextField(
+                slot, { slot = it.take(40) },
+                label = { Text(stringResource(R.string.budget_pick_part)) },
+                placeholder = { Text(stringResource(R.string.budget_pick_part_hint)) },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
+            Button(onClick = { buildId?.let { onAdd(it, slot.trim()) } }, enabled = buildId != null && slot.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.add))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResultsGrid(
+    s: SearchUiState,
+    r: Results.Loaded,
+    vm: SearchViewModel,
+    grid: LazyGridState,
+    onOpen: (Listing) -> Unit,
+    onBudgetFor: (Listing) -> Unit,
+) {
     val nearEnd by remember {
         derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= grid.layoutInfo.totalItemsCount - 6 }
     }
@@ -362,21 +441,23 @@ private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "header", span = { GridItemSpan(maxLineSpan) }) { ResultsHeader(s, r) }
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) { ResultsHeader(s, r, onHunt = vm::huntSearch) }
         items(r.listings, key = { it.itemId }, contentType = { s.layout }) { l ->
             val onSimilar = if (s.selecting) null else { { vm.similar(l) } }
             val onAsk = if (s.selecting) null else { { vm.askAgent(l) } }
             val onSave = if (s.selecting) null else { { vm.save(l) } }
+            val onHunt = if (s.selecting) null else { { vm.hunt(l) } }
+            val onAddToBudget = if (s.selecting) null else { { onBudgetFor(l) } }
             val onOpenThis = if (s.selecting) null else { { onOpen(l) } }
             val onClick = { if (s.selecting) vm.toggleSelect(l.itemId) else onOpen(l) }
             val onLongClick = { vm.toggleSelect(l.itemId) }
             val selected = l.itemId in s.selection
             if (list) ListingRow(
                 listing = l, selected = selected, onClick = onClick, onLongClick = onLongClick,
-                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, modifier = Modifier.animateItem(),
+                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, onHunt = onHunt, onAddToBudget = onAddToBudget, modifier = Modifier.animateItem(),
             ) else ListingCard(
                 listing = l, selected = selected, onClick = onClick, onLongClick = onLongClick,
-                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, modifier = Modifier.animateItem(),
+                onSimilar = onSimilar, onAsk = onAsk, onOpen = onOpenThis, onSave = onSave, onHunt = onHunt, onAddToBudget = onAddToBudget, modifier = Modifier.animateItem(),
             )
         }
         item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
@@ -398,9 +479,10 @@ private fun ResultsGrid(s: SearchUiState, r: Results.Loaded, vm: SearchViewModel
 }
 
 @Composable
-private fun ResultsHeader(s: SearchUiState, r: Results.Loaded) {
+private fun ResultsHeader(s: SearchUiState, r: Results.Loaded, onHunt: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Column {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
         Text(
             if (s.source is Source.Similar) pluralStringResource(R.plurals.similar_count, r.total, r.total)
             else pluralStringResource(R.plurals.results_count, r.total, r.total),
@@ -412,6 +494,12 @@ private fun ResultsHeader(s: SearchUiState, r: Results.Loaded) {
             style = MaterialTheme.typography.bodySmall,
             color = if (s.courierZip.isNotBlank()) cs.onSurfaceVariant else cs.error,
         )
+    }
+    // Solo para búsquedas de texto: "similares" no es una consulta que se pueda repetir.
+    if (s.source is Source.Text) TextButton(onClick = onHunt) {
+        Icon(Icons.Filled.Radar, null, Modifier.size(18.dp))
+        Text(stringResource(R.string.hunt_search), Modifier.padding(start = 6.dp))
+    }
     }
 }
 

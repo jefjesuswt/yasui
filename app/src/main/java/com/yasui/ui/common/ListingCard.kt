@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Radar
+import androidx.compose.material.icons.filled.RequestQuote
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreVert
@@ -79,6 +81,8 @@ fun ListingCard(
     onAsk: (() -> Unit)? = null,
     onOpen: (() -> Unit)? = null,
     onSave: (() -> Unit)? = null,
+    onHunt: (() -> Unit)? = null,
+    onAddToBudget: (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     OutlinedCard(
@@ -101,7 +105,7 @@ fun ListingCard(
             )
             else if (score != null) ScoreBadge(score, Modifier.align(Alignment.TopStart).padding(8.dp))
             if (onSimilar != null || onAsk != null || onOpen != null || onSave != null) {
-                CardMenu(onSimilar, onAsk, onOpen, onSave, Modifier.align(Alignment.TopEnd).padding(4.dp))
+                CardMenu(onSimilar, onAsk, onOpen, onSave, onHunt, onAddToBudget, Modifier.align(Alignment.TopEnd).padding(4.dp))
             }
         }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -139,6 +143,8 @@ private fun CardMenu(
     onAsk: (() -> Unit)?,
     onOpen: (() -> Unit)?,
     onSave: (() -> Unit)?,
+    onHunt: (() -> Unit)?,
+    onAddToBudget: (() -> Unit)?,
     modifier: Modifier,
     overImage: Boolean = true,
 ) {
@@ -158,6 +164,8 @@ private fun CardMenu(
             onSimilar?.let { MenuItem(Icons.Filled.ImageSearch, stringResource(R.string.action_similar)) { open = false; it() } }
             onAsk?.let { MenuItem(Icons.Filled.SmartToy, stringResource(R.string.action_ask)) { open = false; it() } }
             onSave?.let { MenuItem(Icons.Filled.BookmarkAdd, stringResource(R.string.action_save)) { open = false; it() } }
+            onAddToBudget?.let { MenuItem(Icons.Filled.RequestQuote, stringResource(R.string.action_add_to_budget)) { open = false; it() } }
+            onHunt?.let { MenuItem(Icons.Filled.Radar, stringResource(R.string.action_hunt)) { open = false; it() } }
             onOpen?.let { MenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.action_open_ebay)) { open = false; it() } }
         }
     }
@@ -178,6 +186,8 @@ fun ListingRow(
     onAsk: (() -> Unit)? = null,
     onOpen: (() -> Unit)? = null,
     onSave: (() -> Unit)? = null,
+    onHunt: (() -> Unit)? = null,
+    onAddToBudget: (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     OutlinedCard(
@@ -211,7 +221,7 @@ fun ListingRow(
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
                     if (onSimilar != null || onAsk != null || onOpen != null || onSave != null) {
-                        CardMenu(onSimilar, onAsk, onOpen, onSave, Modifier.padding(horizontal = 4.dp), overImage = false)
+                        CardMenu(onSimilar, onAsk, onOpen, onSave, onHunt, onAddToBudget, Modifier.padding(horizontal = 4.dp), overImage = false)
                     } else Spacer(Modifier.width(12.dp))
                 }
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

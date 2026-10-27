@@ -151,7 +151,6 @@
     <string name="action_search">Buscar</string>
     <string name="list_view">Vista de lista</string>
     <string name="grid_view">Vista de cuadrícula</string>
-    <string name="tab_chat">Chat</string>
     <string name="new_chat">Nuevo chat</string>
     <string name="model_loading">Cargando modelo…</string>
     <string name="model_pick">Elige un modelo</string>
@@ -360,14 +359,13 @@
     </plurals>
     <string name="my_choice">Mi elección</string>
     <string name="action_save">Guardar</string>
-    <string name="saved_listing">Guardado en Presupuestos</string>
+    <string name="saved_listing">Guardado</string>
     <string name="saved_full">Guardados está lleno (6): quita uno primero</string>
     <string name="view_builds">Ver</string>
     <string name="tab_builds">Presupuestos</string>
     <string name="builds_saved">Guardados</string>
     <string name="builds_empty_title">Todavía no hay presupuestos</string>
     <string name="builds_empty_body">Agrupa anuncios en un armado o un carrito y define cuánto quieres gastar.</string>
-    <string name="builds_saved_empty">Guarda anuncios desde el menú del catálogo para tenerlos aquí.</string>
     <string name="build_edit">Editar presupuesto</string>
     <string name="build_name">Nombre</string>
     <string name="build_budget_usd">Monto (USD)</string>
@@ -437,4 +435,82 @@
         <item quantity="many">%d guardados</item>
         <item quantity="other">%d guardados</item>
     </plurals>
+    <string name="deals_channel">Ofertas</string>
+    <string name="deal_found_title">Oferta: %1$s</string>
+    <string name="activity_hunts">Revisando tus búsquedas</string>
+    <string name="activity_hunt_create">Vigilando %1$s</string>
+    <string name="saved_empty_body">Guarda un anuncio desde el menú del catálogo, o pídele al chat que vigile algo y te avise cuando baje.</string>
+    <string name="hunts_full">Ya tienes 20 búsquedas. Borra una primero.</string>
+    <string name="hunts_all_paused">Todas en pausa</string>
+    <string name="hunts_next">Próxima %1$s · %2$s</string>
+    <string name="hunts_run_now">Buscar ahora</string>
+    <string name="hunt_paused">En pausa</string>
+    <string name="hunt_deal">Oferta encontrada</string>
+    <string name="hunt_hunting">Buscando</string>
+    <string name="hunt_match_stale">Tiene más de 6 h; ábrelo para ver el precio actual.</string>
+    <string name="hunt_meta_paused">En pausa, no busca</string>
+    <string name="hunt_meta">Cada %1$d h · próxima %2$s</string>
+    <string name="hunt_resume">Reanudar búsqueda</string>
+    <string name="hunt_pause">Pausar búsqueda</string>
+    <string name="hunt_settings">Ajustes de la búsqueda</string>
+    <string name="hunt_this">Vigilar</string>
+    <string name="hunt_rule_price_short">%1$s o menos</string>
+    <string name="hunt_rule_score_short">Jev %1$s o más</string>
+    <string name="hunt_rule_cheaper_short">Más barato que el %1$d%% de la búsqueda</string>
+    <string name="hunt_delete">Borrar búsqueda</string>
+    <string name="hunt_gone">Esta búsqueda ya no existe.</string>
+    <string name="hunt_delete_title">¿Borrar la búsqueda?</string>
+    <string name="hunt_delete_body">Deja de buscar. Los anuncios guardados no se tocan.</string>
+    <string name="hunt_query">Búsqueda en eBay</string>
+    <string name="hunt_check_ebay">Revisar eBay</string>
+    <string name="hunt_cost_hint">Cada pasada busca en eBay y puntúa hasta 5 anuncios con Jev, con tu saldo de Zen.</string>
+    <string name="hunt_alert_when">Avisarme cuando</string>
+    <string name="hunt_rule_price">Esté a mi precio o menos</string>
+    <string name="hunt_rule_price_sub">Total con envío a tu courier</string>
+    <string name="hunt_rule_cheaper">Sea más barato que la mayoría</string>
+    <string name="hunt_rule_cheaper_sub">Frente a los otros anuncios de la misma búsqueda, en ese momento</string>
+    <string name="hunt_rule_score">Tenga buen puntaje de Jev</string>
+    <string name="hunt_rule_score_sub">Jev le da ese puntaje o más</string>
+    <string name="hunt_target">Precio objetivo</string>
+    <string name="hunt_percent_label">Más barato que este porcentaje</string>
+    <string name="hunt_score_label">Puntaje mínimo de Jev</string>
+    <string name="hunt_alert_for">Te avisaremos por: %1$s</string>
+    <string name="hunt_filters">Filtros</string>
+    <string name="hunt_conditions_hint">Sin ninguna marcada = cualquier condición. Jev descarta piezas y accesorios.</string>
+    <string name="hunt_notify">Avisarme</string>
+    <string name="hunt_notify_phone">Notificación del teléfono</string>
+    <string name="hunt_notify_phone_sub">Prioridad alta, abre Guardados</string>
+    <string name="hunt_quiet">Horas de silencio, 23:00–8:00</string>
+    <string name="hunt_quiet_sub">El aviso llega sin sonido</string>
+    <plurals name="hunts_found">
+        <item quantity="one">%d oferta encontrada</item>
+        <item quantity="many">%d ofertas encontradas</item>
+        <item quantity="other">%d ofertas encontradas</item>
+    </plurals>
+    <plurals name="hunts_nothing">
+        <item quantity="one">Sin ofertas nuevas · %d búsqueda revisada</item>
+        <item quantity="many">Sin ofertas nuevas · %d búsquedas revisadas</item>
+        <item quantity="other">Sin ofertas nuevas · %d búsquedas revisadas</item>
+    </plurals>
+    <plurals name="hunts_count">
+        <item quantity="one">%d búsqueda</item>
+        <item quantity="many">%d búsquedas</item>
+        <item quantity="other">%d búsquedas</item>
+    </plurals>
+    <plurals name="hunts_running">
+        <item quantity="one">%d búsqueda en marcha</item>
+        <item quantity="many">%d búsquedas en marcha</item>
+        <item quantity="other">%d búsquedas en marcha</item>
+    </plurals>
+    <string name="tab_yasui">Yasui</string>
+    <string name="action_add_to_budget">Agregar a presupuesto</string>
+    <string name="action_hunt">Vigilar</string>
+    <string name="added_to_budget">Agregado a %1$s</string>
+    <string name="budget_slot_full">Esa parte ya tiene 6 anuncios. Quita uno primero.</string>
+    <string name="hunt_search">Vigilar esta búsqueda</string>
+    <string name="budget_pick_title">Agregar a presupuesto</string>
+    <string name="budget_pick_part">Parte</string>
+    <string name="budget_pick_part_hint">p. ej. GPU</string>
+    <string name="budget_pick_none">Todavía no hay presupuestos. Crea uno en Presupuestos o pídele a Yasui que te arme uno.</string>
+    <string name="add">Agregar</string>
 </resources>

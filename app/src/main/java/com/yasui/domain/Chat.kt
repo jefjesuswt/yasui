@@ -116,4 +116,5 @@ sealed interface AgentEvent {
     @Serializable data class Remembering(val target: String) : ToolActivity
     @Serializable data object ReadingBuilds : ToolActivity
     @Serializable data class EditingBuild(val name: String) : ToolActivity
+    @Serializable data class Hunting(val name: String) : ToolActivity
 }

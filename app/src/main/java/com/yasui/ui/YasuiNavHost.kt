@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -41,6 +42,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.yasui.R
+import androidx.compose.runtime.LaunchedEffect
+import com.yasui.ui.saved.HuntSettingsScreen
+import com.yasui.ui.saved.SavedScreen
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.filled.Bookmarks
 import com.yasui.ui.builds.BuildsScreen
@@ -64,28 +68,31 @@ import kotlinx.serialization.Serializable
 @Serializable data object BuildsGraph
 @Serializable data object BuildsDest
 @Serializable data class BuildDest(val id: String)
-// La lista Guardados: el mismo detalle, sin id (se resuelve al abrir).
 @Serializable data object SavedDest
+@Serializable data class HuntDest(val id: String)
 @Serializable data object SettingsGraph
 @Serializable data object SettingsDest
 @Serializable data object MemoryDest
 
-private data class TopLevel(val route: Any, val label: Int, val on: ImageVector, val off: ImageVector)
+// `on`/`off` null = el logo (pestaña Yasui).
+private data class TopLevel(val route: Any, val label: Int, val on: ImageVector?, val off: ImageVector?)
 
 private val TopLevels = listOf(
+    TopLevel(ChatGraph, R.string.tab_yasui, null, null),
     TopLevel(SearchDest, R.string.tab_search, Icons.Filled.Search, Icons.Outlined.Search),
-    TopLevel(ChatGraph, R.string.tab_chat, Icons.AutoMirrored.Filled.Chat, Icons.AutoMirrored.Outlined.Chat),
     TopLevel(BuildsGraph, R.string.tab_builds, Icons.Filled.RequestQuote, Icons.Outlined.RequestQuote),
     TopLevel(SavedDest, R.string.builds_saved, Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks),
     TopLevel(SettingsGraph, R.string.tab_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz),
 )
 
-// Navbar estilo Mihon (como Nimbo): Buscar · Chat · Más, pero con back stack real: cada pestaña
-// guarda y restaura su estado y "atrás" vuelve a Buscar antes de salir.
+// Navbar estilo Mihon (como Nimbo): Yasui · Buscar · Presupuestos · Guardados · Más, con back
+// stack real: cada pestaña guarda y restaura su estado y "atrás" vuelve a Yasui antes de salir.
 // En horizontal o pantalla ancha pasa a NavigationRail (umbrales de M3) para no comerse el alto.
+// `openSaved` cambia cada vez que un aviso de oferta pide abrir Guardados.
 @Composable
-fun YasuiNavHost() {
+fun YasuiNavHost(openSaved: Int = 0) {
     val nav = rememberNavController()
+    LaunchedEffect(openSaved) { if (openSaved > 0) nav.navigateTopLevel(SavedDest) }
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination
     val size = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.let { DpSize(it.width.toDp(), it.height.toDp()) } }
@@ -99,7 +106,7 @@ fun YasuiNavHost() {
                     NavigationRailItem(
                         selected = sel,
                         onClick = { nav.navigateTopLevel(t.route) },
-                        icon = { Icon(if (sel) t.on else t.off, contentDescription = null) },
+                        icon = { TabIcon(t, sel) },
                         label = { Text(stringResource(t.label)) }
                     )
                 }
@@ -118,7 +125,7 @@ fun YasuiNavHost() {
                         NavigationBarItem(
                             selected = sel,
                             onClick = { nav.navigateTopLevel(t.route) },
-                            icon = { Icon(if (sel) t.on else t.off, contentDescription = null) },
+                            icon = { TabIcon(t, sel) },
                             label = { Text(stringResource(t.label)) }
                         )
                     }
@@ -127,7 +134,7 @@ fun YasuiNavHost() {
         ) { pad ->
             NavHost(
                 navController = nav,
-                startDestination = SearchDest,
+                startDestination = ChatGraph,
                 modifier = Modifier.padding(pad).consumeWindowInsets(pad),
             ) {
                 composable<SearchDest> {
@@ -135,6 +142,8 @@ fun YasuiNavHost() {
                         onOpenSettings = { nav.navigateTopLevel(SettingsGraph) },
                         onOpenChat = { nav.navigateTopLevel(ChatGraph) },
                         onOpenSaved = { nav.navigateTopLevel(SavedDest) },
+                        onOpenBuild = { nav.navigate(BuildDest(it)) },
+                        onOpenHunt = { nav.navigate(HuntDest(it)) },
                     )
                 }
                 // El historial vive dentro de la pestaña Chat: atrás vuelve al chat.
@@ -155,7 +164,8 @@ fun YasuiNavHost() {
                     composable<BuildsDest> { BuildsScreen(onOpen = { nav.navigate(BuildDest(it)) }) }
                     composable<BuildDest> { BuildDetailScreen(onBack = { nav.popBackStack() }, onOpenChat = { nav.navigateTopLevel(ChatGraph) }) }
                 }
-                composable<SavedDest> { BuildDetailScreen(onBack = null) }
+                composable<SavedDest> { SavedScreen(onOpenHunt = { nav.navigate(HuntDest(it)) }) }
+                composable<HuntDest> { HuntSettingsScreen(onBack = { nav.popBackStack() }) }
                 // Memoria vive dentro de la pestaña Más: atrás vuelve a Ajustes.
                 navigation<SettingsGraph>(startDestination = SettingsDest) {
                     composable<SettingsDest> { SettingsScreen(onOpenMemory = { nav.navigate(MemoryDest) }) }
@@ -164,6 +174,12 @@ fun YasuiNavHost() {
             }
         }
     }
+}
+
+@Composable
+private fun TabIcon(t: TopLevel, selected: Boolean) {
+    val v = if (selected) t.on else t.off
+    if (v != null) Icon(v, contentDescription = null) else Icon(painterResource(R.drawable.ic_yasui), contentDescription = null)
 }
 
 // Cambio de pestaña: una sola copia de cada destino y su estado guardado.

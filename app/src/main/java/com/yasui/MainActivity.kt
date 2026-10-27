@@ -1,5 +1,6 @@
 package com.yasui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -7,10 +8,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yasui.data.AppearanceRepository
+import com.yasui.data.hunts.DealNotifier
 import com.yasui.domain.Appearance
 import com.yasui.ui.YasuiNavHost
 import com.yasui.ui.theme.YasuiTheme
@@ -24,9 +27,12 @@ import kotlinx.coroutines.flow.stateIn
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
+    // Sube cada vez que un aviso de oferta abre la app.
+    private val openSaved = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handle(intent)
         enableEdgeToEdge()
         setContent {
             // null hasta la primera lectura de DataStore: así no parpadea el tema.
@@ -36,8 +42,17 @@ class MainActivity : ComponentActivity() {
                 darkTheme = a.isDark(isSystemInDarkTheme()),
                 seed = a.seed,
                 dynamicColor = a.dynamic,
-            ) { YasuiNavHost() }
+            ) { YasuiNavHost(openSaved.intValue) }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    private fun handle(intent: Intent?) {
+        if (intent?.getBooleanExtra(DealNotifier.EXTRA_OPEN_SAVED, false) == true) openSaved.intValue++
     }
 }
 

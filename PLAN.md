@@ -63,7 +63,7 @@
 - [x] "Saved" list for single listings (replaces a separate favorites feature), in its own navbar tab (Search · Chat · Budgets · Saved · More)
 - [x] Redesign the Budgets screens from the Open Design prototype: committed summary, cards with status and thumbnails, Parts/Packs tabs, collapsible alternatives with price deltas, pack changes, undo, new-budget sheet, options sheet; Jev score kept per item
 - [x] Budgets redesign verified on a Pixel 9
-- [ ] Saved as background hunts (prototype): needs a license review for price history and Telegram first (ADR 0005, with price alerts)
+- [x] License review for hunts: no price history or averages, Telegram deferred (ADR 0005)
 - [x] "My pick": tap any card in a carousel to mark it as the user's choice (one per carousel, saved with the chat), shown next to the agent's best pick
 - [x] The next turn tells the agent which listing the user picked; it starts from it and may ask why when it differs from its own pick
 - [ ] A clear pattern in the user's picks may go to the `user` memory as a preference (never the listing itself)
@@ -75,7 +75,12 @@
 ## Stage 9: deal insights and alerts
 - [ ] "Is it a good price?": percentile against comparable listings in the same search, as a card badge (no AI)
 - [ ] Auctions: time left, current bid and bid count on cards; the agent weighs auctions apart from buy-it-now
-- [ ] Price alerts: saved query + target price, checked in the background (WorkManager), notification on a match; the agent can create one from the chat; only the query and target are stored
+- [x] Hunts (ADR 0005): saved query + rule (at or below a price, Jev score, cheaper than N% of the same run), checked hourly in the background (WorkManager), notification on a match; from a saved listing or the chat; no price history (eBay license)
+- [x] Saved tab: hunts on top (status, rule, last match with its age, frequency, next run, pause, edit, run now), saved listings below with "Hunt this"; hunt settings screen
+- [x] Catalog connected to the rest: "Hunt this" and "Add to budget" in the card menu, "Hunt this search" in the results header (max price becomes the target)
+- [x] Yasui (logo) is the first tab and the start screen; the catalog is second
+- [ ] Verify hunts on the phone: create from Saved and from the chat, run now, notification opens Saved, pause, edit
+- ~~Telegram alerts~~: deferred; the license does not clearly allow sending listing data through a third party
 
 ## Stage 10: onboarding and input
 - [ ] Voice input in the composer (Android speech recognizer)

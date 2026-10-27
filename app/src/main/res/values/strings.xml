@@ -148,7 +148,6 @@
     <string name="action_search">Search</string>
     <string name="list_view">List view</string>
     <string name="grid_view">Grid view</string>
-    <string name="tab_chat">Chat</string>
     <string name="new_chat">New chat</string>
     <string name="model_loading">Loading model…</string>
     <string name="model_pick">Choose a model</string>
@@ -339,14 +338,13 @@
     </plurals>
     <string name="my_choice">My pick</string>
     <string name="action_save">Save</string>
-    <string name="saved_listing">Saved to Budgets</string>
+    <string name="saved_listing">Saved</string>
     <string name="saved_full">Saved is full (6 items): remove one first</string>
     <string name="view_builds">View</string>
     <string name="tab_builds">Budgets</string>
     <string name="builds_saved">Saved</string>
     <string name="builds_empty_title">No budgets yet</string>
     <string name="builds_empty_body">Group listings into a build or a cart and set how much you want to spend.</string>
-    <string name="builds_saved_empty">Save listings from the catalog menu to keep them here.</string>
     <string name="build_edit">Edit budget</string>
     <string name="build_name">Name</string>
     <string name="build_budget_usd">Budget (USD)</string>
@@ -411,4 +409,78 @@
         <item quantity="one">%d saved item</item>
         <item quantity="other">%d saved items</item>
     </plurals>
+    <string name="deals_channel">Deals</string>
+    <string name="deal_found_title">Deal: %1$s</string>
+    <string name="activity_hunts">Checking your hunts</string>
+    <string name="activity_hunt_create">Watching %1$s</string>
+    <string name="saved_empty_body">Save a listing from the catalog menu, or ask the chat to watch something and tell you when it gets cheaper.</string>
+    <string name="hunts_full">You already have 20 hunts. Delete one first.</string>
+    <string name="hunts_all_paused">All hunts paused</string>
+    <string name="hunts_next">Next %1$s · %2$s</string>
+    <string name="hunts_run_now">Run now</string>
+    <string name="hunt_paused">Paused</string>
+    <string name="hunt_deal">Deal found</string>
+    <string name="hunt_hunting">Hunting</string>
+    <string name="hunt_match_stale">Older than 6 h, open it to check the current price.</string>
+    <string name="hunt_meta_paused">Paused, no searches run</string>
+    <string name="hunt_meta">Every %1$d h · next %2$s</string>
+    <string name="hunt_resume">Resume hunt</string>
+    <string name="hunt_pause">Pause hunt</string>
+    <string name="hunt_settings">Hunt settings</string>
+    <string name="hunt_this">Hunt this</string>
+    <string name="hunt_rule_price_short">%1$s or less</string>
+    <string name="hunt_rule_score_short">Jev %1$s or more</string>
+    <string name="hunt_rule_cheaper_short">Cheaper than %1$d%% of the search</string>
+    <string name="hunt_delete">Delete hunt</string>
+    <string name="hunt_gone">This hunt no longer exists.</string>
+    <string name="hunt_delete_title">Delete hunt?</string>
+    <string name="hunt_delete_body">It stops searching. Saved listings are not affected.</string>
+    <string name="hunt_query">eBay search</string>
+    <string name="hunt_check_ebay">Check eBay</string>
+    <string name="hunt_cost_hint">Each run searches eBay and scores up to 5 listings with Jev, using your Zen balance.</string>
+    <string name="hunt_alert_when">Alert me when</string>
+    <string name="hunt_rule_price">At or below my target</string>
+    <string name="hunt_rule_price_sub">Total with shipping to your courier</string>
+    <string name="hunt_rule_cheaper">Cheaper than most</string>
+    <string name="hunt_rule_cheaper_sub">Compared with the other listings of the same search, right then</string>
+    <string name="hunt_rule_score">High Jev score</string>
+    <string name="hunt_rule_score_sub">Jev rates the listing at or above a score</string>
+    <string name="hunt_target">Target price</string>
+    <string name="hunt_percent_label">Cheaper than this share</string>
+    <string name="hunt_score_label">Minimum Jev score</string>
+    <string name="hunt_alert_for">You will be alerted for: %1$s</string>
+    <string name="hunt_filters">Filters</string>
+    <string name="hunt_conditions_hint">None selected = any condition. Parts and accessories are skipped by Jev.</string>
+    <string name="hunt_notify">Notify me</string>
+    <string name="hunt_notify_phone">Phone notification</string>
+    <string name="hunt_notify_phone_sub">High priority, opens Saved</string>
+    <string name="hunt_quiet">Quiet hours, 11 PM–8 AM</string>
+    <string name="hunt_quiet_sub">The notification arrives without sound</string>
+    <plurals name="hunts_found">
+        <item quantity="one">%d deal found</item>
+        <item quantity="other">%d deals found</item>
+    </plurals>
+    <plurals name="hunts_nothing">
+        <item quantity="one">No new deals · %d hunt checked</item>
+        <item quantity="other">No new deals · %d hunts checked</item>
+    </plurals>
+    <plurals name="hunts_count">
+        <item quantity="one">%d hunt</item>
+        <item quantity="other">%d hunts</item>
+    </plurals>
+    <plurals name="hunts_running">
+        <item quantity="one">%d hunt running</item>
+        <item quantity="other">%d hunts running</item>
+    </plurals>
+    <string name="tab_yasui">Yasui</string>
+    <string name="action_add_to_budget">Add to budget</string>
+    <string name="action_hunt">Hunt this</string>
+    <string name="added_to_budget">Added to %1$s</string>
+    <string name="budget_slot_full">That part already has 6 listings. Remove one first.</string>
+    <string name="hunt_search">Hunt this search</string>
+    <string name="budget_pick_title">Add to budget</string>
+    <string name="budget_pick_part">Part</string>
+    <string name="budget_pick_part_hint">e.g. GPU</string>
+    <string name="budget_pick_none">No budgets yet. Create one in Budgets, or ask Yasui to put one together.</string>
+    <string name="add">Add</string>
 </resources>

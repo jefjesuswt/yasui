@@ -76,6 +76,8 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.4.0")
     // Red: eBay y OpenCode (tool calling y respuestas tipadas).
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    // Búsquedas en marcha en segundo plano (ADR 0005).
+    implementation("androidx.work:work-runtime:2.12.0")
     // 1.9.x es la línea que acompaña a Kotlin 2.2.
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     testImplementation("junit:junit:4.13.2")

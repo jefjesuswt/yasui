@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.FilterChipDefaults
@@ -266,6 +267,7 @@ private val ToolActivity.icon: ImageVector
         is ToolActivity.ReadingPage -> Icons.AutoMirrored.Filled.Article
         is ToolActivity.Remembering -> Icons.Filled.Bookmark
         ToolActivity.ReadingBuilds, is ToolActivity.EditingBuild -> Icons.Outlined.RequestQuote
+        is ToolActivity.Hunting -> Icons.Filled.Radar
     }
 
 @Composable
@@ -282,6 +284,8 @@ private fun activityText(a: ToolActivity): String = when (a) {
     ToolActivity.ReadingBuilds -> stringResource(R.string.activity_reading_builds)
     is ToolActivity.EditingBuild ->
         if (a.name.isBlank()) stringResource(R.string.activity_editing_build_unnamed) else stringResource(R.string.activity_editing_build, a.name)
+    is ToolActivity.Hunting ->
+        if (a.name.isBlank()) stringResource(R.string.activity_hunts) else stringResource(R.string.activity_hunt_create, a.name)
 }
 
 // Elecciones del agente: carrusel de tarjetas; la primera es la recomendada.

@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- Saving from the catalog no longer says it went to Budgets.
 - Saved chats no longer keep anything about sellers (feedback percentage
   and count), neither in listings nor in the search results the agent saw.
   Existing chats are cleaned once on the next start.
@@ -27,6 +28,11 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Hunts (ADR 0005): Yasui watches eBay in the background for a search and
+  notifies the phone when a listing is at or below your price, gets a high
+  Jev score, or is cheaper than most of the same search. Create them from a
+  saved listing or by asking the chat; manage them at the top of Saved. No
+  price history is kept (eBay license).
 - Budgets (ADR 0004): the agent puts together sets across messages and
   chats (a PC, a setup), with one slot per component, the chosen item,
   alternative packs with their own totals and an optional budget. New
@@ -90,6 +96,10 @@ All notable changes to this project are documented here. The format follows
 - Cloudflare Worker for eBay Marketplace Account Deletion notifications.
 
 ### Changed
+- Yasui opens on the agent: the first tab is "Yasui", with the logo, and the
+  catalog comes second.
+- The catalog connects to the rest: add a listing to a budget, hunt it, or
+  hunt the whole search with its filters.
 - Budgets redesign: a summary of what is committed, cards with status and
   thumbnails, Parts and Packs tabs, alternatives with price differences, what
   each pack changes, undo after choosing, and a sheet to create a budget.

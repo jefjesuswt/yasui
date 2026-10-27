@@ -85,10 +85,9 @@ import java.math.BigDecimal
 
 // Detalle de un presupuesto (prototipo de Open Design): total y estado,
 // pestañas Partes / Packs, alternativas plegables y "Deshacer".
-// `onBack` null = pestaña de primer nivel (Guardados), sin flecha.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BuildDetailScreen(onBack: (() -> Unit)?, onOpenChat: () -> Unit = {}, vm: BuildDetailViewModel = hiltViewModel()) {
+fun BuildDetailScreen(onBack: () -> Unit, onOpenChat: () -> Unit = {}, vm: BuildDetailViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     var menu by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -110,15 +109,10 @@ fun BuildDetailScreen(onBack: (() -> Unit)?, onOpenChat: () -> Unit = {}, vm: Bu
         }
     }
     val b = s.build
-    val saved = b?.kind == BuildKind.SAVED
-    if (saved) {
-        SavedContent(s, snack, onRemove = vm::remove)
-        return
-    }
     YasuiScaffold(
         title = b?.name.orEmpty(),
         snack = snack,
-        navigationIcon = onBack?.let { back -> { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } } },
+        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
         actions = {
             if (b != null) IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.build_options)) }
         },
@@ -153,7 +147,7 @@ fun BuildDetailScreen(onBack: (() -> Unit)?, onOpenChat: () -> Unit = {}, vm: Bu
         onDismissRequest = { deleting = false },
         title = { Text(stringResource(R.string.build_delete_title)) },
         text = { Text(stringResource(R.string.build_delete_body, b.name)) },
-        confirmButton = { TextButton(onClick = { deleting = false; vm.delete { onBack?.invoke() } }) { Text(stringResource(R.string.delete)) } },
+        confirmButton = { TextButton(onClick = { deleting = false; vm.delete(onBack) }) { Text(stringResource(R.string.delete)) } },
         dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
@@ -355,54 +349,6 @@ private fun PackCard(b: Build, p: Pack, onApply: (String) -> Unit) {
                 Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = cs.primary)
                 Text(stringResource(R.string.build_in_use), style = MaterialTheme.typography.labelLarge, color = cs.primary, modifier = Modifier.padding(start = 4.dp))
             } else FilledTonalButton(onClick = { onApply(p.name) }) { Text(stringResource(R.string.build_use_pack)) }
-        }
-    }
-}
-
-// Guardados: lista simple de anuncios (las búsquedas en marcha llegan con las alertas).
-@Composable
-private fun SavedContent(s: BuildDetailUiState, snack: SnackbarHostState, onRemove: (String, String) -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val uri = LocalUriHandler.current
-    val items = s.build?.items.orEmpty()
-    YasuiScaffold(title = stringResource(R.string.builds_saved), snack = snack) {
-        when {
-            s.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-            items.isEmpty() -> EmptyState(
-                icon = Icons.Outlined.RequestQuote,
-                title = stringResource(R.string.saved_empty_title),
-                body = stringResource(R.string.builds_saved_empty),
-                modifier = Modifier.align(Alignment.Center),
-            )
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item(key = "head") {
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        Freshness(s, Modifier.padding(top = 4.dp))
-                        SectionLabel(pluralStringResource(R.plurals.saved_count, items.size, items.size), Modifier.padding(top = 8.dp))
-                    }
-                }
-                items(items, key = { it.itemId }) { i ->
-                    SectionCard(Modifier.clickable { uri.openUri(i.url) }) {
-                        Row {
-                            Thumb(i.imageUrl, 72.dp)
-                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text(i.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(formatMoney(i.total), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
-                                    i.score?.let { Tag(scoreText(it), ai = true) }
-                                    i.condition?.let { Tag(it) }
-                                }
-                            }
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            IconButton(onClick = { uri.openUri(i.url) }) { Icon(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.action_open_ebay), tint = cs.onSurfaceVariant) }
-                            IconButton(onClick = { onRemove(s.build!!.slots.first().name, i.itemId) }) {
-                                Icon(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.build_remove_item), tint = cs.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }
