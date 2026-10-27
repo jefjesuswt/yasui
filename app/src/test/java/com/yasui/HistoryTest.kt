@@ -30,6 +30,8 @@ import com.yasui.domain.isStale
 import com.yasui.domain.moodOf
 import com.yasui.domain.refreshListings
 import com.yasui.domain.summarize
+import com.yasui.domain.withoutSellerKeys
+import com.yasui.domain.forDisk
 import com.yasui.domain.topicOf
 import com.yasui.ui.history.DayGroup
 import com.yasui.ui.history.filterChats
@@ -66,6 +68,20 @@ class HistoryTest {
 
     @After fun clean() {
         dir.deleteRecursively()
+    }
+
+    @Test fun diskCopyHasNothingAboutTheSeller() {
+        val result = """{"results":[{"id":"a","title":"RX 6800","seller_positive_pct":99.8,"seller_ratings":4100,"total_usd":"303"}]}"""
+        val chat = SavedChat(
+            "c", "GPU", 0, 0, null,
+            listOf(ChatMessage.User(0, "gpu", listOf(gpu("u"))), ChatMessage.Agent(1, parts = listOf(picks(8.0, "a")))),
+            listOf(Turn.User("gpu", listOf(gpu("u")), pick = gpu("a")), Turn.ToolResult("t", "search_ebay", result)),
+        ).forDisk()
+        val text = Json.encodeToString(SavedChat.serializer(), chat)
+        assertFalse("seller_" in text || "99.8" in text || "4100" in text, text)
+        val kept = (chat.turns[1] as Turn.ToolResult).content
+        assertTrue("\"total_usd\":\"303\"" in kept && "RX 6800" in kept, "el resto del resultado se conserva")
+        assertEquals("not json", withoutSellerKeys("not json"))
     }
 
     @Test fun titleIsCleanedAndPicksFreeModel() {
@@ -165,7 +181,7 @@ class HistoryTest {
             listOf(Turn.User("gpu"), Turn.Assistant("", listOf(ToolCall("c", "search_ebay", "{}")))),
         )
         store.save(chat)
-        assertEquals(chat, store.get("abc-1"), "ida y vuelta exacta, BigDecimal incluido")
+        assertEquals(chat.forDisk(), store.get("abc-1"), "ida y vuelta exacta (sin vendedor), BigDecimal incluido")
         assertEquals(listOf("abc-1"), store.summaries.value!!.map { it.id })
 
         File(dir, "index.json").writeText("not json")
