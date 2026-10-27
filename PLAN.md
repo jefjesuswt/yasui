@@ -63,7 +63,7 @@
 - [x] "Saved" list for single listings (replaces a separate favorites feature), in its own navbar tab (Search · Chat · Budgets · Saved · More)
 - [x] Redesign the Budgets screens from the Open Design prototype: committed summary, cards with status and thumbnails, Parts/Packs tabs, collapsible alternatives with price deltas, pack changes, undo, new-budget sheet, options sheet; Jev score kept per item
 - [x] Budgets redesign verified on a Pixel 9
-- [ ] Saved as background hunts (prototype): needs a license review for price history and Telegram first (ADR 0005, with price alerts)
+- [x] License review for hunts: no price history or averages, Telegram deferred (ADR 0005)
 - [x] "My pick": tap any card in a carousel to mark it as the user's choice (one per carousel, saved with the chat), shown next to the agent's best pick
 - [x] The next turn tells the agent which listing the user picked; it starts from it and may ask why when it differs from its own pick
 - [ ] A clear pattern in the user's picks may go to the `user` memory as a preference (never the listing itself)
@@ -75,7 +75,8 @@
 ## Stage 9: deal insights and alerts
 - [ ] "Is it a good price?": percentile against comparable listings in the same search, as a card badge (no AI)
 - [ ] Auctions: time left, current bid and bid count on cards; the agent weighs auctions apart from buy-it-now
-- [ ] Price alerts: saved query + target price, checked in the background (WorkManager), notification on a match; the agent can create one from the chat; only the query and target are stored
+- [ ] Hunts (ADR 0005): saved query + rule (at or below a price, Jev score, cheaper than N% of the same run), checked in the background (WorkManager), notification on a match; from a saved listing, a search or the chat; no price history (eBay license)
+- ~~Telegram alerts~~: deferred; the license does not clearly allow sending listing data through a third party
 
 ## Stage 10: onboarding and input
 - [ ] Voice input in the composer (Android speech recognizer)
