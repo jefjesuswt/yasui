@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- Jev no longer marks build parts as "not what you asked for": each carousel
+  is scored against what the agent says it is for, and a part counts when a
+  part is what you want.
 - The chat no longer jumps to the first message when the agent starts
   thinking.
 - The chat no longer jumps while the agent alternates between thinking and

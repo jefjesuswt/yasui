@@ -109,8 +109,13 @@ object AgentTools {
             SHOW_PRODUCTS,
             "Show listings to the user as cards, best first (up to $MAX_SHOWN). The app scores each one 1-10 " +
                 "and returns the scores. Give each a 1-2 line reason in the user's language.",
-            schema(required = listOf("items")) {
+            schema(required = listOf("looking_for", "items")) {
                 string("title", "Short heading for the cards")
+                string(
+                    "looking_for",
+                    "What these listings are for, as one specific request for the scorer, e.g. \"CPU for a Lenovo P720 " +
+                        "workstation (LGA3647, dual socket)\" or \"mini PC with 16 GB RAM under 200 USD\". Include the constraints from the chat.",
+                )
                 putJsonObject("follow_ups") {
                     put("type", "array")
                     put("description", "2-3 very short follow-up questions the user may tap next, in their language")
@@ -151,6 +156,11 @@ object AgentTools {
                 "must still be complete on its own; this only adds a link to a detailed view. Call it last, once per answer.",
             schema(required = listOf("title", "verdict", "items")) {
                 string("title", "Short title, e.g. \"GPU with most VRAM per dollar\"")
+                string(
+                    "looking_for",
+                    "What these listings are for, as one specific request for the scorer, e.g. \"CPU for a Lenovo P720 " +
+                        "workstation (LGA3647, dual socket)\" or \"mini PC with 16 GB RAM under 200 USD\". Include the constraints from the chat.",
+                )
                 string("verdict", "2-3 sentences: what to buy and why, in the user's language")
                 putJsonObject("criteria") { put("type", "array"); put("description", "The user's criteria as short chips"); putJsonObject("items") { put("type", "string") } }
                 putJsonObject("metric") {
@@ -333,6 +343,11 @@ fun buildOpsFrom(args: JsonObject, seen: Map<String, Listing>): BuildArgs {
     } ?: return bad
     return BuildArgs.Ok(args["build_id"]?.jsonPrimitive?.contentOrNull, ops)
 }
+
+// Pura: lo que Jev compara con cada anuncio. `looking_for` del agente si lo
+// dio (por carrusel: "CPU para una P720"); si no, el mensaje del usuario.
+fun scoringQuery(args: JsonObject, userText: String): String =
+    args["looking_for"]?.jsonPrimitive?.contentOrNull?.trim()?.ifEmpty { null } ?: userText
 
 // Pura: argumentos de memory → almacén y operaciones; null si no se entienden.
 fun memoryOpsFrom(args: JsonObject): Pair<MemoryTarget, List<MemoryOp>>? {

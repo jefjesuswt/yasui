@@ -215,7 +215,7 @@ class ShoppingAgent @Inject constructor(
         if (picks.isEmpty()) return error("none of the item_ids are known; use ids from search results")
         val activity = ToolActivity.Scoring(picks.size)
         emit(AgentEvent.ToolStarted(activity))
-        val scores = scorer.scoreAll(userText, picks.map { it.first })
+        val scores = scorer.scoreAll(scoringQuery(args, userText), picks.map { it.first })
         val rated = picks.map { (l, reason) -> RatedListing(l, (scores[l.itemId] as? ApiResult.Ok)?.value, reason) }
         rated.forEach { r -> r.score?.let { session.scores[r.listing.itemId] = it } }
         emit(AgentEvent.ToolFinished(activity, ok = true))
@@ -269,7 +269,7 @@ class ShoppingAgent @Inject constructor(
         if (ids.isNotEmpty()) {
             val activity = ToolActivity.Scoring(ids.size)
             emit(AgentEvent.ToolStarted(activity))
-            scorer.scoreAll(userText, ids.mapNotNull { session.seen[it] }).forEach { (id, r) -> (r as? ApiResult.Ok)?.let { session.scores[id] = it.value } }
+            scorer.scoreAll(scoringQuery(args, userText), ids.mapNotNull { session.seen[it] }).forEach { (id, r) -> (r as? ApiResult.Ok)?.let { session.scores[id] = it.value } }
             emit(AgentEvent.ToolFinished(activity, ok = true))
         }
         val block = resultsFrom(args, session.seen, session.scores, sources.shown()) ?: return error("none of the item_ids are known")
@@ -476,7 +476,7 @@ How to work:
 1. Turn vague requests into several specific searches (concrete models, generations, specs), at most about 6 per message. Use category_id when you know it (179 = desktops and mini PCs).
 2. Judge by total_usd. Watch out for parts and accessories, and for listings with "variations" (price shown is for one configuration only).
 3. Use get_item to confirm key specs when the title is ambiguous.
-4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups.
+4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups. Set looking_for to what this set of cards is for (one carousel per component when building a set): the app scores each listing against it.
 5. When 2-4 finalists are close, or the user asks to compare, use show_comparison. For candidate models, metrics you computed or research findings, use show_table: the answer must be complete inside the chat.
 6. For open-ended requests (criteria rather than one known model) with 4+ good listings, finish with show_results: verdict, criteria, the metric and its value per listing, pros and cons, and a short compare of the top 2-3.
 7. Keep text short and do not repeat what the cards already show. Write everything (text, reasons, follow-ups, tables) in $language, even when tool results are in English; switch only if the user writes in another language. No emojis.

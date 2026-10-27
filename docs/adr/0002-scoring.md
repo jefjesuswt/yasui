@@ -12,8 +12,14 @@ and two questions (`JevScorer`):
 - `fit` (type `score`, criteria "1".."10"): how good a match and a deal it is
   for what was asked. `score` is the probability-weighted 0-based index, so
   the raw rating is `score + 1`. It comes with a `confidence`.
-- `relevant` (type `noul`): probability that it is the complete product that
-  was asked for and not a part, an accessory or something else.
+- `relevant` (type `noul`): probability that it is the kind of item the
+  shopper is looking for. A part counts when that part is what they want (a
+  CPU for a build); an accessory or a different product does not.
+
+The request Jev compares against is the agent's `looking_for` for that
+carousel ("CPU for a Lenovo P720 (LGA3647, dual socket)"), or the user's
+message when the agent gives none. Scoring against the raw message marked
+every part of a build as off-target (relevance 0.02-0.06 in a real chat).
 
 Jev already receives price, shipping, condition, seller feedback and the
 extracted specs. A formula that added price or seller again would count

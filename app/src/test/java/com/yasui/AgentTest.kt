@@ -9,6 +9,9 @@ import com.yasui.data.agent.ShoppingAgent
 import com.yasui.data.agent.searchQueryFrom
 import com.yasui.data.agent.showItemsFrom
 import com.yasui.data.agent.systemPrompt
+import kotlinx.serialization.json.jsonPrimitive
+import com.yasui.data.opencode.jevRequest
+import com.yasui.data.agent.scoringQuery
 import com.yasui.data.builds.BuildStore
 import com.yasui.data.memory.MemoryStore
 import com.yasui.data.ebay.Clock
@@ -270,6 +273,17 @@ class AgentTest {
         assertEquals(Money(BigDecimal("230"), "USD"), card.build.total, "total con envío")
         assertEquals(1, store.load().count { it.name == "PC gamer" })
         assertTrue("<user_pick>" in userText(prompts[0].filterIsInstance<Turn.User>().single()), "Mi elección viaja en el turno")
+    }
+
+    @Test fun jevScoresAgainstLookingForWhenGiven() {
+        assertEquals("CPU for a Lenovo P720", scoringQuery(Json.parseToJsonElement("""{"looking_for":" CPU for a Lenovo P720 ","items":[]}""").jsonObject, "quiero armar una P720"))
+        assertEquals("quiero armar una P720", scoringQuery(Json.parseToJsonElement("""{"items":[]}""").jsonObject, "quiero armar una P720"), "sin looking_for, el mensaje")
+        val relevance = jevRequest("CPU for a P720", Listing(
+            itemId = "x", title = "Xeon Gold 6134", price = Money(BigDecimal("50"), "USD"), shipping = null, calculatedShipping = false,
+            condition = null, conditionId = null, seller = SellerRating(null, null), locationCountry = null, imageUrl = null,
+            url = "u", buyingOptions = emptySet(), categories = emptyList(), specs = Specs(),
+        ))["questions"]!!.jsonObject["relevant"]!!.jsonObject["instructions"]!!.jsonPrimitive.content
+        assertTrue("part or component counts" in relevance, "una pieza cuenta si es lo que se busca")
     }
 
     @Test fun withoutKeyNoResearchTools() = runTest {
