@@ -102,7 +102,7 @@
 - [x] In the last steps only presentation tools (removing all of them makes DeepSeek write its call syntax as text)
 - [x] Web research with Tavily (`web_search`, `read_pages`), `show_table`, sources block
 - [x] Full results screen (verdict, ranking, pros/cons, metric vs score chart)
-- [ ] `show_chart` (native charts: bar, line, scatter, radar)
+- [x] `show_chart` (native charts: bar, line, scatter, radar): drawn with the theme colors; horizontal bars so long labels read on a phone; no price history (the app has none)
 - [ ] Images in the message (only models with image input) and search by photo from the chat
 - [x] Answer language: the app's (`Locale.getDefault()`, honors the per-app language) is pinned in the prompt; it only switches if the user writes in another one
 

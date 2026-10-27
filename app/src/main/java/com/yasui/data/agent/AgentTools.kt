@@ -1,6 +1,9 @@
 package com.yasui.data.agent
 
 import com.yasui.domain.ChatBlock
+import com.yasui.domain.ChartSeries
+import com.yasui.domain.ChartPoint
+import com.yasui.domain.ChartKind
 import com.yasui.domain.ComparisonRow
 import com.yasui.domain.ConditionGroup
 import com.yasui.domain.WebSource
@@ -43,6 +46,7 @@ object AgentTools {
     const val SHOW_PRODUCTS = "show_products"
     const val SHOW_COMPARISON = "show_comparison"
     const val SHOW_TABLE = "show_table"
+    const val SHOW_CHART = "show_chart"
     const val SHOW_RESULTS = "show_results"
     const val WEB_SEARCH = "web_search"
     const val READ_PAGES = "read_pages"
@@ -57,9 +61,12 @@ object AgentTools {
     const val MAX_TABLE_ROWS = 10
     const val MAX_TABLE_COLUMNS = 5
     const val MAX_PAGES = 3
+    const val MAX_CHART_LABELS = 12
+    const val MAX_CHART_SERIES = 3
+    const val MAX_CHART_POINTS = 20
 
     // Solo mostrar: para los últimos pasos del turno.
-    val presentation: List<ToolSpec> get() = all.filter { it.name in setOf(SHOW_PRODUCTS, SHOW_COMPARISON, SHOW_TABLE, SHOW_RESULTS) }
+    val presentation: List<ToolSpec> get() = all.filter { it.name in setOf(SHOW_PRODUCTS, SHOW_COMPARISON, SHOW_TABLE, SHOW_CHART, SHOW_RESULTS) }
 
     // Las de investigación solo si hay key de Tavily.
     fun forTurn(web: Boolean): List<ToolSpec> = (if (web) all + research else all) + buildTools + huntTools
@@ -153,6 +160,47 @@ object AgentTools {
                 }
                 integer("highlight_row", "0-based index of the recommended row")
                 string("note", "One short line under the table (caveat or how the metric was computed)")
+            },
+        ),
+        ToolSpec(
+            SHOW_CHART,
+            "Show a native chart inside the chat when a picture says it faster than a table: bar (compare a number " +
+                "across models or listings), line (a number along an ordered axis, e.g. price per capacity), scatter " +
+                "(two numbers per item, e.g. price vs VRAM), radar (3-8 criteria per option on the same 0-10 scale). " +
+                "Not for price history: the app has none.",
+            schema(required = listOf("kind")) {
+                enumString("kind", listOf("bar", "line", "scatter", "radar"), "Chart type")
+                string("title", "Short heading")
+                putJsonObject("labels") {
+                    put("type", "array"); put("description", "bar/line/radar: categories, x positions or radar axes (up to $MAX_CHART_LABELS)")
+                    putJsonObject("items") { put("type", "string") }
+                }
+                putJsonObject("series") {
+                    put("type", "array"); put("description", "bar/line/radar: 1-$MAX_CHART_SERIES series, one value per label, same order")
+                    putJsonObject("items") {
+                        put("type", "object")
+                        putJsonObject("properties") {
+                            putJsonObject("name") { put("type", "string") }
+                            putJsonObject("values") { put("type", "array"); putJsonObject("items") { put("type", "number") } }
+                        }
+                        putJsonArray("required") { add("name"); add("values") }
+                    }
+                }
+                putJsonObject("points") {
+                    put("type", "array"); put("description", "scatter only: up to $MAX_CHART_POINTS points")
+                    putJsonObject("items") {
+                        put("type", "object")
+                        putJsonObject("properties") {
+                            putJsonObject("label") { put("type", "string") }
+                            putJsonObject("x") { put("type", "number") }
+                            putJsonObject("y") { put("type", "number") }
+                        }
+                        putJsonArray("required") { add("label"); add("x"); add("y") }
+                    }
+                }
+                string("x_label", "Axis name with unit, e.g. VRAM (GB)")
+                string("y_label", "Axis name with unit, e.g. Total (USD)")
+                string("note", "One short line under the chart")
             },
         ),
         ToolSpec(
@@ -481,6 +529,41 @@ fun tableFrom(args: JsonObject): ChatBlock.Table? {
         highlight = args.num("highlight_row")?.toInt()?.takeIf { it in rows.indices },
         note = args.str("note")?.take(240),
     )
+}
+
+// Pura: argumentos de show_chart → bloque. Series con un valor por etiqueta
+// (las que no cuadran, fuera); radar pide 3+ ejes.
+fun chartFrom(args: JsonObject): ChatBlock.Chart? {
+    val kind = when (args.str("kind")) {
+        "bar" -> ChartKind.BAR
+        "line" -> ChartKind.LINE
+        "scatter" -> ChartKind.SCATTER
+        "radar" -> ChartKind.RADAR
+        else -> return null
+    }
+    val base = ChatBlock.Chart(
+        kind = kind,
+        title = args.str("title")?.take(60),
+        xLabel = args.str("x_label")?.take(30),
+        yLabel = args.str("y_label")?.take(30),
+        note = args.str("note")?.take(240),
+    )
+    if (kind == ChartKind.SCATTER) {
+        val points = args.objects("points").mapNotNull { o ->
+            val x = o.num("x")?.takeIf { it.isFinite() } ?: return@mapNotNull null
+            val y = o.num("y")?.takeIf { it.isFinite() } ?: return@mapNotNull null
+            ChartPoint(o.str("label").orEmpty().take(24), x, y)
+        }.take(AgentTools.MAX_CHART_POINTS)
+        return if (points.size < 2) null else base.copy(points = points)
+    }
+    val labels = args.strings("labels").take(AgentTools.MAX_CHART_LABELS).map { it.take(24) }
+    val series = args.objects("series").mapNotNull { o ->
+        val values = o["values"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty()
+            .mapNotNull { runCatching { it.jsonPrimitive.doubleOrNull }.getOrNull()?.takeIf { v -> v.isFinite() } }
+        if (values.size < labels.size) null else ChartSeries(o.str("name").orEmpty().take(24), values.take(labels.size))
+    }.take(AgentTools.MAX_CHART_SERIES)
+    val minLabels = if (kind == ChartKind.RADAR) 3 else 2
+    return if (labels.size < minLabels || series.isEmpty()) null else base.copy(labels = labels, series = series)
 }
 
 // Pura: argumentos de show_results → bloque. `seen` resuelve los ids; los

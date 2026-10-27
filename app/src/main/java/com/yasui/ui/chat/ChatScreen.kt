@@ -306,6 +306,7 @@ private fun AgentMessage(
                         is ChatBlock.Products -> PicksBlock(b, onPick)
                         is ChatBlock.Comparison -> ComparisonBlock(b)
                         is ChatBlock.Table -> TableBlock(b)
+                        is ChatBlock.Chart -> ChartBlock(b)
                         is ChatBlock.Sources -> SourcesBlock(b)
                         is ChatBlock.Results -> ResultsEntry(b, onOpen = { onOpenResults(b) })
                         is ChatBlock.BuildCard -> BuildBlock(b, onOpenBuild)

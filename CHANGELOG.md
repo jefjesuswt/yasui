@@ -28,6 +28,9 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Charts in the chat: the agent can draw a bar, line, scatter or radar
+  chart (`show_chart`), for example price against VRAM or criteria per
+  option.
 - "Cheaper than N% here" badge in the catalog: a listing's total against
   the others in the same search and condition (buy-it-now only, at least 8
   of them, top 25%). No AI and no price history.

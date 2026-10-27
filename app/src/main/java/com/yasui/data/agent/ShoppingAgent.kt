@@ -155,6 +155,7 @@ class ShoppingAgent @Inject constructor(
             AgentTools.SHOW_PRODUCTS -> showProducts(args, session, userText).also { budget.productsShown = true }
             AgentTools.SHOW_COMPARISON -> showComparison(args, session)
             AgentTools.SHOW_TABLE -> showTable(args)
+            AgentTools.SHOW_CHART -> showChart(args)
             AgentTools.SHOW_RESULTS -> showResults(args, session, userText, sources, chatPicks = !budget.productsShown)
                 .also { budget.productsShown = true }
             AgentTools.WEB_SEARCH ->
@@ -259,6 +260,12 @@ class ShoppingAgent @Inject constructor(
     private suspend fun FlowCollector<AgentEvent>.showTable(args: JsonObject): String {
         val table = tableFrom(args) ?: return error("need 2+ columns and at least one row")
         emit(AgentEvent.Block(table))
+        return """{"shown":true}"""
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.showChart(args: JsonObject): String {
+        val chart = chartFrom(args) ?: return error("bar/line need 2+ labels (radar 3+) and series with one value per label; scatter needs 2+ points")
+        emit(AgentEvent.Block(chart))
         return """{"shown":true}"""
     }
 
@@ -514,7 +521,7 @@ How to work:
    Auctions ("auction" field without buy_it_now): the total is the current bid and will likely rise before it ends. Never rank one against buy-it-now totals as if that were its price; mention it apart, with bids and time left, and only when it ends soon or is clearly promising.
 3. Use get_item to confirm key specs when the title is ambiguous.
 4. Always present your picks with show_products (best first, up to 6), each with a 1-2 line reason that mentions why it is a good deal, plus 2-3 short follow_ups. Set looking_for to what this set of cards is for (one carousel per component when building a set): the app scores each listing against it.
-5. When 2-4 finalists are close, or the user asks to compare, use show_comparison. For candidate models, metrics you computed or research findings, use show_table: the answer must be complete inside the chat.
+5. When 2-4 finalists are close, or the user asks to compare, use show_comparison. For candidate models, metrics you computed or research findings, use show_table; when a number across options reads faster as a picture (price vs VRAM, criteria per option), use show_chart. The answer must be complete inside the chat.
 6. For open-ended requests (criteria rather than one known model) with 4+ good listings, finish with show_results: verdict, criteria, the metric and its value per listing, pros and cons, and a short compare of the top 2-3.
 7. Keep text short and do not repeat what the cards already show. Write everything (text, reasons, follow-ups, tables) in $language, even when tool results are in English; switch only if the user writes in another language. No emojis.
 8. Ask one clarifying question only if it is essential (for example budget or condition).
