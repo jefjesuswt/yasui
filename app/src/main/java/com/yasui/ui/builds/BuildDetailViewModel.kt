@@ -45,7 +45,6 @@ class BuildDetailViewModel @Inject constructor(
     private val store: BuildStore,
     saved: SavedStateHandle,
 ) : ViewModel() {
-    // BuildDest trae "id"; SavedDest no trae nada y se abre Guardados.
     private val resolved = MutableStateFlow(saved.get<String>("id"))
     private val id: String get() = resolved.value.orEmpty()
     private val ui = MutableStateFlow(BuildDetailUiState())
@@ -56,8 +55,7 @@ class BuildDetailViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val all = store.load()
-            if (resolved.value == null) resolved.value = all.first { it.kind == BuildKind.SAVED }.id
+            store.load()
             ui.update { it.copy(loading = false, refreshing = true) }
             val o = store.open(id)
             ui.update { it.copy(refreshing = false, removed = o?.removed ?: 0, stale = o?.stale ?: false) }

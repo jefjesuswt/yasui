@@ -41,6 +41,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.yasui.R
+import androidx.compose.runtime.LaunchedEffect
+import com.yasui.ui.saved.HuntSettingsScreen
+import com.yasui.ui.saved.SavedScreen
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.filled.Bookmarks
 import com.yasui.ui.builds.BuildsScreen
@@ -66,6 +69,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class BuildDest(val id: String)
 // La lista Guardados: el mismo detalle, sin id (se resuelve al abrir).
 @Serializable data object SavedDest
+@Serializable data class HuntDest(val id: String)
 @Serializable data object SettingsGraph
 @Serializable data object SettingsDest
 @Serializable data object MemoryDest
@@ -84,8 +88,10 @@ private val TopLevels = listOf(
 // guarda y restaura su estado y "atrás" vuelve a Buscar antes de salir.
 // En horizontal o pantalla ancha pasa a NavigationRail (umbrales de M3) para no comerse el alto.
 @Composable
-fun YasuiNavHost() {
+// `openSaved` cambia cada vez que un aviso de oferta pide abrir Guardados.
+fun YasuiNavHost(openSaved: Int = 0) {
     val nav = rememberNavController()
+    LaunchedEffect(openSaved) { if (openSaved > 0) nav.navigateTopLevel(SavedDest) }
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination
     val size = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.let { DpSize(it.width.toDp(), it.height.toDp()) } }
@@ -155,7 +161,8 @@ fun YasuiNavHost() {
                     composable<BuildsDest> { BuildsScreen(onOpen = { nav.navigate(BuildDest(it)) }) }
                     composable<BuildDest> { BuildDetailScreen(onBack = { nav.popBackStack() }, onOpenChat = { nav.navigateTopLevel(ChatGraph) }) }
                 }
-                composable<SavedDest> { BuildDetailScreen(onBack = null) }
+                composable<SavedDest> { SavedScreen(onOpenHunt = { nav.navigate(HuntDest(it)) }) }
+                composable<HuntDest> { HuntSettingsScreen(onBack = { nav.popBackStack() }) }
                 // Memoria vive dentro de la pestaña Más: atrás vuelve a Ajustes.
                 navigation<SettingsGraph>(startDestination = SettingsDest) {
                     composable<SettingsDest> { SettingsScreen(onOpenMemory = { nav.navigate(MemoryDest) }) }

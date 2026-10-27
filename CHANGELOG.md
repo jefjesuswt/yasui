@@ -24,6 +24,11 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Hunts (ADR 0005): Yasui watches eBay in the background for a search and
+  notifies the phone when a listing is at or below your price, gets a high
+  Jev score, or is cheaper than most of the same search. Create them from a
+  saved listing or by asking the chat; manage them at the top of Saved. No
+  price history is kept (eBay license).
 - Budgets (ADR 0004): the agent puts together sets across messages and
   chats (a PC, a setup), with one slot per component, the chosen item,
   alternative packs with their own totals and an optional budget. New
