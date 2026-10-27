@@ -154,7 +154,6 @@
     <string name="new_chat">New chat</string>
     <string name="model_loading">Loading model…</string>
     <string name="model_pick">Choose a model</string>
-    <string name="chat_empty_title">What do you want to buy today?</string>
     <string name="chat_empty_body">I search eBay, compare the listings and tell you which one is worth it, shipping to your courier included.</string>
     <string name="suggest_minipc">Cheapest mini PC with 16GB RAM</string>
     <string name="suggest_gpu">Used RTX 3060 under $250</string>
@@ -310,4 +309,26 @@
     <string name="agent_cut_title">Connection lost</string>
     <string name="agent_failed_title">Could not finish the answer</string>
     <string name="jump_latest">Jump to latest</string>
+    <string name="activity_remember_user">Remembered something about you</string>
+    <string name="activity_remember_notes">Took a note for later</string>
+    <string name="settings_memory">Memory</string>
+    <string name="memory_sub">Profile, notes and personality</string>
+    <string name="memory_user">About you</string>
+    <string name="memory_user_help">What the agent learned about you. One fact per paragraph.</string>
+    <string name="memory_notes">Agent notes</string>
+    <string name="memory_notes_help">What the agent noted for later: courier, what worked.</string>
+    <string name="memory_soul">Personality</string>
+    <string name="memory_soul_help">How the agent talks. Only you edit this.</string>
+    <string name="memory_usage">%1$d / %2$d</string>
+    <string name="memory_saved">Memory saved</string>
+    <string name="memory_clear">Clear memory</string>
+    <string name="memory_clear_body">Deletes the profile and the notes and restores the default personality. This cannot be undone.</string>
+    <string name="memory_next_chat">Changes apply from the next chat.</string>
+    <string name="memory_over">Over the limit</string>
+    <string name="greeting_1">What are we hunting today?</string>
+    <string name="greeting_2">What do you want to buy today?</string>
+    <string name="greeting_3">Tell me what you need</string>
+    <string name="welcome_for_you">For you</string>
+    <string name="welcome_to_start">To get started</string>
+    <string name="welcome_resume">Pick up again</string>
 </resources>

@@ -75,6 +75,7 @@ import com.yasui.domain.ChatSummary
 import com.yasui.domain.ChatTopic
 import com.yasui.domain.isStale
 import com.yasui.ui.common.EmptyState
+import com.yasui.ui.common.icon
 import com.yasui.ui.common.YasuiScaffold
 import com.yasui.ui.common.formatMoney
 import java.text.DateFormat
@@ -307,17 +308,6 @@ private val ChatMood.label: Int
         ChatMood.TOUGH -> R.string.mood_tough
         ChatMood.NONE -> R.string.mood_none
         ChatMood.OPEN -> R.string.mood_open
-    }
-
-private val ChatTopic.icon: ImageVector
-    get() = when (this) {
-        ChatTopic.GPU -> Icons.Outlined.Memory
-        ChatTopic.MINI_PC -> Icons.Outlined.Computer
-        ChatTopic.LAPTOP -> Icons.Outlined.Laptop
-        ChatTopic.MONITOR -> Icons.Outlined.Monitor
-        ChatTopic.PHONE -> Icons.Outlined.Smartphone
-        ChatTopic.AUDIO -> Icons.Outlined.Headphones
-        ChatTopic.OTHER -> Icons.Outlined.Category
     }
 
 private val DayGroup.label: Int

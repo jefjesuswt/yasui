@@ -108,4 +108,6 @@ sealed interface AgentEvent {
     // `site`: dominio al que se limitó la búsqueda (p. ej. reddit.com).
     @Serializable data class ResearchingWeb(val query: String, val site: String?) : ToolActivity
     @Serializable data class ReadingPage(val host: String) : ToolActivity
+    // Guardó o cambió algo en la memoria (`user` o `memory`).
+    @Serializable data class Remembering(val target: String) : ToolActivity
 }

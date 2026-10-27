@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.yasui.data.AppearanceRepository
 import com.yasui.data.DataStoreAppearanceRepository
+import com.yasui.data.ebay.Clock
 import com.yasui.data.history.ChatStore
+import com.yasui.data.memory.MemoryStore
 import com.yasui.data.opencode.JevScorer
 import com.yasui.data.opencode.LlmClient
 import com.yasui.data.opencode.OpenCodeChatClient
@@ -37,6 +39,12 @@ object DataModule {
     @Provides
     @Singleton
     fun chats(@ApplicationContext ctx: Context, json: Json): ChatStore = ChatStore(File(ctx.filesDir, "chats"), json)
+
+    // Memoria del agente (perfil, notas, personalidad): solo en el teléfono.
+    @Provides
+    @Singleton
+    fun memory(@ApplicationContext ctx: Context, json: Json, clock: Clock): MemoryStore =
+        MemoryStore(File(ctx.filesDir, "memory"), json, clock)
 }
 
 @Module

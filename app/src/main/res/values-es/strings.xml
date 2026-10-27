@@ -153,7 +153,6 @@
     <string name="new_chat">Nuevo chat</string>
     <string name="model_loading">Cargando modelo…</string>
     <string name="model_pick">Elige un modelo</string>
-    <string name="chat_empty_title">¿Qué quieres comprar hoy?</string>
     <string name="chat_empty_body">Busco en eBay, comparo los anuncios y te digo cuál conviene, con el envío a tu courier incluido.</string>
     <string name="suggest_minipc">La mini PC más barata con 16GB de RAM</string>
     <string name="suggest_gpu">RTX 3060 usada por menos de $250</string>
@@ -322,4 +321,26 @@
     <string name="agent_cut_title">Se cortó la conexión</string>
     <string name="agent_failed_title">No se pudo terminar la respuesta</string>
     <string name="jump_latest">Ir a lo último</string>
+    <string name="activity_remember_user">Guardé algo sobre ti</string>
+    <string name="activity_remember_notes">Anoté algo para después</string>
+    <string name="settings_memory">Memoria</string>
+    <string name="memory_sub">Perfil, notas y personalidad</string>
+    <string name="memory_user">Sobre ti</string>
+    <string name="memory_user_help">Lo que el agente sabe de ti. Un dato por párrafo.</string>
+    <string name="memory_notes">Notas del agente</string>
+    <string name="memory_notes_help">Lo que el agente anotó para después: courier, qué funcionó.</string>
+    <string name="memory_soul">Personalidad</string>
+    <string name="memory_soul_help">Cómo habla el agente. Solo tú la editas.</string>
+    <string name="memory_usage">%1$d / %2$d</string>
+    <string name="memory_saved">Memoria guardada</string>
+    <string name="memory_clear">Borrar memoria</string>
+    <string name="memory_clear_body">Borra el perfil y las notas y vuelve a la personalidad por defecto. No se puede deshacer.</string>
+    <string name="memory_next_chat">Los cambios se aplican desde el próximo chat.</string>
+    <string name="memory_over">Pasa del límite</string>
+    <string name="greeting_1">¿Qué cazamos hoy?</string>
+    <string name="greeting_2">¿Qué quieres comprar hoy?</string>
+    <string name="greeting_3">Cuéntame qué necesitas</string>
+    <string name="welcome_for_you">Para ti</string>
+    <string name="welcome_to_start">Para empezar</string>
+    <string name="welcome_resume">Retomar</string>
 </resources>

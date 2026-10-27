@@ -34,6 +34,7 @@ import com.yasui.domain.AgentPart
 import com.yasui.domain.ActivityState
 import com.yasui.domain.AgentPhase
 import com.yasui.domain.ChatMessage
+import com.yasui.domain.ChatSummary
 import com.yasui.domain.SavedChat
 import com.yasui.domain.expireToolResults
 import com.yasui.domain.isStale
@@ -99,6 +100,8 @@ data class ChatUiState(
     // Vistos hace poco en Buscar, para la hoja de adjuntar.
     val recent: List<Listing> = emptyList(),
     val running: Boolean = false,
+    // Bienvenida "Para ti": los chats más recientes; null = aún leyendo el historial.
+    val recentChats: List<ChatSummary>? = null,
     // Título redactado por un modelo gratis; null = aún el primer mensaje.
     val title: String? = null,
     // Pedir POST_NOTIFICATIONS en el primer turno (Android 13+, una sola vez).
@@ -135,13 +138,14 @@ class ChatViewModel @Inject constructor(
     // Cuándo se consultaron los anuncios más viejos que muestra el chat.
     private var pricesAt: Long? = null
 
-    val state: StateFlow<ChatUiState> = combine(ui, draft.attached, recentListings.items) { s, attached, recent ->
-        s.copy(attachments = attached, recent = recent)
+    val state: StateFlow<ChatUiState> = combine(ui, draft.attached, recentListings.items, store.summaries) { s, attached, recent, chats ->
+        s.copy(attachments = attached, recent = recent, recentChats = chats?.take(RECENT_CHATS))
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatUiState())
 
     init {
         viewModelScope.launch { resolveModel() }
+        viewModelScope.launch { store.load() }
         viewModelScope.launch {
             val asked = prefs.settings.first().notificationsAsked
             ui.update { it.copy(askNotifications = Build.VERSION.SDK_INT >= 33 && !asked) }
@@ -201,6 +205,8 @@ class ChatViewModel @Inject constructor(
         pricesAt = null
         ui.update { it.copy(messages = emptyList(), title = null, running = false, freshness = Freshness.Fresh) }
     }
+
+    fun openChat(id: String) = open(id)
 
     private fun open(id: String) {
         if (id == session.id) return
@@ -414,6 +420,7 @@ class ChatViewModel @Inject constructor(
 
     private companion object {
         const val HOUR_MS = 60 * 60 * 1000L
+        const val RECENT_CHATS = 2
         const val MAX_REFRESH = 20
         const val REFRESH_PARALLEL = 4
         // eBay contesta 404 (o 410) por un anuncio que ya no existe.

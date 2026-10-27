@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- The chat no longer jumps to the first message when the agent starts
+  thinking.
 - The chat no longer jumps while the agent alternates between thinking and
   writing. It follows new content only when you are at the bottom; scrolled
   up, it stays put and a small button takes you back (with a ring while the
@@ -19,6 +21,11 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- New chat welcome: the logo over a slowly spinning halo, a greeting with a
+  one-time shimmer, and "For you" tiles that pick up your recent chats.
+- Memory: the agent keeps a short profile of you and its own notes across
+  chats, and you set its personality. Everything stays on the phone and is
+  editable in Settings → Memory (ADR 0003).
 - Chat titles are written by a free model from your OpenCode plan (2 to 5
   words, in the app language) instead of copying the first message.
 - Chat history: saved on the phone only, with search, filters, an icon

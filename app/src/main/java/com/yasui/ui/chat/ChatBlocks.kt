@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -258,6 +259,7 @@ private val ToolActivity.icon: ImageVector
         ToolActivity.Comparing -> Icons.AutoMirrored.Filled.CompareArrows
         is ToolActivity.ResearchingWeb -> Icons.Filled.Public
         is ToolActivity.ReadingPage -> Icons.AutoMirrored.Filled.Article
+        is ToolActivity.Remembering -> Icons.Filled.Bookmark
     }
 
 @Composable
@@ -270,6 +272,7 @@ private fun activityText(a: ToolActivity): String = when (a) {
         if (a.site != null) stringResource(R.string.activity_web_site, a.site, a.query)
         else stringResource(R.string.activity_web, a.query)
     is ToolActivity.ReadingPage -> stringResource(R.string.activity_page, a.host)
+    is ToolActivity.Remembering -> stringResource(if (a.target == "user") R.string.activity_remember_user else R.string.activity_remember_notes)
 }
 
 // Elecciones del agente: carrusel de tarjetas; la primera es la recomendada.

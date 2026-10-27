@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.gestures.scrollBy
@@ -153,7 +154,7 @@ fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResult
             // frame: sin frames (app minimizada) la lista no se mide y sin la
             // espera el bucle giraba en el hilo principal hasta dar ANR.
             if (behind) while (follow && !dragged && list.canScrollForward) {
-                if (list.scrollBy(Float.MAX_VALUE / 4) == 0f) break
+                if (!list.stepToEnd()) break
                 withFrameNanos { }
             }
         }
@@ -182,7 +183,7 @@ fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResult
         Column(Modifier.fillMaxSize().imePadding()) {
             FreshnessBanner(s.freshness, onRetry = vm::refreshPrices, onShown = vm::freshnessShown)
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (s.messages.isEmpty()) Welcome(vm::suggest)
+                if (s.messages.isEmpty()) Welcome(s.recentChats, onSuggest = vm::suggest, onOpenChat = vm::openChat)
                 else LazyColumn(
                     state = list,
                     contentPadding = PaddingValues(horizontal = CHAT_GUTTER, vertical = 12.dp),
@@ -231,56 +232,6 @@ fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResult
         onSearch = { attachSheet = false; onOpenSearch() },
         onDismiss = { attachSheet = false },
     )
-}
-
-private data class Suggestion(val icon: ImageVector, val title: Int, val hint: Int)
-
-private val SUGGESTIONS = listOf(
-    Suggestion(Icons.Outlined.Computer, R.string.suggest_minipc, R.string.suggest_minipc_hint),
-    Suggestion(Icons.Outlined.Memory, R.string.suggest_gpu, R.string.suggest_gpu_hint),
-    Suggestion(Icons.AutoMirrored.Outlined.CompareArrows, R.string.suggest_compare, R.string.suggest_compare_hint),
-    Suggestion(Icons.Outlined.Monitor, R.string.suggest_monitor, R.string.suggest_monitor_hint),
-)
-
-// Chat vacío: saludo grande y cuatro sugerencias en rejilla 2x2.
-@Composable
-private fun Welcome(onSuggest: (String) -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = CHAT_GUTTER, vertical = 24.dp),
-        verticalArrangement = Arrangement.Bottom,
-    ) {
-        Surface(color = cs.primaryContainer, contentColor = cs.onPrimaryContainer, shape = CircleShape, modifier = Modifier.size(48.dp)) {
-            Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.LocalOffer, null) }
-        }
-        Text(
-            stringResource(R.string.chat_empty_title), style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(top = 20.dp),
-        )
-        Text(
-            stringResource(R.string.chat_empty_body), style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp, bottom = 28.dp),
-        )
-        SUGGESTIONS.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { sg ->
-                    val text = stringResource(sg.title)
-                    OutlinedCard(
-                        onClick = { onSuggest(text) },
-                        shape = MaterialTheme.shapes.large,
-                        border = BorderStroke(1.dp, cs.outlineVariant),
-                        modifier = Modifier.weight(1f).heightIn(min = 112.dp),
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(sg.icon, null, Modifier.size(20.dp), tint = cs.primary)
-                            Text(text, style = MaterialTheme.typography.titleSmall)
-                            Text(stringResource(sg.hint), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 // Mensaje del usuario: adjuntos como miniaturas con precio y burbuja neutra.
@@ -353,6 +304,23 @@ private fun AgentMessage(
             m.followUps.forEach { q -> SuggestionChip(onClick = { onFollowUp(q) }, label = { Text(q) }) }
         }
     }
+}
+
+// Un paso hacia el final del último mensaje con la distancia exacta que
+// falta. Un delta gigante (scrollBy(Float.MAX_VALUE / 4)) descuadraba la lista
+// cuando el mensaje cambiaba de alto al medir, y saltaba al primer mensaje.
+// false = ya está al final.
+private suspend fun LazyListState.stepToEnd(): Boolean {
+    val info = layoutInfo
+    val lastIndex = info.totalItemsCount - 1
+    if (lastIndex < 0) return false
+    val last = info.visibleItemsInfo.lastOrNull()
+    if (last == null || last.index != lastIndex) {
+        scrollToItem(lastIndex)
+        return true
+    }
+    val gap = last.offset + last.size - (info.viewportEndOffset - info.afterContentPadding)
+    return gap > 0 && scrollBy(gap.toFloat()) > 0f
 }
 
 // Volver a lo último: aparece al dejar de seguir el fondo; el anillo gira
