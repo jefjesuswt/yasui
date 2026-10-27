@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -34,6 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -109,17 +110,21 @@ private enum class RuleKind { PRICE, CHEAPER, SCORE }
 fun HuntSettingsScreen(onBack: () -> Unit, vm: HuntSettingsViewModel = hiltViewModel()) {
     val load by vm.hunt.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf(false) }
+    var draft by remember { mutableStateOf<Hunt?>(null) }
     YasuiScaffold(
         title = stringResource(R.string.hunt_settings),
         navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
         actions = {
-            if (load is HuntLoad.Ready) IconButton(onClick = { deleting = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.hunt_delete)) }
+            if (load is HuntLoad.Ready) {
+                IconButton(onClick = { deleting = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.hunt_delete)) }
+                TextButton(onClick = { draft?.let { vm.save(it, onBack) } }, enabled = draft != null) { Text(stringResource(R.string.save)) }
+            }
         },
     ) {
         when (val l = load) {
             HuntLoad.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
             HuntLoad.Missing -> Text(stringResource(R.string.hunt_gone), Modifier.align(Alignment.Center))
-            is HuntLoad.Ready -> HuntForm(l.hunt, onSave = { vm.save(it, onBack) }, onCancel = onBack)
+            is HuntLoad.Ready -> HuntForm(l.hunt, onDraft = { draft = it })
         }
     }
     if (deleting) AlertDialog(
@@ -133,7 +138,8 @@ fun HuntSettingsScreen(onBack: () -> Unit, vm: HuntSettingsViewModel = hiltViewM
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HuntForm(h: Hunt, onSave: (Hunt) -> Unit, onCancel: () -> Unit) {
+// Informa lo editado (null si no es válido): Guardar vive en la barra superior.
+private fun HuntForm(h: Hunt, onDraft: (Hunt?) -> Unit) {
     val cs = MaterialTheme.colorScheme
     var name by rememberSaveable { mutableStateOf(h.name) }
     var query by rememberSaveable { mutableStateOf(h.query.q) }
@@ -154,6 +160,11 @@ private fun HuntForm(h: Hunt, onSave: (Hunt) -> Unit, onCancel: () -> Unit) {
         RuleKind.CHEAPER -> HuntRule.CheaperThan(percent.toInt())
         RuleKind.SCORE -> HuntRule.MinScore((score * 10).toInt() / 10.0)
     }
+    val edited = h.copy(
+        name = name.trim(), everyHours = every, rule = rule, notify = notify, quiet = quiet,
+        query = h.query.copy(q = query.trim(), conditions = conditions.map { ConditionGroup.valueOf(it) }.toSet()),
+    )
+    SideEffect { onDraft(if (valid) edited else null) }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
@@ -217,19 +228,6 @@ private fun HuntForm(h: Hunt, onSave: (Hunt) -> Unit, onCancel: () -> Unit) {
             item { SectionLabel(stringResource(R.string.hunt_notify)) }
             item { SwitchRow(R.string.hunt_notify_phone, R.string.hunt_notify_phone_sub, notify) { notify = it } }
             item { SwitchRow(R.string.hunt_quiet, R.string.hunt_quiet_sub, quiet) { quiet = it } }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-            Button(
-                onClick = {
-                    onSave(h.copy(
-                        name = name.trim(), everyHours = every, rule = rule, notify = notify, quiet = quiet,
-                        query = h.query.copy(q = query.trim(), conditions = conditions.map { ConditionGroup.valueOf(it) }.toSet()),
-                    ))
-                },
-                enabled = valid,
-                modifier = Modifier.weight(1f).padding(start = 8.dp),
-            ) { Text(stringResource(R.string.save)) }
         }
     }
 }

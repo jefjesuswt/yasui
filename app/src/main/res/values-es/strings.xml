@@ -513,4 +513,47 @@
     <string name="budget_pick_part_hint">p. ej. GPU</string>
     <string name="budget_pick_none">Todavía no hay presupuestos. Crea uno en Presupuestos o pídele a Yasui que te arme uno.</string>
     <string name="add">Agregar</string>
+    <string name="voice_prompt">¿Qué buscas?</string>
+    <string name="voice_dictate">Dictar</string>
+    <string name="voice_unavailable">El dictado no está disponible en este teléfono</string>
+    <string name="setup_step">Paso %1$d de %2$d</string>
+    <string name="setup_back">Atrás</string>
+    <string name="setup_later">Después</string>
+    <string name="setup_start">Empezar</string>
+    <string name="setup_next">Siguiente</string>
+    <string name="setup_finish">Listo</string>
+    <string name="setup_done">Hecho</string>
+    <string name="setup_pick_model">Elegir el modelo del chat</string>
+    <string name="setup_welcome_title">Te damos la bienvenida a Yasui</string>
+    <string name="setup_welcome_body">Yasui encuentra las mejores ofertas de eBay a partir de una conversación. Corre en tu teléfono con tus propias claves, que se guardan cifradas aquí. Configurarlo toma unos minutos.</string>
+    <string name="setup_ebay_title">Claves de eBay</string>
+    <string name="setup_ebay_link">Abrir eBay Developers</string>
+    <string name="setup_opencode_title">Key de OpenCode</string>
+    <string name="setup_opencode_link">Abrir OpenCode</string>
+    <string name="setup_courier_title">Tu courier</string>
+    <string name="setup_tavily_title">Investigación web (opcional)</string>
+    <string name="setup_tavily_link">Abrir Tavily</string>
+    <string name="setup_group">Configuración</string>
+    <string name="setup_row">Configuración guiada</string>
+    <string name="setup_row_sub">Consigue y prueba tus claves paso a paso</string>
+    <string-array name="setup_ebay_steps">
+        <item>Entra a developer.ebay.com con una cuenta de eBay y únete al programa de desarrolladores (gratis).</item>
+        <item>Abre Application Keysets y crea un keyset en la columna Production.</item>
+        <item>Cuando eBay pregunte por los avisos de eliminación de cuentas, elige que no guardas datos de usuarios de eBay (exención).</item>
+        <item>Copia aquí abajo el App ID (Client ID) y el Cert ID (Client secret), guarda y prueba la conexión.</item>
+    </string-array>
+    <string-array name="setup_opencode_steps">
+        <item>Crea una cuenta en opencode.ai.</item>
+        <item>Elige Zen (pago por uso) o Go (suscripción). Jev siempre usa tu saldo de Zen.</item>
+        <item>Crea una API key, pégala aquí abajo, guarda y prueba.</item>
+        <item>Elige el modelo del chat.</item>
+    </string-array>
+    <string-array name="setup_courier_steps">
+        <item>Escribe el país y el código postal del courier que recibe tus paquetes.</item>
+        <item>eBay lo usa para incluir el envío real en cada total.</item>
+    </string-array>
+    <string-array name="setup_tavily_steps">
+        <item>Deja que el agente lea reseñas y Reddit antes de buscar en eBay. Puedes saltarlo.</item>
+        <item>Crea una cuenta gratis en tavily.com (1000 búsquedas al mes) y pega la API key aquí abajo.</item>
+    </string-array>
 </resources>

@@ -42,6 +42,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.yasui.R
+import com.yasui.ui.setup.SetupScreen
 import androidx.compose.runtime.LaunchedEffect
 import com.yasui.ui.saved.HuntSettingsScreen
 import com.yasui.ui.saved.SavedScreen
@@ -73,6 +74,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsGraph
 @Serializable data object SettingsDest
 @Serializable data object MemoryDest
+@Serializable data object SetupDest
 
 // `on`/`off` null = el logo (pestaña Yasui).
 private data class TopLevel(val route: Any, val label: Int, val on: ImageVector?, val off: ImageVector?)
@@ -168,7 +170,8 @@ fun YasuiNavHost(openSaved: Int = 0) {
                 composable<HuntDest> { HuntSettingsScreen(onBack = { nav.popBackStack() }) }
                 // Memoria vive dentro de la pestaña Más: atrás vuelve a Ajustes.
                 navigation<SettingsGraph>(startDestination = SettingsDest) {
-                    composable<SettingsDest> { SettingsScreen(onOpenMemory = { nav.navigate(MemoryDest) }) }
+                    composable<SettingsDest> { SettingsScreen(onOpenMemory = { nav.navigate(MemoryDest) }, onOpenSetup = { nav.navigate(SetupDest) }) }
+                    composable<SetupDest> { SetupScreen(onDone = { nav.popBackStack() }) }
                     composable<MemoryDest> { MemoryScreen(onBack = { nav.popBackStack() }) }
                 }
             }

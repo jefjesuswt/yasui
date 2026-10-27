@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.SnackbarHostState
@@ -57,9 +58,9 @@ import com.yasui.ui.theme.color
 
 // Destino del NavHost: conecta el ViewModel con la pantalla sin estado.
 @Composable
-fun SettingsScreen(onOpenMemory: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onOpenMemory: () -> Unit, onOpenSetup: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    SettingsContent(state = state, actions = vm, onOpenMemory = onOpenMemory)
+    SettingsContent(state = state, actions = vm, onOpenMemory = onOpenMemory, onOpenSetup = onOpenSetup)
 }
 
 // Lo que la pantalla puede pedir. El ViewModel lo implementa; una preview o
@@ -94,7 +95,7 @@ interface SettingsActions {
 
 // Filas estilo Mihon (icono plano, sin círculo), igual que Nimbo.
 @Composable
-fun SettingsContent(state: SettingsUiState, actions: SettingsActions, onOpenMemory: () -> Unit) {
+fun SettingsContent(state: SettingsUiState, actions: SettingsActions, onOpenMemory: () -> Unit, onOpenSetup: () -> Unit) {
     // Diálogos abiertos: estado efímero de la pantalla, sobrevive a rotar.
     var themeDlg by rememberSaveable { mutableStateOf(false) }
     var langDlg by rememberSaveable { mutableStateOf(false) }
@@ -114,6 +115,13 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, onOpenMemo
     YasuiScaffold(title = stringResource(R.string.tab_more), snack = snack) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
+                Group(stringResource(R.string.setup_group)) {
+                    PrefRow(
+                        icon = Icons.Filled.Checklist, title = stringResource(R.string.setup_row),
+                        sub = stringResource(R.string.setup_row_sub),
+                        onClick = onOpenSetup
+                    )
+                }
                 Group(stringResource(R.string.settings_ebay)) {
                     EbaySection(f.ebay, actions::onEbayClientId, actions::onEbayClientSecret, actions::forgetEbaySecret, actions::testEbay, actions::saveEbay)
                 }
