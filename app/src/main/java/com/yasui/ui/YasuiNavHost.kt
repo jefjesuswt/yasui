@@ -153,7 +153,7 @@ fun YasuiNavHost() {
                 // Presupuestos: lista y detalle; el chat también abre el detalle.
                 navigation<BuildsGraph>(startDestination = BuildsDest) {
                     composable<BuildsDest> { BuildsScreen(onOpen = { nav.navigate(BuildDest(it)) }) }
-                    composable<BuildDest> { BuildDetailScreen(onBack = { nav.popBackStack() }) }
+                    composable<BuildDest> { BuildDetailScreen(onBack = { nav.popBackStack() }, onOpenChat = { nav.navigateTopLevel(ChatGraph) }) }
                 }
                 composable<SavedDest> { BuildDetailScreen(onBack = null) }
                 // Memoria vive dentro de la pestaña Más: atrás vuelve a Ajustes.

@@ -382,7 +382,7 @@ class ShoppingAgent @Inject constructor(
     }
 
     private suspend fun FlowCollector<AgentEvent>.editBuild(args: JsonObject, session: AgentSession): String {
-        val parsed = when (val p = buildOpsFrom(args, session.seen)) {
+        val parsed = when (val p = buildOpsFrom(args, session.seen, session.scores)) {
             is BuildArgs.Bad -> return error(p.reason)
             is BuildArgs.Ok -> p
         }

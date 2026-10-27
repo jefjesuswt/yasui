@@ -1,6 +1,11 @@
 package com.yasui
 
 import com.yasui.domain.Build
+import com.yasui.domain.choices
+import com.yasui.domain.inUse
+import com.yasui.domain.changes
+import com.yasui.domain.budgetStatus
+import com.yasui.domain.BudgetStatus
 import com.yasui.domain.BuildEdit
 import com.yasui.domain.BuildOp
 import com.yasui.domain.Listing
@@ -90,5 +95,24 @@ class BuildTest {
         assertEquals(usd("140"), r.total)
         assertEquals(day, r.slots[0].items[0].pricedAt)
         assertNull(r.budget)
+    }
+
+    @Test fun statusPackChangesAndScores() {
+        assertEquals(BudgetStatus.NONE, budgetStatus(usd("10"), null))
+        assertEquals(BudgetStatus.OK, budgetStatus(usd("80"), usd("100")))
+        assertEquals(BudgetStatus.NEAR, budgetStatus(usd("90"), usd("100")), "90 % ya es cerca")
+        assertEquals(BudgetStatus.OVER, budgetStatus(usd("100.01"), usd("100")))
+        val b = ok(emptyList<Build>().edit(null, listOf(
+            BuildOp.Create("PC"),
+            BuildOp.AddItem("CPU", listing("c1", "150"), score = 8.6), BuildOp.AddItem("CPU", listing("c2", "120")),
+            BuildOp.AddItem("GPU", listing("g1", "300")),
+            BuildOp.SetPack("Ahorro", mapOf("CPU" to "c2", "GPU" to "g1")),
+        ), 1) { "b" }).build
+        val c = b.changes(b.packs.single()).single()
+        assertEquals("CPU", c.slot)
+        assertEquals(BigDecimal("-30"), c.delta, "el pack ahorra 30 en CPU; la GPU no cambia")
+        assertEquals(false, b.inUse(b.packs.single()))
+        assertEquals(8.6, b.slots[0].items[0].score)
+        assertEquals(mapOf("CPU" to "c1", "GPU" to "g1"), b.choices())
     }
 }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
@@ -28,8 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yasui.R
-import com.yasui.domain.Build
 import com.yasui.domain.ChatBlock
+import com.yasui.ui.builds.BudgetBar
+import com.yasui.ui.builds.StatusLine
 import com.yasui.ui.common.formatMoney
 
 // Presupuesto tras una edición del agente: partes con su elegido, totales por
@@ -54,7 +54,10 @@ fun BuildBlock(block: ChatBlock.BuildCard, onOpen: (String) -> Unit) {
                 }
                 b.total?.let { Text(formatMoney(it), style = MaterialTheme.typography.titleMedium) }
             }
-            BudgetBar(b)
+            if (b.budget != null) {
+                BudgetBar(b.total, b.budget)
+                StatusLine(b.total, b.budget)
+            }
             b.slots.forEach { s ->
                 val pick = s.pick ?: return@forEach
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -82,27 +85,5 @@ fun BuildBlock(block: ChatBlock.BuildCard, onOpen: (String) -> Unit) {
             }
             TextButton(onClick = { onOpen(b.id) }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.build_open)) }
         }
-    }
-}
-
-// Total frente al monto; en rojo si se pasa.
-@Composable
-fun BudgetBar(b: Build) {
-    val budget = b.budget ?: return
-    val total = b.total?.amount?.toFloat() ?: 0f
-    val ratio = total / budget.amount.toFloat()
-    val cs = MaterialTheme.colorScheme
-    Column {
-        LinearProgressIndicator(
-            progress = { ratio.coerceIn(0f, 1f) },
-            color = if (ratio > 1f) cs.error else cs.primary,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            stringResource(if (ratio > 1f) R.string.build_over_budget else R.string.build_budget, formatMoney(budget)),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (ratio > 1f) cs.error else cs.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
     }
 }

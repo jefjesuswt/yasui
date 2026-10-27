@@ -353,8 +353,6 @@
     <string name="activity_editing_build">Actualizando %1$s</string>
     <string name="activity_editing_build_unnamed">Actualizando un presupuesto</string>
     <string name="build_open">Ver presupuesto</string>
-    <string name="build_budget">Monto %1$s</string>
-    <string name="build_over_budget">Se pasa del monto de %1$s</string>
     <plurals name="build_slots">
         <item quantity="one">%d parte</item>
         <item quantity="many">%d partes</item>
@@ -368,29 +366,75 @@
     <string name="tab_builds">Presupuestos</string>
     <string name="builds_saved">Guardados</string>
     <string name="builds_empty_title">Todavía no hay presupuestos</string>
-    <string name="builds_empty_body">Pídele al agente que te arme uno, por ejemplo \"armemos una PC gamer por $900\".</string>
+    <string name="builds_empty_body">Agrupa anuncios en un armado o un carrito y define cuánto quieres gastar.</string>
     <string name="builds_saved_empty">Guarda anuncios desde el menú del catálogo para tenerlos aquí.</string>
-    <string name="build_of_budget">%1$s de %2$s</string>
     <string name="build_edit">Editar presupuesto</string>
     <string name="build_name">Nombre</string>
     <string name="build_budget_usd">Monto (USD)</string>
     <string name="build_delete_title">¿Borrar el presupuesto?</string>
-    <string name="build_delete_body">El presupuesto y sus anuncios se borran de este teléfono.</string>
-    <string name="build_gone">Este presupuesto ya no existe.</string>
-    <string name="build_current">Actual</string>
+    <string name="build_delete_body">Se borran \"%1$s\", sus partes y sus packs. Los guardados no se tocan.</string>
+    <string name="build_gone">Este presupuesto ya no existe</string>
     <string name="build_use_pack">Usar este pack</string>
     <string name="build_refreshing">Revisando precios en eBay…</string>
     <string name="build_stale">Algunos precios no se pudieron revisar y pueden tener más de 6 h.</string>
     <string name="build_remove_item">Quitar</string>
     <string name="build_edit_failed">No se pudo aplicar ese cambio</string>
-    <plurals name="build_items">
-        <item quantity="one">%d anuncio</item>
-        <item quantity="many">%d anuncios</item>
-        <item quantity="other">%d anuncios</item>
-    </plurals>
     <plurals name="build_removed">
         <item quantity="one">Se quitó %d anuncio terminado</item>
         <item quantity="many">Se quitaron %d anuncios terminados</item>
         <item quantity="other">Se quitaron %d anuncios terminados</item>
+    </plurals>
+    <string name="build_of">de %1$s</string>
+    <string name="builds_yours">Tus presupuestos</string>
+    <string name="build_new">Nuevo presupuesto</string>
+    <string name="build_create">Crear presupuesto</string>
+    <string name="build_name_hint">p. ej. PC para editar video</string>
+    <string name="build_name_required">Ponle un nombre para encontrarlo después.</string>
+    <string name="build_limit_optional">Opcional</string>
+    <string name="build_limit_invalid">Escribe un número mayor que 0, por ejemplo 1200.</string>
+    <string name="build_no_limit">Sin monto</string>
+    <string name="build_left">Te quedan %1$s</string>
+    <string name="build_over">Te pasas por %1$s</string>
+    <string name="build_edited">editado %1$s</string>
+    <string name="build_tab_parts">Partes</string>
+    <string name="build_tab_packs">Packs</string>
+    <string name="build_pct_total">%1$d%% del total</string>
+    <string name="build_shipping_incl">envío incl.</string>
+    <string name="build_choose">Elegir</string>
+    <string name="build_compare_packs">Comparar packs</string>
+    <string name="build_matches">Igual a lo elegido</string>
+    <string name="build_vs_current">%1$s frente a lo actual</string>
+    <string name="build_in_use">En uso</string>
+    <string name="build_options">Opciones del presupuesto</string>
+    <string name="build_rename_limit">Renombrar y poner monto</string>
+    <string name="build_delete">Borrar presupuesto</string>
+    <string name="build_picked">%1$s elegido · %2$s</string>
+    <string name="build_using_pack">Usando \"%1$s\" · %2$s</string>
+    <string name="undo">Deshacer</string>
+    <string name="build_no_parts_title">Todavía no hay partes</string>
+    <string name="build_no_parts_body">Pídele al chat que busque anuncios y los agregue a este presupuesto.</string>
+    <string name="build_no_packs_title">Sin packs</string>
+    <string name="build_no_packs_body">Los packs son elecciones alternativas para las mismas partes. Pídele al chat uno más barato o todo nuevo.</string>
+    <string name="open_chat">Abrir chat</string>
+    <string name="saved_empty_title">Nada guardado todavía</string>
+    <plurals name="builds_committed">
+        <item quantity="one">Comprometido en %d presupuesto</item>
+        <item quantity="many">Comprometido en %d presupuestos</item>
+        <item quantity="other">Comprometido en %d presupuestos</item>
+    </plurals>
+    <plurals name="build_packs">
+        <item quantity="one">%d pack</item>
+        <item quantity="many">%d packs</item>
+        <item quantity="other">%d packs</item>
+    </plurals>
+    <plurals name="build_alternatives">
+        <item quantity="one">%d alternativa</item>
+        <item quantity="many">%d alternativas</item>
+        <item quantity="other">%d alternativas</item>
+    </plurals>
+    <plurals name="saved_count">
+        <item quantity="one">%d guardado</item>
+        <item quantity="many">%d guardados</item>
+        <item quantity="other">%d guardados</item>
     </plurals>
 </resources>

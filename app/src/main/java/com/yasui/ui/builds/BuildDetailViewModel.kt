@@ -8,6 +8,8 @@ import com.yasui.domain.Build
 import com.yasui.domain.BuildEdit
 import com.yasui.domain.BuildKind
 import com.yasui.domain.BuildOp
+import com.yasui.domain.Money
+import com.yasui.domain.choices
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -19,6 +21,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Aviso tras elegir o usar un pack, con lo que había antes para deshacer.
+sealed interface UndoNote {
+    val previous: Map<String, String>
+    data class Chose(val slot: String, val condition: String?, val total: Money?, override val previous: Map<String, String>) : UndoNote
+    data class UsedPack(val pack: String, val total: Money?, override val previous: Map<String, String>) : UndoNote
+}
+
 data class BuildDetailUiState(
     val loading: Boolean = true,
     // null tras cargar = ya no existe (borrado).
@@ -26,8 +35,7 @@ data class BuildDetailUiState(
     val refreshing: Boolean = false,
     val removed: Int = 0,
     val stale: Boolean = false,
-    // Pack resaltado; null = la selección actual.
-    val pack: String? = null,
+    val undo: UndoNote? = null,
     // Una edición rechazada (límites); el motivo en inglés es para el agente.
     val failed: Boolean = false,
 )
@@ -38,8 +46,7 @@ class BuildDetailViewModel @Inject constructor(
     saved: SavedStateHandle,
 ) : ViewModel() {
     // BuildDest trae "id"; SavedDest no trae nada y se abre Guardados.
-    private val routeId: String? = saved.get<String>("id")
-    private val resolved = MutableStateFlow(routeId)
+    private val resolved = MutableStateFlow(saved.get<String>("id"))
     private val id: String get() = resolved.value.orEmpty()
     private val ui = MutableStateFlow(BuildDetailUiState())
 
@@ -57,20 +64,32 @@ class BuildDetailViewModel @Inject constructor(
         }
     }
 
-    fun selectPack(name: String?) = ui.update { it.copy(pack = name) }
+    fun choose(slot: String, itemId: String) {
+        val before = state.value.build?.choices() ?: return
+        edit(listOf(BuildOp.Choose(slot, itemId))) { b ->
+            val item = b.slots.firstOrNull { it.name == slot }?.pick
+            UndoNote.Chose(slot, item?.condition, b.total, before)
+        }
+    }
 
-    fun choose(slot: String, itemId: String) = edit(BuildOp.Choose(slot, itemId))
-    fun remove(slot: String, itemId: String) = edit(BuildOp.RemoveItem(slot, itemId))
-
-    // El pack pasa a ser la selección actual.
     fun applyPack(name: String) {
         val b = state.value.build ?: return
         val p = b.packs.firstOrNull { it.name == name } ?: return
-        edit(*p.picks.map { (slot, item) -> BuildOp.Choose(slot, item) }.toTypedArray())
-        ui.update { it.copy(pack = null) }
+        val before = b.choices()
+        edit(p.picks.map { (slot, item) -> BuildOp.Choose(slot, item) }) { UndoNote.UsedPack(name, it.total, before) }
     }
 
-    fun rename(name: String, budget: BigDecimal?) = edit(BuildOp.Rename(name), BuildOp.SetBudget(budget))
+    fun undo() {
+        val u = state.value.undo ?: return
+        ui.update { it.copy(undo = null) }
+        edit(u.previous.map { (slot, item) -> BuildOp.Choose(slot, item) })
+    }
+
+    fun undoShown() = ui.update { it.copy(undo = null) }
+
+    fun remove(slot: String, itemId: String) = edit(listOf(BuildOp.RemoveItem(slot, itemId)))
+
+    fun rename(name: String, budget: BigDecimal?) = edit(listOf(BuildOp.Rename(name), BuildOp.SetBudget(budget)))
 
     fun delete(onDone: () -> Unit) {
         viewModelScope.launch {
@@ -81,11 +100,13 @@ class BuildDetailViewModel @Inject constructor(
 
     fun failedShown() = ui.update { it.copy(failed = false) }
 
-    private fun edit(vararg ops: BuildOp) {
+    private fun edit(ops: List<BuildOp>, note: ((Build) -> UndoNote)? = null) {
         if (ops.isEmpty()) return
         viewModelScope.launch {
-            val r = store.edit(id, ops.toList())
-            if (r is BuildEdit.Rejected) ui.update { it.copy(failed = true) }
+            when (val r = store.edit(id, ops)) {
+                is BuildEdit.Rejected -> ui.update { it.copy(failed = true) }
+                is BuildEdit.Ok -> note?.let { n -> ui.update { it.copy(undo = n(r.build)) } }
+            }
         }
     }
 }

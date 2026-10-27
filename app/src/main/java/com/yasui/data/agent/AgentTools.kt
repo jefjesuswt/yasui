@@ -319,7 +319,7 @@ sealed interface BuildArgs {
 
 // Pura: argumentos de edit_build → presupuesto y operaciones. `seen` resuelve
 // item_id a anuncios vistos en el chat.
-fun buildOpsFrom(args: JsonObject, seen: Map<String, Listing>): BuildArgs {
+fun buildOpsFrom(args: JsonObject, seen: Map<String, Listing>, scores: Map<String, AiScore> = emptyMap()): BuildArgs {
     val bad = BuildArgs.Bad("operations must be a list of objects with a valid action")
     val ops = (args["operations"] as? JsonArray)?.map { el ->
         val o = el as? JsonObject ?: return bad
@@ -333,6 +333,7 @@ fun buildOpsFrom(args: JsonObject, seen: Map<String, Listing>): BuildArgs {
                 str("slot"),
                 seen[str("item_id")] ?: return BuildArgs.Bad("item_id ${str("item_id")} was not seen in this chat; search or get_item first"),
                 o["note"]?.jsonPrimitive?.contentOrNull,
+                scores[str("item_id")]?.rating,
             )
             "remove_item" -> BuildOp.RemoveItem(str("slot"), str("item_id"))
             "choose" -> BuildOp.Choose(str("slot"), str("item_id"))

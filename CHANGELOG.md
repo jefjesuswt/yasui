@@ -87,6 +87,9 @@ All notable changes to this project are documented here. The format follows
 - Cloudflare Worker for eBay Marketplace Account Deletion notifications.
 
 ### Changed
+- Budgets redesign: a summary of what is committed, cards with status and
+  thumbnails, Parts and Packs tabs, alternatives with price differences, what
+  each pack changes, undo after choosing, and a sheet to create a budget.
 - The agent's carousel is titled "What I found" so it does not clash with
   "My pick".
 - Scores: an unsure answer from Jev moves the rating toward neutral and a

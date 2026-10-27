@@ -19,10 +19,12 @@ import kotlinx.serialization.Serializable
     val total: Money,
     val pricedAt: Long,
     val note: String? = null,
+    // Puntaje de Jev (1..10) si el anuncio pasó por el chat; null desde el catálogo.
+    val score: Double? = null,
 ) {
     companion object {
-        fun of(l: Listing, now: Long, note: String? = null) =
-            BuildItem(l.itemId, l.title, l.imageUrl, l.url, l.condition, l.total ?: l.price, now, note)
+        fun of(l: Listing, now: Long, note: String? = null, score: Double? = null) =
+            BuildItem(l.itemId, l.title, l.imageUrl, l.url, l.condition, l.total ?: l.price, now, note, score)
     }
 }
 
@@ -57,7 +59,7 @@ sealed interface BuildOp {
     data class Rename(val name: String) : BuildOp
     data class SetBudget(val budget: BigDecimal?) : BuildOp
     // El anuncio ya resuelto por quien llama (los vistos en el chat).
-    data class AddItem(val slot: String, val listing: Listing, val note: String? = null) : BuildOp
+    data class AddItem(val slot: String, val listing: Listing, val note: String? = null, val score: Double? = null) : BuildOp
     data class RemoveItem(val slot: String, val itemId: String) : BuildOp
     data class Choose(val slot: String, val itemId: String) : BuildOp
     data class SetPack(val name: String, val picks: Map<String, String>) : BuildOp
@@ -99,7 +101,7 @@ fun List<Build>.edit(buildId: String?, ops: List<BuildOp>, now: Long, newId: () 
             is BuildOp.SetBudget -> b.copy(budget = op.budget?.let { Money(it, "USD") })
             is BuildOp.AddItem -> {
                 val slot = (if (saved) SAVED_SLOT else cleanName(op.slot)) ?: return BuildEdit.Rejected("slot is empty")
-                val item = BuildItem.of(op.listing, now, op.note?.trim()?.ifEmpty { null })
+                val item = BuildItem.of(op.listing, now, op.note?.trim()?.ifEmpty { null }, op.score)
                 val i = b.slots.indexOfFirst { it.name.equals(slot, ignoreCase = true) }
                 if (i < 0) {
                     if (b.slots.size >= MAX_SLOTS) return BuildEdit.Rejected("at most $MAX_SLOTS slots")
@@ -166,8 +168,35 @@ fun Build.isStale(now: Long): Boolean = items.any { now - it.pricedAt > STALE_AF
 fun Build.refreshed(fresh: Map<String, Listing>, ended: Set<String>, now: Long): Build = copy(
     slots = slots.map { s ->
         s.copy(
-            items = s.items.filterNot { it.itemId in ended }.map { i -> fresh[i.itemId]?.let { BuildItem.of(it, now, i.note) } ?: i },
+            items = s.items.filterNot { it.itemId in ended }.map { i -> fresh[i.itemId]?.let { BuildItem.of(it, now, i.note, i.score) } ?: i },
             chosen = s.chosen.takeIf { it !in ended },
         )
     },
 ).pruned()
+
+// Total frente al monto: sin monto, holgado, cerca (90 % o más) o pasado.
+enum class BudgetStatus { NONE, OK, NEAR, OVER }
+
+fun budgetStatus(total: Money?, budget: Money?): BudgetStatus {
+    if (budget == null) return BudgetStatus.NONE
+    val t = total?.amount ?: BigDecimal.ZERO
+    return when {
+        t > budget.amount -> BudgetStatus.OVER
+        t >= budget.amount.multiply(BigDecimal("0.9")) -> BudgetStatus.NEAR
+        else -> BudgetStatus.OK
+    }
+}
+
+// Lo que cambia un pack frente a la selección actual: parte, anuncio del pack y diferencia.
+data class PackChange(val slot: String, val item: BuildItem, val delta: BigDecimal)
+
+fun Build.changes(p: Pack): List<PackChange> = slots.mapNotNull { s ->
+    val current = s.pick ?: return@mapNotNull null
+    val other = s.items.firstOrNull { it.itemId == p.picks[s.name] }?.takeIf { it.itemId != current.itemId } ?: return@mapNotNull null
+    PackChange(s.name, other, other.total.amount - current.total.amount)
+}
+
+fun Build.inUse(p: Pack): Boolean = changes(p).isEmpty()
+
+// Lo elegido hoy en cada parte, para deshacer un cambio.
+fun Build.choices(): Map<String, String> = slots.mapNotNull { s -> s.pick?.let { s.name to it.itemId } }.toMap()
