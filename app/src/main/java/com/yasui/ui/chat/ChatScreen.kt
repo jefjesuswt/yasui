@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.gestures.scrollBy
@@ -153,7 +154,7 @@ fun ChatScreen(onOpenSearch: () -> Unit, onOpenHistory: () -> Unit, onOpenResult
             // frame: sin frames (app minimizada) la lista no se mide y sin la
             // espera el bucle giraba en el hilo principal hasta dar ANR.
             if (behind) while (follow && !dragged && list.canScrollForward) {
-                if (list.scrollBy(Float.MAX_VALUE / 4) == 0f) break
+                if (!list.stepToEnd()) break
                 withFrameNanos { }
             }
         }
@@ -303,6 +304,23 @@ private fun AgentMessage(
             m.followUps.forEach { q -> SuggestionChip(onClick = { onFollowUp(q) }, label = { Text(q) }) }
         }
     }
+}
+
+// Un paso hacia el final del último mensaje con la distancia exacta que
+// falta. Un delta gigante (scrollBy(Float.MAX_VALUE / 4)) descuadraba la lista
+// cuando el mensaje cambiaba de alto al medir, y saltaba al primer mensaje.
+// false = ya está al final.
+private suspend fun LazyListState.stepToEnd(): Boolean {
+    val info = layoutInfo
+    val lastIndex = info.totalItemsCount - 1
+    if (lastIndex < 0) return false
+    val last = info.visibleItemsInfo.lastOrNull()
+    if (last == null || last.index != lastIndex) {
+        scrollToItem(lastIndex)
+        return true
+    }
+    val gap = last.offset + last.size - (info.viewportEndOffset - info.afterContentPadding)
+    return gap > 0 && scrollBy(gap.toFloat()) > 0f
 }
 
 // Volver a lo último: aparece al dejar de seguir el fondo; el anillo gira
