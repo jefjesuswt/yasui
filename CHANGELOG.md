@@ -28,6 +28,9 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Telegram alerts: deals from your hunts also arrive in Telegram through your
+  own bot, as a short message without the listing's details. Set it up in
+  More (token, /start, link, test); each hunt has its own switch.
 - Voice input in the chat: tap the mic when the field is empty to dictate.
 - Guided setup: step-by-step instructions and the same forms as Settings to
   get and test the eBay and OpenCode keys, pick the chat model, set the

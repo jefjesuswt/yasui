@@ -80,7 +80,8 @@
 - [x] Catalog connected to the rest: "Hunt this" and "Add to budget" in the card menu, "Hunt this search" in the results header (max price becomes the target)
 - [x] Yasui (logo) is the first tab and the start screen; the catalog is second
 - [ ] Verify hunts on the phone: create from Saved and from the chat, run now, notification opens Saved, pause, edit
-- ~~Telegram alerts~~: deferred; the license does not clearly allow sending listing data through a third party
+- [x] Telegram alerts (ADR 0005 amendment): own bot token, link with /start, test message, per-hunt switch; minimal message without listing data
+- [ ] Verify Telegram on the phone: save token, /start, link, test, a hunt alert
 
 ## Stage 10: onboarding and input
 - [x] Voice input in the composer (system speech recognizer, no mic permission; mic shows when the field is empty)

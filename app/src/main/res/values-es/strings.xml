@@ -556,4 +556,19 @@
         <item>Deja que el agente lea reseñas y Reddit antes de buscar en eBay. Puedes saltarlo.</item>
         <item>Crea una cuenta gratis en tavily.com (1000 búsquedas al mes) y pega la API key aquí abajo.</item>
     </string-array>
+    <string name="telegram_deal">Oferta para \"%1$s\". Abre Yasui para verla.</string>
+    <string name="settings_telegram">Avisos por Telegram</string>
+    <string name="telegram_help">Las ofertas de tus búsquedas también llegan a Telegram, en un mensaje corto sin los datos del anuncio. Crea un bot con @BotFather y pega su token. Se guarda cifrado solo en este teléfono.</string>
+    <string name="telegram_token">Token del bot</string>
+    <string name="telegram_token_ok">Telegram: el token funciona</string>
+    <string name="telegram_your_bot">tu bot</string>
+    <string name="telegram_send_start">Abre %1$s en Telegram, mándale /start y toca Vincular.</string>
+    <string name="telegram_open_bot">Abrir bot</string>
+    <string name="telegram_link">Vincular</string>
+    <string name="telegram_no_start">Todavía no llega el /start. Mándaselo al bot y toca Vincular otra vez.</string>
+    <string name="telegram_linked">Vinculado a tu chat</string>
+    <string name="telegram_test">Enviar prueba</string>
+    <string name="telegram_test_sent">Mensaje de prueba enviado</string>
+    <string name="hunt_telegram">Telegram</string>
+    <string name="hunt_telegram_sub">Mensaje corto, solo si Telegram está vinculado en Más</string>
 </resources>

@@ -45,7 +45,7 @@ class HuntRunner @Inject constructor(
         val scores = if (candidates.isEmpty()) emptyMap() else scorer.scoreAll(h.name, candidates)
         val match = h.pick(candidates.map { it to (scores[it.itemId] as? ApiResult.Ok)?.value }, now)
         val updated = store.update(h.id) { it.afterRun(now, match) } ?: return null
-        if (match != null && updated.notify) notifier.notify(updated, match)
+        if (match != null) notifier.notify(updated, match)
         return match
     }
 

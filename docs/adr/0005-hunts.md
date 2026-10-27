@@ -67,11 +67,21 @@ Match(itemId, title, imageUrl, url, total, condition, score, foundAt)
 - Hunt settings screen as in the prototype, minus the average-based rule and
   Telegram.
 
-### Telegram
+### Telegram (amended 2026-10-27)
 
-Deferred. A message would send listing title, price and link through a third
-party, which the license does not clearly allow. If added later, it should
-carry only the hunt name and a prompt to open the app.
+Added with a minimal message: only the hunt name and a prompt to open the app
+("Deal for "X100V". Open Yasui to see it."). No listing title, price, image
+or link goes through Telegram, since the license does not clearly allow
+passing eBay content to a third party.
+
+- The person creates their own bot with @BotFather and pastes its token in
+  Settings (encrypted in `SecretStore`, never shown again). Saving checks it
+  with `getMe`.
+- Linking: the person sends `/start` to the bot; the app reads `getUpdates`
+  and keeps the chat id of the latest private `/start`. A new token forgets
+  the linked chat.
+- Each hunt has a Telegram switch (on by default); messages are sent from the
+  phone during the run, so they wait if the phone is offline.
 
 ## Alternatives
 

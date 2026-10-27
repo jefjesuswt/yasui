@@ -84,6 +84,11 @@ interface SettingsActions {
     fun testTavily()
     fun saveTavily()
     fun forgetTavilyKey()
+    fun onTelegramToken(v: String)
+    fun saveTelegram()
+    fun linkTelegram()
+    fun testTelegram()
+    fun forgetTelegram()
     fun openModels(refresh: Boolean = false)
     fun closeModels()
     fun pickModel(id: String)
@@ -142,6 +147,9 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, onOpenMemo
                         sub = stringResource(R.string.memory_sub),
                         onClick = onOpenMemory
                     )
+                }
+                Group(stringResource(R.string.settings_telegram)) {
+                    TelegramSection(f.telegram, actions::onTelegramToken, actions::saveTelegram, actions::linkTelegram, actions::testTelegram, actions::forgetTelegram)
                 }
                 Group(stringResource(R.string.settings_courier)) {
                     CourierSection(f.courier, actions::onCountry, actions::onZip, actions::saveCourier)
