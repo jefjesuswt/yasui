@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- Saved chats no longer keep anything about sellers (feedback percentage
+  and count), neither in listings nor in the search results the agent saw.
+  Existing chats are cleaned once on the next start.
 - Jev no longer marks build parts as "not what you asked for": each carousel
   is scored against what the agent says it is for, and a part counts when a
   part is what you want.

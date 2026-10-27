@@ -69,7 +69,7 @@
 - [ ] A clear pattern in the user's picks may go to the `user` memory as a preference (never the listing itself)
 - [x] In a build, the user's pick is the one used in the pack
 - [x] Builds verified on a Pixel 9: agent builds a PC across messages, packs, Budgets tab, Save from the catalog, My pick
-- [ ] Chat history stores the full `Listing` (seller feedback % and count): reduce to what PLAN promises
+- [x] Chat history on disk has nothing about the seller: listings and tool results are cleaned on save; index v3 rewrites existing chats once
 - ~~Adjust Jev's score from user picks~~: the score rates the deal, the pick is a preference; also too close to training on eBay data
 
 ## Stage 9: deal insights and alerts
