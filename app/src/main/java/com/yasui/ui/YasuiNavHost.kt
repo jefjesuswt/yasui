@@ -24,6 +24,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -82,6 +85,10 @@ import kotlinx.serialization.Serializable
 // Texto que llegó por "Compartir"; `n` distingue dos envíos iguales.
 data class Shared(val text: String, val n: Int)
 
+// Lo que pide un widget al abrir la app; `id` = el anuncio de LISTING.
+enum class WidgetOpen { CHAT, CAMERA, GALLERY, LISTING }
+data class Opened(val what: WidgetOpen, val id: String?, val n: Int)
+
 // `on`/`off` null = el logo (pestaña Yasui).
 private data class TopLevel(val route: Any, val label: Int, val on: ImageVector?, val off: ImageVector?)
 
@@ -98,8 +105,18 @@ private val TopLevels = listOf(
 // En horizontal o pantalla ancha pasa a NavigationRail (umbrales de M3) para no comerse el alto.
 // `openSaved` cambia cada vez que un aviso de oferta pide abrir Guardados.
 @Composable
-fun YasuiNavHost(openSaved: Int = 0, shared: Shared? = null) {
+fun YasuiNavHost(openSaved: Int = 0, shared: Shared? = null, opened: Opened? = null) {
     val nav = rememberNavController()
+    // Lo que el widget pidió y la pantalla aún no hizo (chat nuevo, foto).
+    var ask by remember { mutableStateOf<WidgetOpen?>(null) }
+    LaunchedEffect(opened) {
+        when (opened?.what) {
+            null -> Unit
+            WidgetOpen.CHAT -> { ask = WidgetOpen.CHAT; nav.navigateTopLevel(ChatGraph) }
+            WidgetOpen.CAMERA, WidgetOpen.GALLERY -> { ask = opened.what; nav.navigateTopLevel(SearchDest) }
+            WidgetOpen.LISTING -> { nav.navigateTopLevel(SearchDest); nav.navigate(ListingDest(opened.id.orEmpty())) }
+        }
+    }
     LaunchedEffect(openSaved) { if (openSaved > 0) nav.navigateTopLevel(SavedDest) }
     // Un anuncio compartido desde eBay se abre sobre el catálogo.
     LaunchedEffect(shared) {
@@ -161,6 +178,8 @@ fun YasuiNavHost(openSaved: Int = 0, shared: Shared? = null) {
                         onOpenBuild = { nav.navigate(BuildDest(it)) },
                         onOpenHunt = { nav.navigate(HuntDest(it)) },
                         onOpenListing = { nav.navigate(ListingDest(it)) },
+                        photoAsk = ask.takeIf { it == WidgetOpen.CAMERA || it == WidgetOpen.GALLERY },
+                        onPhotoAsked = { ask = null },
                     )
                 }
                 composable<ListingDest> {
@@ -183,6 +202,8 @@ fun YasuiNavHost(openSaved: Int = 0, shared: Shared? = null) {
                             onOpenHistory = { nav.navigate(HistoryDest) },
                             onOpenResults = { nav.navigate(ResultsDest) },
                             onOpenBuild = { nav.navigate(BuildDest(it)) },
+                            fresh = ask == WidgetOpen.CHAT,
+                            onFresh = { ask = null },
                         )
                     }
                     composable<HistoryDest> { HistoryScreen(onBack = { nav.popBackStack() }, onOpened = { nav.popBackStack() }) }

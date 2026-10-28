@@ -101,6 +101,8 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -146,9 +148,16 @@ fun ChatScreen(
     onOpenHistory: () -> Unit,
     onOpenResults: () -> Unit,
     onOpenBuild: (String) -> Unit,
+    fresh: Boolean = false,
+    onFresh: () -> Unit = {},
     vm: ChatViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    // El widget "Pregúntale a Yasui": chat nuevo con el teclado abierto.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(fresh) {
+        if (fresh) { vm.newChat(); onFresh(); focus.requestFocus() }
+    }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var attachSheet by rememberSaveable { mutableStateOf(false) }
@@ -231,7 +240,7 @@ fun ChatScreen(
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp),
                 )
             }
-            Composer(s, vm, onAttach = { attachSheet = true })
+            Composer(s, vm, focus, onAttach = { attachSheet = true })
         }
     }
     if (s.models != ModelsState.Closed) ModelPickerSheet(
@@ -418,7 +427,7 @@ private fun AgentError(e: ApiError, onRetry: () -> Unit) {
 
 // Barra de escritura: pastilla con adjuntos y texto arriba; +, modelo y enviar abajo.
 @Composable
-private fun Composer(s: ChatUiState, vm: ChatViewModel, onAttach: () -> Unit) {
+private fun Composer(s: ChatUiState, vm: ChatViewModel, focus: FocusRequester, onAttach: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val keyboard = LocalSoftwareKeyboardController.current
     Surface(
@@ -463,7 +472,7 @@ private fun Composer(s: ChatUiState, vm: ChatViewModel, onAttach: () -> Unit) {
                     focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
             Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalIconButton(onClick = onAttach) { Icon(Icons.Filled.Add, stringResource(R.string.attach)) }

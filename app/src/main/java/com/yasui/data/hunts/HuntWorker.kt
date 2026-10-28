@@ -13,6 +13,7 @@ import com.yasui.ui.widget.HuntsWidget
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
+import com.yasui.ui.widget.DealWidget
 import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.TimeUnit
 
@@ -29,6 +30,7 @@ class HuntWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
     override suspend fun doWork(): Result {
         EntryPointAccessors.fromApplication(applicationContext, Deps::class.java).runner().runDue()
         HuntsWidget().updateAll(applicationContext)
+        DealWidget().updateAll(applicationContext)
         return Result.success()
     }
 
