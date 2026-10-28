@@ -19,6 +19,23 @@ data class UnitPrice(val spec: Spec, val perGb: Money, val medianPerGb: Money, v
 
 enum class Spec { RAM, STORAGE }
 
+// Solo lo que de verdad es lo buscado: cada término con números de la
+// búsqueda ("5700", "m920q") tiene que estar en el título, y fuera las cajas
+// vacías. Sin esto, "rx 5700 xt" compara contra una RX 470.
+// ponytail: heurística de texto; Jev decide la relevancia fina.
+fun relevantTo(query: String?, all: List<Listing>): List<Listing> {
+    val models = query.orEmpty().lowercase().split(Regex("[^a-z0-9]+")).filter { t -> t.any(Char::isDigit) || t in TIERS }
+    return all.filter { l ->
+        val title = l.title.lowercase()
+        val words = title.split(Regex("[^a-z0-9]+")).toSet()
+        models.all { if (it in TIERS) it in words else it in title } && JUNK.none { it in title }
+    }
+}
+
+private val JUNK = listOf("box only", "empty box")
+// Sufijos que cambian el modelo: "5700" no es "5700 xt".
+private val TIERS = setOf("xt", "ti", "super")
+
 fun comparables(l: Listing, all: List<Listing>): List<Listing> {
     val t = l.total ?: return emptyList()
     if (l.auctionOnly) return emptyList()

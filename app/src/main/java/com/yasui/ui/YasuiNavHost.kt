@@ -63,7 +63,8 @@ import kotlinx.serialization.Serializable
 
 // Rutas tipadas. Los destinos de primer nivel salen en la navbar.
 @Serializable data object SearchDest
-@Serializable data class ListingDest(val id: String)
+// `link`: texto compartido desde la app de eBay (sin id todavía).
+@Serializable data class ListingDest(val id: String = "", val link: String? = null)
 @Serializable data object ChatGraph
 @Serializable data object ChatDest
 @Serializable data object HistoryDest
@@ -77,6 +78,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsDest
 @Serializable data object MemoryDest
 @Serializable data object SetupDest
+
+// Texto que llegó por "Compartir"; `n` distingue dos envíos iguales.
+data class Shared(val text: String, val n: Int)
 
 // `on`/`off` null = el logo (pestaña Yasui).
 private data class TopLevel(val route: Any, val label: Int, val on: ImageVector?, val off: ImageVector?)
@@ -94,9 +98,16 @@ private val TopLevels = listOf(
 // En horizontal o pantalla ancha pasa a NavigationRail (umbrales de M3) para no comerse el alto.
 // `openSaved` cambia cada vez que un aviso de oferta pide abrir Guardados.
 @Composable
-fun YasuiNavHost(openSaved: Int = 0) {
+fun YasuiNavHost(openSaved: Int = 0, shared: Shared? = null) {
     val nav = rememberNavController()
     LaunchedEffect(openSaved) { if (openSaved > 0) nav.navigateTopLevel(SavedDest) }
+    // Un anuncio compartido desde eBay se abre sobre el catálogo.
+    LaunchedEffect(shared) {
+        if (shared != null) {
+            nav.navigateTopLevel(SearchDest)
+            nav.navigate(ListingDest(link = shared.text))
+        }
+    }
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination
     val size = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.let { DpSize(it.width.toDp(), it.height.toDp()) } }

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.ImageSearch
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Radar
@@ -166,6 +167,14 @@ fun ListingContent(s: ListingUiState, snack: SnackbarHostState, actions: Listing
         when {
             l == null && s.detail is DetailState.Failed -> Box(Modifier.fillMaxSize().padding(pad)) {
                 ErrorState(s.detail.error, actions.onRetry, actions.onOpenSettings, Modifier.align(Alignment.Center))
+            }
+            s.detail == DetailState.NotEbay -> Box(Modifier.fillMaxSize().padding(pad)) {
+                com.yasui.ui.common.EmptyState(
+                    icon = Icons.Filled.LinkOff,
+                    title = stringResource(R.string.shared_not_ebay_title),
+                    body = stringResource(R.string.shared_not_ebay_body),
+                    modifier = Modifier.align(Alignment.Center),
+                )
             }
             l == null -> Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             else -> LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {

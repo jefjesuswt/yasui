@@ -12,6 +12,10 @@ import com.yasui.domain.Listing
 import com.yasui.domain.map
 import com.yasui.domain.SearchPage
 import com.yasui.domain.SearchQuery
+import com.yasui.domain.legacyIdIn
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,6 +26,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -104,6 +109,49 @@ class EbayBrowse @Inject constructor(
         return page.map { p -> p.copy(listings = p.listings.filterNot { it.itemId == listing.itemId }) }
     }
 
+    // Enlace compartido desde la app de eBay → el anuncio. Los cortos (ebay.us)
+    // se resuelven siguiendo su redirección hasta /itm/<id>.
+    suspend fun sharedItem(link: String): ApiResult<ItemDetail> {
+        val legacy = legacyIdIn(link) ?: when (val r = legacyIdBehind(link)) {
+            is ApiResult.Err -> return r
+            is ApiResult.Ok -> r.value ?: return ApiResult.Err(ApiError.Parse("el enlace no es de un anuncio"))
+        }
+        val byId = endpoints.ebay.newBuilder().addPathSegments("buy/browse/v1/item/get_item_by_legacy_id")
+            .addQueryParameter("legacy_item_id", legacy).build()
+        val item = authed(Request.Builder().url(byId).get()) {
+            json.decodeFromString(ItemDto.serializer(), it).toDetail() ?: error("item sin precio o URL")
+        }
+        // Con variantes eBay pide el grupo: la primera variante sirve de muestra.
+        if (item !is ApiResult.Err || item.error !is ApiError.Http) return item
+        val group = endpoints.ebay.newBuilder().addPathSegments("buy/browse/v1/item/get_items_by_item_group")
+            .addQueryParameter("item_group_id", legacy).build()
+        return authed(Request.Builder().url(group).get()) {
+            json.decodeFromString(ItemGroupResponse.serializer(), it).items.firstNotNullOfOrNull { i -> i.toDetail() } ?: error("grupo sin anuncios")
+        }
+    }
+
+    // Los saltos del enlace corto a mano, leyendo solo `Location`: en cuanto
+    // aparece /itm/<id> se para, sin bajar la página del anuncio (lenta).
+    private val noRedirects by lazy { http.newBuilder().followRedirects(false).followSslRedirects(false).build() }
+
+    private suspend fun legacyIdBehind(link: String): ApiResult<String?> = withContext(Dispatchers.IO) {
+        try {
+            var url = link.toHttpUrl()
+            repeat(MAX_HOPS) {
+                val next = noRedirects.newCall(Request.Builder().url(url).get().build()).execute().use { r ->
+                    r.header("Location")?.takeIf { r.isRedirect }?.let { url.resolve(it) }
+                } ?: return@withContext ApiResult.Ok(null)
+                legacyIdIn(next.toString())?.let { return@withContext ApiResult.Ok(it) }
+                url = next
+            }
+            ApiResult.Ok(null)
+        } catch (e: IOException) {
+            ApiResult.Err(ApiError.Network(e.message))
+        } catch (e: IllegalArgumentException) {
+            ApiResult.Err(ApiError.Parse(e.message))
+        }
+    }
+
     // Un 401 con token cacheado puede ser caducidad anticipada: se renueva y
     // se reintenta una vez.
     private suspend fun <T> authed(builder: Request.Builder, parse: (String) -> T): ApiResult<T> {
@@ -134,6 +182,7 @@ class EbayBrowse @Inject constructor(
 
     companion object {
         const val MARKETPLACE = "EBAY_US"
+        private const val MAX_HOPS = 5
         private val JSON = "application/json".toMediaType()
     }
 }

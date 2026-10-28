@@ -621,4 +621,6 @@
         <item quantity="one">%1$d rating</item>
         <item quantity="other">%1$d ratings</item>
     </plurals>
+    <string name="shared_not_ebay_title">Not an eBay listing</string>
+    <string name="shared_not_ebay_body">Share a listing from the eBay app or paste its link in the chat.</string>
 </resources>

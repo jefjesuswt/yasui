@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- Price stats only compare listings of the same model: titles must carry
+  the model numbers of the search (and XT, Ti or Super when asked), and
+  empty boxes are left out.
 - Saving from the catalog no longer says it went to Budgets.
 - Saved chats no longer keep anything about sellers (feedback percentage
   and count), neither in listings nor in the search results the agent saw.
@@ -28,6 +31,9 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Share a listing from the eBay app to Yasui: it opens in the listing
+  detail. Listings that do not come from a catalog search are compared
+  against a short search with their title.
 - Listing detail inside Yasui: all photos, the total broken down with
   delivery estimate and import charges, condition note, item specifics,
   returns and seller rating. "Is it a good price?" compares it live with

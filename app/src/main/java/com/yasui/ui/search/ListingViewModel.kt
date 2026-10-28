@@ -21,10 +21,13 @@ import com.yasui.domain.HuntRule
 import com.yasui.domain.Listing
 import com.yasui.domain.PriceSpot
 import com.yasui.domain.Scorer
+import com.yasui.domain.ebayLinkIn
+import com.yasui.domain.SearchQuery
 import com.yasui.domain.UnitPrice
 import com.yasui.domain.cheaperAlternatives
 import com.yasui.domain.goodPrices
 import com.yasui.domain.priceSpot
+import com.yasui.domain.relevantTo
 import com.yasui.domain.unitPrices
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -43,6 +46,8 @@ sealed interface DetailState {
     data object Loading : DetailState
     data class Ready(val detail: ItemDetail) : DetailState
     data class Failed(val error: ApiError) : DetailState
+    // Se compartió algo que no es un enlace de eBay.
+    data object NotEbay : DetailState
 }
 
 sealed interface ScoreState {
@@ -75,7 +80,12 @@ class ListingViewModel @Inject constructor(
     private val draft: ChatDraft,
     saved: SavedStateHandle,
 ) : ViewModel() {
-    private val itemId: String = checkNotNull(saved.get<String>("id"))
+    // Desde el catálogo llega el id; desde "Compartir" de la app de eBay, el texto con el enlace.
+    private var itemId: String = saved.get<String>("id").orEmpty()
+    private val shared: String? = saved.get<String>("link")
+    // Con qué comparar: lo del catálogo si el anuncio está ahí; si no, una
+    // búsqueda corta por su título (solo memoria, como el catálogo).
+    private var pool: List<Listing> = emptyList()
     private val ui = MutableStateFlow(ListingUiState())
     val state: StateFlow<ListingUiState> = ui.asStateFlow()
 
@@ -87,26 +97,45 @@ class ListingViewModel @Inject constructor(
 
     init {
         val snap = catalog.current.value
-        snap.listings.firstOrNull { it.itemId == itemId }?.let { show(it) }
-        ui.update { it.copy(query = snap.query) }
+        if (snap.listings.any { it.itemId == itemId }) {
+            pool = snap.listings
+            ui.update { it.copy(query = snap.query) }
+            show(snap.listings.first { it.itemId == itemId })
+        }
         load()
     }
 
     fun load() {
+        val link = shared?.let(::ebayLinkIn)
+        if (itemId.isEmpty() && link == null) {
+            ui.update { it.copy(detail = DetailState.NotEbay) }
+            return
+        }
         ui.update { it.copy(detail = DetailState.Loading) }
         viewModelScope.launch {
-            when (val r = ebay.getItem(itemId)) {
+            when (val r = if (itemId.isEmpty()) ebay.sharedItem(link!!) else ebay.getItem(itemId)) {
                 is ApiResult.Ok -> {
+                    itemId = r.value.listing.itemId
                     ui.update { it.copy(detail = DetailState.Ready(r.value)) }
                     show(r.value.listing)
+                    if (pool.isEmpty()) compareByTitle(r.value.listing)
                 }
                 is ApiResult.Err -> ui.update { it.copy(detail = DetailState.Failed(r.error)) }
             }
         }
     }
 
+    // ponytail: las primeras palabras del título como búsqueda; un título raro da pocos comparables.
+    private suspend fun compareByTitle(l: Listing) {
+        val q = l.title.substringBefore('(').trim().split(Regex("\\s+")).take(TITLE_WORDS).joinToString(" ")
+        val r = ebay.search(SearchQuery(q, limit = COMPARE_LIMIT)) as? ApiResult.Ok ?: return
+        pool = r.value.listings
+        ui.update { it.copy(query = q) }
+        ui.value.listing?.let(::show)
+    }
+
     private fun show(l: Listing) {
-        val all = catalog.current.value.listings
+        val all = relevantTo(ui.value.query, pool)
         ui.update {
             it.copy(
                 listing = l,
@@ -166,6 +195,9 @@ class ListingViewModel @Inject constructor(
         events.trySend(SearchEvent.Attached(added, draft.attached.value.size))
     }
 }
+
+private const val TITLE_WORDS = 8
+private const val COMPARE_LIMIT = 50
 
 // La insignia del catálogo, con los mismos umbrales y el precio fresco del detalle.
 private fun goodPriceShare(l: Listing, all: List<Listing>): Int? =

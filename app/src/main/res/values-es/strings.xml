@@ -658,4 +658,6 @@
         <item quantity="other">%1$d valoraciones</item>
         <item quantity="many">%1$d valoraciones</item>
     </plurals>
+    <string name="shared_not_ebay_title">No es un anuncio de eBay</string>
+    <string name="shared_not_ebay_body">Comparte un anuncio desde la app de eBay o pega su enlace en el chat.</string>
 </resources>

@@ -20,6 +20,10 @@ internal data class SearchResponse(
     val itemSummaries: List<ItemDto> = emptyList(),
 )
 
+// get_items_by_item_group: las variantes de un anuncio.
+@Serializable
+internal data class ItemGroupResponse(val items: List<ItemDto> = emptyList())
+
 @Serializable
 internal data class ItemDto(
     val itemId: String,
