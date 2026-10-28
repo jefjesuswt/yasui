@@ -98,7 +98,7 @@
 - [x] Share from the eBay app to Yasui (share intent, `getItemByLegacyId`, item group fallback): opens the listing detail; short links resolved hop by hop; compared against a short title search when not from the catalog
 - [x] Search by photo from the catalog (camera in the search field; reuses the chat camera/gallery and `search_by_image`; photo kept in memory only)
 - ~~Reminder before a saved auction ends~~: auctions cannot be paid from the user's country; hidden by default instead
-- [ ] "Show auctions" setting (off by default): Buy It Now only in the catalog, the agent, hunts, similar and photo searches
+- [x] "Show auctions" setting (off by default): Buy It Now only in the catalog, the agent, hunts, similar and photo searches
 - [ ] Home screen widget with hunt deals (Glance; new dependency)
 - [ ] "Price dropped" on Saved after the 6 h refresh: check against the eBay license first (ADR 0005 avoids price history)
 
