@@ -124,6 +124,7 @@ data class SettingsUiState(
     val language: String? = null,
     val version: String = "",
     val forms: Forms = Forms(),
+    val showAuctions: Boolean = false,
 )
 
 @HiltViewModel
@@ -142,8 +143,8 @@ class SettingsViewModel @Inject constructor(
 
     private val forms = MutableStateFlow(Forms())
 
-    val state: StateFlow<SettingsUiState> = combine(appearance.appearance, forms) { a, f ->
-        SettingsUiState(a, language(), BuildConfig.VERSION_NAME, f)
+    val state: StateFlow<SettingsUiState> = combine(appearance.appearance, forms, agent.settings) { a, f, s ->
+        SettingsUiState(a, language(), BuildConfig.VERSION_NAME, f, s.showAuctions)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
@@ -223,6 +224,8 @@ class SettingsViewModel @Inject constructor(
     override fun setThemeMode(mode: ThemeMode) = launch { appearance.setThemeMode(mode) }
     override fun setSeed(seed: Seed) = launch { appearance.setSeed(seed) }
     override fun setDynamic(on: Boolean) = launch { appearance.setDynamic(on) }
+
+    override fun setShowAuctions(on: Boolean) = launch { agent.setShowAuctions(on) }
 
     // Cambiarlo recrea la Activity; el estado se relee al volver.
     override fun setLanguage(tag: String) = locale.set(tag)

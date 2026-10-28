@@ -31,6 +31,8 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- "Show auctions" setting, off by default: with it off every search (catalog,
+  Yasui, hunts, similar and photo searches) asks eBay for Buy It Now only.
 - Search by photo from the catalog: the camera icon in the search field
   takes a photo or picks one from the gallery and searches eBay with it,
   using the catalog filters. The photo is not stored.

@@ -111,6 +111,20 @@ class EbayBrowseTest {
         assertNull(endUserContext("US", ""))
     }
 
+    // Subastas ocultas por defecto: toda búsqueda pide "cómpralo ya", salvo
+    // que la consulta ya diga qué opciones quiere.
+    @Test fun auctionsHiddenByDefault() = runTest {
+        val b = browse(backgroundScope, Endpoints(ebay = server.url("/")))
+        server.enqueue(token())
+        server.enqueue(ok(SEARCH_FIXTURE))
+        server.enqueue(ok(SEARCH_FIXTURE))
+        b.search(SearchQuery("m920q"))
+        b.search(SearchQuery("m920q", buyingOptions = setOf(BuyingOption.AUCTION)))
+        server.takeRequest()
+        assertTrue("buyingOptions:{FIXED_PRICE}" in server.takeRequest().url.queryParameter("filter").orEmpty())
+        assertTrue("buyingOptions:{AUCTION}" in server.takeRequest().url.queryParameter("filter").orEmpty())
+    }
+
     @Test fun searchParsesCheapestShippingAndSpecs() = runTest {
         val b = browse(backgroundScope, Endpoints(ebay = server.url("/")))
         server.enqueue(token())

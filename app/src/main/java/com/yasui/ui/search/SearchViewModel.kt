@@ -109,6 +109,7 @@ data class SearchUiState(
     val showcase: Showcase = Showcase(),
     val now: Long = 0,
     val courierZip: String = "",
+    val showAuctions: Boolean = false,
     val attached: Int = 0,
     val layout: CatalogLayout = CatalogLayout.GRID,
 ) {
@@ -159,7 +160,7 @@ class SearchViewModel @Inject constructor(
             },
             agent.settings, draft.attached, history.recent, appearance.appearance,
         ) { s, a, attached, recent, look ->
-            s.copy(courierZip = a.courierZip, attached = attached.size, recent = recent, layout = look.catalogLayout)
+            s.copy(courierZip = a.courierZip, showAuctions = a.showAuctions, attached = attached.size, recent = recent, layout = look.catalogLayout)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ui.value)
 
     init {
