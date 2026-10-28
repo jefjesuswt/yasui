@@ -28,6 +28,10 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Catalog showcase instead of an empty screen: a sticky search field,
+  quick links (Ask Yasui, Saved, Budgets), rows with "See all" for deals
+  your hunts found, listings viewed this session and saved listings with
+  fresh prices, then categories and recent searches.
 - Photos in the chat: attach from the camera or the gallery (up to 4 per
   message). Models with image input see them; any model can search eBay
   with them (`search_by_photo`). Photos stay on the phone, next to their

@@ -119,6 +119,7 @@ fun SearchScreen(
     onOpenSettings: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenSaved: () -> Unit,
+    onOpenBudgets: () -> Unit,
     onOpenBuild: (String) -> Unit,
     onOpenHunt: (String) -> Unit,
     vm: SearchViewModel = hiltViewModel(),
@@ -172,7 +173,7 @@ fun SearchScreen(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             if (s.selecting) SelectionBar(s.selection.size, vm::clearSelection, vm::sendSelectionToChat)
-            else FiltersRow(s, vm)
+            else if (s.results != Results.Idle) FiltersRow(s, vm)
             (s.source as? Source.Similar)?.let { src ->
                 InputChip(
                     selected = true,
@@ -185,11 +186,17 @@ fun SearchScreen(
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val r = s.results) {
-                    Results.Idle -> EmptyState(
-                        icon = Icons.Filled.Search,
-                        title = stringResource(R.string.search_empty_title),
-                        body = stringResource(R.string.search_empty_body),
-                        modifier = Modifier.align(Alignment.Center),
+                    Results.Idle -> CatalogHome(
+                        showcase = s.showcase,
+                        recent = s.recent,
+                        courierZip = s.courierZip,
+                        now = s.now,
+                        onOpenSearch = { scope.launch { bar.animateToExpanded() } },
+                        onSearch = search,
+                        onOpen = { uri.openUri(it.url) },
+                        onOpenSaved = onOpenSaved,
+                        onOpenBudgets = onOpenBudgets,
+                        onAskYasui = onOpenChat,
                     )
                     Results.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                     is Results.Failed -> ErrorState(r.error, vm::retry, onOpenSettings, Modifier.align(Alignment.Center))
@@ -210,8 +217,9 @@ fun SearchScreen(
 
         // FAB como en Nimbo: abre la búsqueda a pantalla completa. Encogido
         // al hacer scroll; oculto mientras se elige qué mandar al chat.
+        // En la vitrina el buscador grande hace de FAB.
         AnimatedVisibility(
-            visible = !s.selecting,
+            visible = !s.selecting && s.results != Results.Idle,
             enter = scaleIn(),
             exit = scaleOut(),
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),

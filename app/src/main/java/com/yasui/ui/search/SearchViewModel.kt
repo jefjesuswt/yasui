@@ -100,6 +100,9 @@ data class SearchUiState(
     val results: Results = Results.Idle,
     val selection: Set<String> = emptySet(),
     val recent: List<String> = emptyList(),
+    // Vitrina del inicio: ofertas de las búsquedas guardadas, lo visto y lo guardado.
+    val showcase: Showcase = Showcase(),
+    val now: Long = 0,
     val courierZip: String = "",
     val attached: Int = 0,
     val layout: CatalogLayout = CatalogLayout.GRID,
@@ -141,9 +144,23 @@ class SearchViewModel @Inject constructor(
     private var searchJob: Job? = null
 
     val state: StateFlow<SearchUiState> =
-        combine(ui, agent.settings, draft.attached, history.recent, appearance.appearance) { s, a, attached, recent, look ->
+        combine(
+            combine(ui, recentListings.items, hunts.hunts, builds.builds) { s, seen, h, b ->
+                val now = System.currentTimeMillis()
+                val saved = b?.firstOrNull { it.kind == BuildKind.SAVED }?.items.orEmpty()
+                s.copy(showcase = showcase(h.orEmpty(), saved, seen, now), now = now)
+            },
+            agent.settings, draft.attached, history.recent, appearance.appearance,
+        ) { s, a, attached, recent, look ->
             s.copy(courierZip = a.courierZip, attached = attached.size, recent = recent, layout = look.catalogLayout)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ui.value)
+
+    init {
+        viewModelScope.launch {
+            hunts.load()
+            builds.load()
+        }
+    }
 
     // Desde el teclado, el historial o una sugerencia.
     fun search(text: String = query.text.toString()) {

@@ -5,8 +5,6 @@
     <string name="close">Cerrar</string>
     <string name="tab_search">Buscar</string>
     <string name="tab_more">Más</string>
-    <string name="search_empty_title">Encuentra una oferta</string>
-    <string name="search_empty_body">Toca Buscar para buscar en eBay. Manda al chat los anuncios que te gusten y el agente los compara y puntúa.</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Predeterminado del sistema</string>
@@ -584,4 +582,23 @@
     <string name="good_price">Más barato que el %1$d%% aquí</string>
     <string name="photo_attached">Foto adjunta</string>
     <string name="activity_searching_photo">Buscando en eBay con la foto %1$d</string>
+    <string name="catalog_home_recent">Retoma</string>
+    <string name="explore_laptops">Laptops</string>
+    <string name="explore_mini_pcs">Mini PCs</string>
+    <string name="explore_gpus">Tarjetas gráficas</string>
+    <string name="explore_phones">Teléfonos</string>
+    <string name="explore_cameras">Cámaras</string>
+    <string name="explore_headphones">Audífonos</string>
+    <string name="explore_consoles">Consolas</string>
+    <string name="explore_monitors">Monitores</string>
+    <string name="catalog_home_search">Buscar en eBay</string>
+    <string name="catalog_home_zip">Totales con envío a %1$s</string>
+    <string name="showcase_empty">Aquí aparecen las ofertas de tus búsquedas guardadas y lo que vayas viendo.</string>
+    <string name="explore_watches">Relojes</string>
+    <string name="catalog_home_ask">Pregúntale a Yasui</string>
+    <string name="catalog_home_deals">Ofertas de tus búsquedas</string>
+    <string name="catalog_home_seen">Vistos hace poco</string>
+    <string name="catalog_home_saved">Tus guardados</string>
+    <string name="catalog_home_categories">Categorías</string>
+    <string name="see_all">Ver todo</string>
 </resources>

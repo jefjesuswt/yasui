@@ -93,6 +93,7 @@
 - ~~AliExpress~~: viable (affiliate API) but parked; eBay only for now
 
 ## Home (later)
+- [x] Catalog showcase (no search yet): sticky search field, quick links, rows for hunt deals, recently viewed and fresh saved, categories, recent searches
 - [ ] Home screen with three blocks, each with its own UI: suggestions, recommendations and history (searches and chats)
 
 ## Stage 4: OpenCode with tool calling
