@@ -665,4 +665,8 @@
     <string name="photo_pick">Elegir de la galería</string>
     <string name="settings_auctions">Mostrar subastas</string>
     <string name="settings_auctions_sub">Apagado: solo anuncios de cómpralo ya en el catálogo, Yasui y las búsquedas guardadas</string>
+    <string name="widget_title">Ofertas de Yasui</string>
+    <string name="widget_empty">Aún no hay búsquedas guardadas. Toca "Vigilar" en un anuncio.</string>
+    <string name="widget_no_deal">Sin oferta todavía</string>
+    <string name="widget_description">Tus búsquedas guardadas y la última oferta de cada una</string>
 </resources>

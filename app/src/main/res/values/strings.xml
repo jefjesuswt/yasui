@@ -628,4 +628,8 @@
     <string name="photo_pick">Choose from gallery</string>
     <string name="settings_auctions">Show auctions</string>
     <string name="settings_auctions_sub">Off: only Buy It Now listings in the catalog, Yasui and hunts</string>
+    <string name="widget_title">Yasui deals</string>
+    <string name="widget_empty">No hunts yet. Tap "Hunt this" on a listing.</string>
+    <string name="widget_no_deal">No deal yet</string>
+    <string name="widget_description">Your hunts and the latest deal each one found</string>
 </resources>
