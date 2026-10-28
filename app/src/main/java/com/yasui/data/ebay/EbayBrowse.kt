@@ -26,6 +26,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -111,9 +112,9 @@ class EbayBrowse @Inject constructor(
     // Enlace compartido desde la app de eBay → el anuncio. Los cortos (ebay.us)
     // se resuelven siguiendo su redirección hasta /itm/<id>.
     suspend fun sharedItem(link: String): ApiResult<ItemDetail> {
-        val legacy = legacyIdIn(link) ?: when (val r = finalUrl(link)) {
+        val legacy = legacyIdIn(link) ?: when (val r = legacyIdBehind(link)) {
             is ApiResult.Err -> return r
-            is ApiResult.Ok -> legacyIdIn(r.value) ?: return ApiResult.Err(ApiError.Parse("el enlace no es de un anuncio"))
+            is ApiResult.Ok -> r.value ?: return ApiResult.Err(ApiError.Parse("el enlace no es de un anuncio"))
         }
         val byId = endpoints.ebay.newBuilder().addPathSegments("buy/browse/v1/item/get_item_by_legacy_id")
             .addQueryParameter("legacy_item_id", legacy).build()
@@ -129,9 +130,21 @@ class EbayBrowse @Inject constructor(
         }
     }
 
-    private suspend fun finalUrl(link: String): ApiResult<String> = withContext(Dispatchers.IO) {
+    // Los saltos del enlace corto a mano, leyendo solo `Location`: en cuanto
+    // aparece /itm/<id> se para, sin bajar la página del anuncio (lenta).
+    private val noRedirects by lazy { http.newBuilder().followRedirects(false).followSslRedirects(false).build() }
+
+    private suspend fun legacyIdBehind(link: String): ApiResult<String?> = withContext(Dispatchers.IO) {
         try {
-            http.newCall(Request.Builder().url(link).get().build()).execute().use { ApiResult.Ok(it.request.url.toString()) }
+            var url = link.toHttpUrl()
+            repeat(MAX_HOPS) {
+                val next = noRedirects.newCall(Request.Builder().url(url).get().build()).execute().use { r ->
+                    r.header("Location")?.takeIf { r.isRedirect }?.let { url.resolve(it) }
+                } ?: return@withContext ApiResult.Ok(null)
+                legacyIdIn(next.toString())?.let { return@withContext ApiResult.Ok(it) }
+                url = next
+            }
+            ApiResult.Ok(null)
         } catch (e: IOException) {
             ApiResult.Err(ApiError.Network(e.message))
         } catch (e: IllegalArgumentException) {
@@ -169,6 +182,7 @@ class EbayBrowse @Inject constructor(
 
     companion object {
         const val MARKETPLACE = "EBAY_US"
+        private const val MAX_HOPS = 5
         private val JSON = "application/json".toMediaType()
     }
 }
