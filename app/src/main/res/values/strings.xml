@@ -623,4 +623,7 @@
     </plurals>
     <string name="shared_not_ebay_title">Not an eBay listing</string>
     <string name="shared_not_ebay_body">Share a listing from the eBay app or paste its link in the chat.</string>
+    <string name="photo_search">Search by photo</string>
+    <string name="photo_take">Take a photo</string>
+    <string name="photo_pick">Choose from gallery</string>
 </resources>
