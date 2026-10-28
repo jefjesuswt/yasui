@@ -93,8 +93,8 @@
 - ~~AliExpress~~: viable (affiliate API) but parked; eBay only for now
 
 ## Stage 11: listing detail and more ways in
-- [ ] Listing detail screen in the catalog (getItem): photos, total breakdown and delivery estimate, condition note, aspects, returns, seller rating (no username), auction state; open in eBay, save, add to budget, hunt, ask Yasui, similar
-- [ ] Detail stats, live against the current search only (never stored): price position (min, median, max of the same condition), price per unit when specs allow, cheaper listings with equal or better specs, Jev score on demand
+- [x] Listing detail screen in the catalog (getItem): photos, total breakdown and delivery estimate, condition note, aspects, returns, seller rating (no username), auction state; open in eBay, save, add to budget, hunt, ask Yasui, similar
+- [x] Detail stats, live against the current search only (never stored): price position (min, median, max of the same condition), price per unit when specs allow, cheaper listings with equal or better specs, Jev score on demand
 - [ ] Share from the eBay app to Yasui (share intent, `getItemByLegacyId`): opens the listing detail
 - [ ] Search by photo from the catalog (camera in the search field; reuses the chat camera/gallery and `search_by_image`)
 - [ ] Reminder before a saved auction ends (15 min; phone and Telegram like hunts)
