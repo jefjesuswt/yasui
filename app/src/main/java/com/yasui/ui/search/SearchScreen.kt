@@ -95,6 +95,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasui.R
+import kotlinx.coroutines.flow.Flow
 import com.yasui.domain.goodPrices
 import com.yasui.data.matchRecent
 import com.yasui.domain.ApiError
@@ -122,6 +123,7 @@ fun SearchScreen(
     onOpenBudgets: () -> Unit,
     onOpenBuild: (String) -> Unit,
     onOpenHunt: (String) -> Unit,
+    onOpenListing: (String) -> Unit,
     vm: SearchViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -130,33 +132,7 @@ fun SearchScreen(
     val uri = LocalUriHandler.current
     val bar = rememberSearchBarState()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(vm) {
-        vm.oneShot.collect { e ->
-            when (e) {
-                is SearchEvent.Attached -> {
-                    val r = snack.showSnackbar(
-                        res.getQuantityString(R.plurals.attached_to_chat, e.total, e.added, e.total),
-                        actionLabel = res.getString(R.string.view_chat),
-                    )
-                    if (r == SnackbarResult.ActionPerformed) onOpenChat()
-                }
-                is SearchEvent.Saved -> {
-                    val r = snack.showSnackbar(
-                        res.getString(if (e.full) R.string.saved_full else R.string.saved_listing),
-                        actionLabel = res.getString(R.string.view_builds),
-                    )
-                    if (r == SnackbarResult.ActionPerformed) onOpenSaved()
-                }
-                is SearchEvent.AddedToBudget -> {
-                    val r = snack.showSnackbar(res.getString(R.string.added_to_budget, e.name), actionLabel = res.getString(R.string.view_builds))
-                    if (r == SnackbarResult.ActionPerformed) onOpenBuild(e.buildId)
-                }
-                SearchEvent.BudgetFull -> snack.showSnackbar(res.getString(R.string.budget_slot_full))
-                is SearchEvent.HuntCreated -> onOpenHunt(e.id)
-                SearchEvent.HuntsFull -> snack.showSnackbar(res.getString(R.string.hunts_full))
-            }
-        }
-    }
+    SearchEvents(vm.oneShot, snack, onOpenChat, onOpenSaved, onOpenBuild, onOpenHunt)
     val focus = LocalFocusManager.current
     // Anuncio para la hoja "Agregar a presupuesto" (por id: sobrevive a rotar mientras siga en los resultados).
     var budgetFor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -193,7 +169,7 @@ fun SearchScreen(
                         now = s.now,
                         onOpenSearch = { scope.launch { bar.animateToExpanded() } },
                         onSearch = search,
-                        onOpen = { uri.openUri(it.url) },
+                        onOpen = { onOpenListing(it.itemId) },
                         onOpenSaved = onOpenSaved,
                         onOpenBudgets = onOpenBudgets,
                         onAskYasui = onOpenChat,
@@ -208,7 +184,7 @@ fun SearchScreen(
                         onAction = vm::clearFilters,
                         modifier = Modifier.align(Alignment.Center),
                     ) else ResultsGrid(
-                        s, r, vm, grid, onOpen = { uri.openUri(it.url) },
+                        s, r, vm, grid, onOpen = { uri.openUri(it.url) }, onDetail = { onOpenListing(it.itemId) },
                         onBudgetFor = { vm.loadBudgets(); budgetFor = it.itemId },
                     )
                 }
@@ -388,9 +364,49 @@ private fun Chip(selected: Boolean, label: String, onClick: () -> Unit) = Filter
 )
 
 // Elegir presupuesto y parte (una existente o una nueva).
+// Snackbars y saltos de las acciones sobre un anuncio (catálogo y detalle).
+@Composable
+internal fun SearchEvents(
+    events: Flow<SearchEvent>,
+    snack: SnackbarHostState,
+    onOpenChat: () -> Unit,
+    onOpenSaved: () -> Unit,
+    onOpenBuild: (String) -> Unit,
+    onOpenHunt: (String) -> Unit,
+) {
+    val res = LocalResources.current
+    LaunchedEffect(events) {
+        events.collect { e ->
+            when (e) {
+                is SearchEvent.Attached -> {
+                    val r = snack.showSnackbar(
+                        res.getQuantityString(R.plurals.attached_to_chat, e.total, e.added, e.total),
+                        actionLabel = res.getString(R.string.view_chat),
+                    )
+                    if (r == SnackbarResult.ActionPerformed) onOpenChat()
+                }
+                is SearchEvent.Saved -> {
+                    val r = snack.showSnackbar(
+                        res.getString(if (e.full) R.string.saved_full else R.string.saved_listing),
+                        actionLabel = res.getString(R.string.view_builds),
+                    )
+                    if (r == SnackbarResult.ActionPerformed) onOpenSaved()
+                }
+                is SearchEvent.AddedToBudget -> {
+                    val r = snack.showSnackbar(res.getString(R.string.added_to_budget, e.name), actionLabel = res.getString(R.string.view_builds))
+                    if (r == SnackbarResult.ActionPerformed) onOpenBuild(e.buildId)
+                }
+                SearchEvent.BudgetFull -> snack.showSnackbar(res.getString(R.string.budget_slot_full))
+                is SearchEvent.HuntCreated -> onOpenHunt(e.id)
+                SearchEvent.HuntsFull -> snack.showSnackbar(res.getString(R.string.hunts_full))
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun AddToBudgetSheet(budgets: List<Build>, onDismiss: () -> Unit, onAdd: (String, String) -> Unit) {
+internal fun AddToBudgetSheet(budgets: List<Build>, onDismiss: () -> Unit, onAdd: (String, String) -> Unit) {
     var buildId by rememberSaveable { mutableStateOf(budgets.firstOrNull()?.id) }
     var slot by rememberSaveable { mutableStateOf("") }
     val chosen = budgets.firstOrNull { it.id == buildId }
@@ -433,6 +449,7 @@ private fun ResultsGrid(
     vm: SearchViewModel,
     grid: LazyGridState,
     onOpen: (Listing) -> Unit,
+    onDetail: (Listing) -> Unit,
     onBudgetFor: (Listing) -> Unit,
 ) {
     val nearEnd by remember {
@@ -460,7 +477,7 @@ private fun ResultsGrid(
             val onHunt = if (s.selecting) null else { { vm.hunt(l) } }
             val onAddToBudget = if (s.selecting) null else { { onBudgetFor(l) } }
             val onOpenThis = if (s.selecting) null else { { onOpen(l) } }
-            val onClick = { if (s.selecting) vm.toggleSelect(l.itemId) else onOpen(l) }
+            val onClick = { if (s.selecting) vm.toggleSelect(l.itemId) else onDetail(l) }
             val onLongClick = { vm.toggleSelect(l.itemId) }
             val selected = l.itemId in s.selection
             if (list) ListingRow(
@@ -515,7 +532,7 @@ private fun ResultsHeader(s: SearchUiState, r: Results.Loaded, onHunt: () -> Uni
 }
 
 @Composable
-private fun ErrorState(e: ApiError, onRetry: () -> Unit, onOpenSettings: () -> Unit, modifier: Modifier) {
+internal fun ErrorState(e: ApiError, onRetry: () -> Unit, onOpenSettings: () -> Unit, modifier: Modifier) {
     val needsSettings = e == ApiError.NotConfigured || e == ApiError.InvalidCredentials
     EmptyState(
         icon = if (e is ApiError.Network) Icons.Filled.WifiOff else Icons.Filled.Settings,

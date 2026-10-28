@@ -20,6 +20,7 @@ import com.yasui.data.AppearanceRepository
 import com.yasui.data.SearchHistory
 import com.yasui.data.chat.ChatDraft
 import com.yasui.data.chat.RecentListings
+import com.yasui.data.chat.CatalogResults
 import com.yasui.data.ebay.EbayBrowse
 import com.yasui.domain.ApiError
 import com.yasui.domain.ApiResult
@@ -126,6 +127,7 @@ class SearchViewModel @Inject constructor(
     private val ebay: EbayBrowse,
     private val draft: ChatDraft,
     private val recentListings: RecentListings,
+    private val catalog: CatalogResults,
     private val history: SearchHistory,
     private val appearance: AppearanceRepository,
     private val builds: BuildStore,
@@ -160,6 +162,9 @@ class SearchViewModel @Inject constructor(
             hunts.load()
             builds.load()
         }
+        // El detalle compara con lo que hay en pantalla y puede pedir "similares".
+        viewModelScope.launch { ui.collect { s -> catalog.publish((s.source as? Source.Text)?.q, s.listings) } }
+        viewModelScope.launch { catalog.similar.collect { l -> if (l != null) { catalog.similarHandled(); similar(l) } } }
     }
 
     // Desde el teclado, el historial o una sugerencia.
