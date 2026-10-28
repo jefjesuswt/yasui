@@ -31,6 +31,9 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Search by photo from the catalog: the camera icon in the search field
+  takes a photo or picks one from the gallery and searches eBay with it,
+  using the catalog filters. The photo is not stored.
 - Share a listing from the eBay app to Yasui: it opens in the listing
   detail. Listings that do not come from a catalog search are compared
   against a short search with their title.
