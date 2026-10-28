@@ -660,4 +660,7 @@
     </plurals>
     <string name="shared_not_ebay_title">No es un anuncio de eBay</string>
     <string name="shared_not_ebay_body">Comparte un anuncio desde la app de eBay o pega su enlace en el chat.</string>
+    <string name="photo_search">Búsqueda por foto</string>
+    <string name="photo_take">Tomar foto</string>
+    <string name="photo_pick">Elegir de la galería</string>
 </resources>

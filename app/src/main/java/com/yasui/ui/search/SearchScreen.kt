@@ -95,6 +95,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasui.R
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.compose.rememberLauncherForActivityResult
 import kotlinx.coroutines.flow.Flow
 import com.yasui.domain.goodPrices
 import com.yasui.data.matchRecent
@@ -133,6 +139,17 @@ fun SearchScreen(
     val bar = rememberSearchBarState()
     val scope = rememberCoroutineScope()
     SearchEvents(vm.oneShot, snack, onOpenChat, onOpenSaved, onOpenBuild, onOpenHunt)
+    // Buscar por foto: cámara o galería del sistema, sin permisos.
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let { scope.launch { bar.animateToCollapsed() }; vm.searchPhoto(it) }
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) { scope.launch { bar.animateToCollapsed() }; vm.searchCameraPhoto() }
+    }
+    val photo = PhotoPick(
+        onCamera = { camera.launch(vm.cameraUri()) },
+        onGallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+    )
     val focus = LocalFocusManager.current
     // Anuncio para la hoja "Agregar a presupuesto" (por id: sobrevive a rotar mientras siga en los resultados).
     var budgetFor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -150,6 +167,18 @@ fun SearchScreen(
         Column(Modifier.fillMaxSize()) {
             if (s.selecting) SelectionBar(s.selection.size, vm::clearSelection, vm::sendSelectionToChat)
             else if (s.results != Results.Idle) FiltersRow(s, vm)
+            (s.source as? Source.Photo)?.let { src ->
+                InputChip(
+                    selected = true,
+                    onClick = vm::backToText,
+                    label = { Text(stringResource(R.string.photo_search)) },
+                    leadingIcon = {
+                        AsyncImage(src.image, null, contentScale = ContentScale.Crop, modifier = Modifier.size(24.dp).clip(MaterialTheme.shapes.extraSmall))
+                    },
+                    trailingIcon = { Icon(Icons.Filled.Close, stringResource(R.string.close), Modifier.size(18.dp)) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             (s.source as? Source.Similar)?.let { src ->
                 InputChip(
                     selected = true,
@@ -168,6 +197,7 @@ fun SearchScreen(
                         courierZip = s.courierZip,
                         now = s.now,
                         onOpenSearch = { scope.launch { bar.animateToExpanded() } },
+                        photo = photo,
                         onSearch = search,
                         onOpen = { onOpenListing(it.itemId) },
                         onOpenSaved = onOpenSaved,
@@ -214,7 +244,7 @@ fun SearchScreen(
             if (l == null) budgetFor = null
             else AddToBudgetSheet(budgets, onDismiss = { budgetFor = null }, onAdd = { b, slot -> budgetFor = null; vm.addToBudget(l, b, slot) })
         }
-        ExpandedFullScreenSearchBar(state = bar, inputField = { QueryField(vm, bar, search) }) {
+        ExpandedFullScreenSearchBar(state = bar, inputField = { QueryField(vm, bar, search, photo) }) {
             RecentList(
                 recent = matchRecent(s.recent, vm.query.text.toString()),
                 typed = vm.query.text.toString(),
@@ -229,7 +259,7 @@ fun SearchScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QueryField(vm: SearchViewModel, bar: SearchBarState, onSearch: (String) -> Unit) {
+private fun QueryField(vm: SearchViewModel, bar: SearchBarState, onSearch: (String) -> Unit, photo: PhotoPick) {
     val scope = rememberCoroutineScope()
     val expanded = bar.currentValue == SearchBarValue.Expanded
     SearchBarDefaults.InputField(
@@ -244,7 +274,9 @@ private fun QueryField(vm: SearchViewModel, bar: SearchBarState, onSearch: (Stri
         },
         trailingIcon = if (vm.query.text.isNotEmpty() && expanded) {
             { IconButton(onClick = { vm.query.edit { replace(0, length, "") } }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) } }
-        } else null,
+        } else {
+            { PhotoSearchButton(photo) }
+        },
     )
 }
 
@@ -512,7 +544,7 @@ private fun ResultsHeader(s: SearchUiState, r: Results.Loaded, onHunt: () -> Uni
     Row(verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
         Text(
-            if (s.source is Source.Similar) pluralStringResource(R.plurals.similar_count, r.total, r.total)
+            if (s.source !is Source.Text) pluralStringResource(R.plurals.similar_count, r.total, r.total)
             else pluralStringResource(R.plurals.results_count, r.total, r.total),
             style = MaterialTheme.typography.titleSmall,
         )

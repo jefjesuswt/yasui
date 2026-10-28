@@ -22,6 +22,7 @@ import com.yasui.data.research.TavilyClient
 import com.yasui.domain.Scorer
 import com.yasui.domain.WebResearch
 import dagger.Binds
+import com.yasui.data.chat.PhotoInput
 import com.yasui.data.chat.PhotoReader
 import com.yasui.data.chat.ChatPhotos
 import dagger.Module
@@ -87,4 +88,7 @@ abstract class BindingsModule {
 
     @Binds
     abstract fun photos(impl: ChatPhotos): PhotoReader
+
+    @Binds
+    abstract fun photoInput(impl: ChatPhotos): PhotoInput
 }

@@ -212,7 +212,7 @@ class SearchViewModelTest {
         val prefs = PreferenceDataStoreFactory.create(scope = scope) { File(dir, "p.preferences_pb") }
         val agent = AgentPrefs(prefs)
         val browse = EbayBrowse(http, json, endpoints, EbayTokens(EbayAuth(http, json, endpoints), secrets, Clock { 0 }), agent)
-        return SearchViewModel(browse, draft, RecentListings(), CatalogResults(), SearchHistory(prefs), DataStoreAppearanceRepository(prefs),
+        return SearchViewModel(browse, draft, RecentListings(), CatalogResults(), NoPhotos, SearchHistory(prefs), DataStoreAppearanceRepository(prefs),
             BuildStore(kotlin.io.path.createTempDirectory("builds").toFile(), Json, { 0L }, browse),
             HuntStore(kotlin.io.path.createTempDirectory("hunts").toFile(), Json) { 0L }, agent, SavedStateHandle())
     }
@@ -271,3 +271,8 @@ class SearchViewModelTest {
 // `state` es WhileSubscribed: hace falta un suscriptor para que combine corra.
 private fun CoroutineScope.launchCollect(vm: SearchViewModel) =
     launch(Dispatchers.Unconfined) { vm.state.collect {} }
+
+private object NoPhotos : com.yasui.data.chat.PhotoInput {
+    override suspend fun jpeg(uri: android.net.Uri): ByteArray? = null
+    override fun cameraUri(): android.net.Uri = error("sin cámara en tests")
+}

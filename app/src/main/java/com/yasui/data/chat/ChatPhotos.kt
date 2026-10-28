@@ -23,20 +23,31 @@ fun interface PhotoReader {
     suspend fun read(name: String): ByteArray?
 }
 
+// Lo que el catálogo necesita para buscar por foto; los tests usan uno falso.
+interface PhotoInput {
+    suspend fun jpeg(uri: Uri): ByteArray?
+    fun cameraUri(): Uri
+}
+
 // Fotos que el usuario adjunta en el chat: reducidas a JPEG de MAX_SIDE px y
 // guardadas junto a sus chats (`chats/photos/<chat>/`), que las borra con el
 // chat. Son del usuario, no de eBay: no caducan.
 @Singleton
-class ChatPhotos @Inject constructor(@param:ApplicationContext private val ctx: Context) : PhotoReader {
+class ChatPhotos @Inject constructor(@param:ApplicationContext private val ctx: Context) : PhotoReader, PhotoInput {
     private val root = File(ctx.filesDir, "chats/photos")
 
     // Nombre relativo ("<chat>/<uuid>.jpg") o null si no se pudo leer la imagen.
     suspend fun save(chatId: String, uri: Uri): String? = withContext(Dispatchers.IO) {
-        val bitmap = runCatching { decode(uri) }.onFailure { Log.w(TAG, "foto ilegible", it) }.getOrNull() ?: return@withContext null
+        val out = jpeg(uri) ?: return@withContext null
         val name = "${chatId.filter { it.isLetterOrDigit() || it == '-' }}/${UUID.randomUUID()}.jpg"
-        val out = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }.toByteArray()
         file(name).apply { parentFile?.mkdirs() }.writeBytes(out)
         name
+    }
+
+    // La foto reducida, sin guardarla (búsqueda por foto del catálogo).
+    override suspend fun jpeg(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
+        val bitmap = runCatching { decode(uri) }.onFailure { Log.w(TAG, "foto ilegible", it) }.getOrNull() ?: return@withContext null
+        ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }.toByteArray()
     }
 
     override suspend fun read(name: String): ByteArray? = withContext(Dispatchers.IO) { file(name).takeIf { it.exists() }?.readBytes() }
@@ -44,7 +55,7 @@ class ChatPhotos @Inject constructor(@param:ApplicationContext private val ctx: 
     fun file(name: String): File = File(root, name)
 
     // Destino para la cámara del sistema (TakePicture): uno solo, se pisa cada vez.
-    fun cameraUri(): Uri {
+    override fun cameraUri(): Uri {
         val f = File(ctx.cacheDir, "camera/shot.jpg").apply { parentFile?.mkdirs() }
         return FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
     }

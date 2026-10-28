@@ -85,6 +85,7 @@ fun CatalogHome(
     courierZip: String,
     now: Long,
     onOpenSearch: () -> Unit,
+    photo: PhotoPick,
     onSearch: (String) -> Unit,
     onOpen: (ShowcaseItem) -> Unit,
     onOpenSaved: () -> Unit,
@@ -100,12 +101,13 @@ fun CatalogHome(
                     border = BorderStroke(1.dp, cs.outlineVariant),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.heightIn(min = 52.dp).padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Search, null, tint = cs.onSurfaceVariant)
                         Text(
                             stringResource(R.string.catalog_home_search), style = MaterialTheme.typography.bodyLarge,
-                            color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 14.dp),
+                            color = cs.onSurfaceVariant, modifier = Modifier.weight(1f).padding(start = 14.dp),
                         )
+                        PhotoSearchButton(photo)
                     }
                 }
             }

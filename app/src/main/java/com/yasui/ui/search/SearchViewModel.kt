@@ -21,6 +21,8 @@ import com.yasui.data.SearchHistory
 import com.yasui.data.chat.ChatDraft
 import com.yasui.data.chat.RecentListings
 import com.yasui.data.chat.CatalogResults
+import com.yasui.data.chat.PhotoInput
+import android.net.Uri
 import com.yasui.data.ebay.EbayBrowse
 import com.yasui.domain.ApiError
 import com.yasui.domain.ApiResult
@@ -77,6 +79,8 @@ const val PAGE_SIZE = 50
 sealed interface Source {
     data class Text(val q: String) : Source
     data class Similar(val to: Listing) : Source
+    // Foto del usuario (cámara o galería), ya reducida; solo en memoria.
+    class Photo(val image: ByteArray) : Source
 }
 
 sealed interface Results {
@@ -128,6 +132,7 @@ class SearchViewModel @Inject constructor(
     private val draft: ChatDraft,
     private val recentListings: RecentListings,
     private val catalog: CatalogResults,
+    private val photos: PhotoInput,
     private val history: SearchHistory,
     private val appearance: AppearanceRepository,
     private val builds: BuildStore,
@@ -178,6 +183,14 @@ class SearchViewModel @Inject constructor(
     }
 
     fun similar(to: Listing) = load(Source.Similar(to))
+
+    fun searchPhoto(uri: Uri) {
+        viewModelScope.launch { photos.jpeg(uri)?.let { load(Source.Photo(it)) } }
+    }
+
+    fun cameraUri(): Uri = photos.cameraUri()
+
+    fun searchCameraPhoto() = searchPhoto(photos.cameraUri())
 
     // Volver de "similares" a la última búsqueda de texto.
     fun backToText() {
@@ -298,7 +311,7 @@ class SearchViewModel @Inject constructor(
 
     private fun updateFilters(f: (SearchFilters) -> SearchFilters) {
         ui.update { it.copy(filters = f(it.filters)) }
-        (ui.value.source as? Source.Text)?.let { load(it) }
+        ui.value.source?.let { load(it) }
     }
 
     // Nueva fuente: resultados y selección empiezan de cero.
@@ -309,6 +322,7 @@ class SearchViewModel @Inject constructor(
             val r: ApiResult<SearchPage> = when (source) {
                 is Source.Text -> ebay.search(ui.value.filters.toQuery(source.q))
                 is Source.Similar -> ebay.searchSimilar(source.to, ui.value.filters.toQuery(""))
+                is Source.Photo -> ebay.searchByImage(source.image, ui.value.filters.toQuery(""))
             }
             if (r is ApiResult.Ok) recentListings.seen(r.value.listings.take(6))
             ui.update {
