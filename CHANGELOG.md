@@ -31,6 +31,10 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Home screen widget "Yasui deals": active hunts with the latest deal each
+  one found (newest first, up to 5); tapping it opens Saved. It refreshes
+  after every hunt run and every 30 minutes, and the widget picker shows a
+  real preview.
 - "Show auctions" setting, off by default: with it off every search (catalog,
   Yasui, hunts, similar and photo searches) asks eBay for Buy It Now only.
 - Search by photo from the catalog: the camera icon in the search field
@@ -138,6 +142,7 @@ All notable changes to this project are documented here. The format follows
 - Cloudflare Worker for eBay Marketplace Account Deletion notifications.
 
 ### Changed
+- New launcher icon: black disc with a white price tag, no background.
 - Hunt settings: Save moved to the top bar; the Cancel button is gone (back
   does that).
 - Yasui opens on the agent: the first tab is "Yasui", with the logo, and the
