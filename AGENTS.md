@@ -18,7 +18,7 @@ familia de Nimbo; arquitectura propia (ADR 0001).
 - `data/` clientes HTTP, repositorios, DataStore. `domain/` modelos puros, `Scorer`, fórmula (sin Android ni Compose). `ui/` pantallas por destino. `di/` módulos Hilt.
 - `ui/YasuiNavHost.kt`: NavHost con rutas `@Serializable` + navbar (Buscar · Más).
 - `ui/common/`: `YasuiScaffold`, `YasuiTopBar`, `YasuiListRow`, `FilterChipRow`, `RadioDialog`, `SectionLabel`, `EmptyState`, `LeadingCircle`, `TopSnackBox`. Patrón usado 2+ veces → va ahí.
-- Logo: disco blanco con agujero en forma de etiqueta de precio (`docs/logo.svg`). Icono adaptativo en `res/drawable/ic_launcher_*`; el ojal es un subpath `evenOdd` que vuelve a ser opaco.
+- Logo: disco negro con etiqueta de precio blanca, sobre fondo transparente (`docs/logo.svg`). Icono adaptativo en `res/drawable/ic_launcher_*`; el ojal es un subpath `evenOdd` que vuelve a ser opaco.
 
 ## Arquitectura (ADR 0001, no negociable)
 - DI con Hilt. Todo por constructor. Nada de `object` con estado.

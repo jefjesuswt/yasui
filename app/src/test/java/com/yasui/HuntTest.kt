@@ -15,6 +15,8 @@ import com.yasui.domain.afterRun
 import com.yasui.domain.candidates
 import com.yasui.domain.cheaperThanShare
 import com.yasui.domain.pick
+import com.yasui.ui.widget.featuredDeal
+import com.yasui.ui.widget.widgetRows
 import java.math.BigDecimal
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -73,5 +75,28 @@ class HuntTest {
         assertTrue(parse("""{"action":"create","query":"x","rule":"min_score","score":11}""") is HuntArgs.Bad)
         assertTrue(parse("""{"action":"create","rule":"at_or_below","price_usd":10}""") is HuntArgs.Bad, "sin query")
         assertEquals(HuntArgs.Pause("h1", true), parse("""{"action":"pause","hunt_id":"h1"}"""))
+    }
+
+    @Test fun widgetShowsActiveHuntsWithTheNewestDealFirst() {
+        val m = { at: Long -> com.yasui.domain.HuntMatch("i$at", "t", null, "u", usd("1"), null, null, at) }
+        val rows = widgetRows(listOf(
+            hunt(HuntRule.MinScore(8.0)).copy(id = "b", name = "B"),
+            hunt(HuntRule.MinScore(8.0)).copy(id = "old", name = "Old", lastMatch = m(1)),
+            hunt(HuntRule.MinScore(8.0)).copy(id = "new", name = "New", lastMatch = m(9)),
+            hunt(HuntRule.MinScore(8.0)).copy(id = "p", name = "Paused", paused = true, lastMatch = m(20)),
+            hunt(HuntRule.MinScore(8.0)).copy(id = "a", name = "A"),
+        ))
+        assertEquals(listOf("new", "old", "a", "b"), rows.map { it.id }, "sin pausadas; ofertas primero; el resto por nombre")
+    }
+
+    @Test fun dealWidgetShowsTheNewestDealOfAnActiveHunt() {
+        val m = { at: Long -> com.yasui.domain.HuntMatch("i$at", "t", null, "u", usd("1"), null, null, at) }
+        assertEquals(null, featuredDeal(listOf(hunt(HuntRule.MinScore(8.0)))), "sin ofertas")
+        val deal = featuredDeal(listOf(
+            hunt(HuntRule.MinScore(8.0)).copy(id = "old", lastMatch = m(1)),
+            hunt(HuntRule.MinScore(8.0)).copy(id = "p", paused = true, lastMatch = m(20)),
+            hunt(HuntRule.MinScore(8.0)).copy(id = "new", lastMatch = m(9)),
+        ))
+        assertEquals("i9", deal?.itemId, "la más reciente, sin contar las pausadas")
     }
 }

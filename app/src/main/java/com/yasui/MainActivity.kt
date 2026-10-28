@@ -2,6 +2,10 @@ package com.yasui
 
 import android.content.Intent
 import com.yasui.ui.Shared
+import com.yasui.ui.widget.EXTRA_WIDGET
+import com.yasui.ui.widget.EXTRA_ITEM
+import com.yasui.ui.WidgetOpen
+import com.yasui.ui.Opened
 import androidx.compose.runtime.mutableStateOf
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -38,6 +42,8 @@ class MainActivity : ComponentActivity() {
     private val openSaved = mutableIntStateOf(0)
     // Lo último compartido a Yasui (un enlace de la app de eBay).
     private val shared = mutableStateOf<Shared?>(null)
+    // Lo último que pidió un widget (chat nuevo, foto, una oferta).
+    private val opened = mutableStateOf<Opened?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 when (setup) {
                     null -> Unit
                     true -> SetupScreen(onDone = vm::finishSetup)
-                    false -> YasuiNavHost(openSaved.intValue, shared.value)
+                    false -> YasuiNavHost(openSaved.intValue, shared.value, opened.value)
                 }
             }
         }
@@ -72,6 +78,9 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(DealNotifier.EXTRA_OPEN_SAVED, false) == true) openSaved.intValue++
         if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             intent.getStringExtra(Intent.EXTRA_TEXT)?.let { shared.value = Shared(it, (shared.value?.n ?: 0) + 1) }
+        }
+        WidgetOpen.entries.find { it.name == intent?.getStringExtra(EXTRA_WIDGET) }?.let {
+            opened.value = Opened(it, intent?.getStringExtra(EXTRA_ITEM), (opened.value?.n ?: 0) + 1)
         }
     }
 }

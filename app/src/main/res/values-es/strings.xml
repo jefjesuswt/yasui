@@ -665,4 +665,16 @@
     <string name="photo_pick">Elegir de la galería</string>
     <string name="settings_auctions">Mostrar subastas</string>
     <string name="settings_auctions_sub">Apagado: solo anuncios de cómpralo ya en el catálogo, Yasui y las búsquedas guardadas</string>
+    <string name="widget_title">Ofertas de Yasui</string>
+    <string name="widget_empty">Aún no hay búsquedas guardadas. Toca "Vigilar" en un anuncio.</string>
+    <string name="widget_no_deal">Sin oferta todavía</string>
+    <string name="widget_description">Tus búsquedas guardadas y la última oferta de cada una</string>
+    <string name="widget_preview_deal1">$489.00 · hace 2 horas</string>
+    <string name="widget_ask_title">Pregúntale a Yasui</string>
+    <string name="widget_ask_hint">¿Qué buscas hoy?</string>
+    <string name="widget_ask_description">Empieza un chat o busca por foto</string>
+    <string name="widget_deal_title">Última oferta</string>
+    <string name="widget_deal_description">La oferta más reciente de tus búsquedas guardadas, con su foto</string>
+    <string name="widget_deal_empty">Sin ofertas todavía. Vigila un anuncio y aquí sale lo mejor que encuentre.</string>
+    <string name="widget_score">%1$s/10</string>
 </resources>

@@ -99,7 +99,9 @@
 - [x] Search by photo from the catalog (camera in the search field; reuses the chat camera/gallery and `search_by_image`; photo kept in memory only)
 - ~~Reminder before a saved auction ends~~: auctions cannot be paid from the user's country; hidden by default instead
 - [x] "Show auctions" setting (off by default): Buy It Now only in the catalog, the agent, hunts, similar and photo searches
-- [ ] Home screen widget with hunt deals (Glance; new dependency)
+- [x] Home screen widget with hunt deals (Glance; new dependency)
+- [x] "Ask Yasui" widget (4x1, shrinks to 2x1): new chat, or search by photo with the camera or gallery
+- [x] "Latest deal" widget (2x2 or 2x1): photo, price and score of the newest hunt deal; opens its listing
 - [ ] "Price dropped" on Saved after the 6 h refresh: check against the eBay license first (ADR 0005 avoids price history)
 
 ## Home (later)
