@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Última oferta (DealWidget): 2x2 o 2x1. HuntWorker lo actualiza tras cada pasada. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_deal_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/deal_widget_preview"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

@@ -31,6 +31,11 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- "Ask Yasui" widget: a search bar for the home screen (4x1, shrinks to 2x1)
+  that opens a new chat with the keyboard up, or searches the catalog by
+  photo from the camera or the gallery.
+- "Latest deal" widget (2x2, or 2x1 compact): photo, price, score and age of
+  the newest deal your hunts found; tapping it opens the listing.
 - Home screen widget "Yasui deals": active hunts with the latest deal each
   one found (newest first, up to 5); tapping it opens Saved. It refreshes
   after every hunt run and every 30 minutes, and the widget picker shows a

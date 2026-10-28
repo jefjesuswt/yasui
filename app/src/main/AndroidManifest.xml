@@ -53,6 +53,28 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/hunts_widget_info" />
         </receiver>
+        <receiver
+            android:name=".ui.widget.AskWidgetReceiver"
+            android:label="@string/widget_ask_title"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ask_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".ui.widget.DealWidgetReceiver"
+            android:label="@string/widget_deal_title"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/deal_widget_info" />
+        </receiver>
         <service
             android:name=".data.AgentService"
             android:exported="false"

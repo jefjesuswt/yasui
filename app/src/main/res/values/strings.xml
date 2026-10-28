@@ -635,4 +635,12 @@
     <string name="widget_preview_name1" translatable="false">RTX 4070 Super</string>
     <string name="widget_preview_name2" translatable="false">Pixel 9 Pro 256GB</string>
     <string name="widget_preview_deal1">$489.00 · 2 hours ago</string>
+    <string name="widget_ask_title">Ask Yasui</string>
+    <string name="widget_ask_hint">What are you looking for?</string>
+    <string name="widget_ask_description">Start a chat or search by photo</string>
+    <string name="widget_deal_title">Latest deal</string>
+    <string name="widget_deal_description">The newest deal your hunts found, with its photo</string>
+    <string name="widget_deal_empty">No deals yet. Hunt a listing and the best find shows here.</string>
+    <string name="widget_score">%1$s/10</string>
+    <string name="widget_preview_price" translatable="false">$489.00</string>
 </resources>

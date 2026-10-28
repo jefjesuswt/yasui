@@ -95,6 +95,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasui.R
+import com.yasui.ui.WidgetOpen
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
@@ -130,6 +131,8 @@ fun SearchScreen(
     onOpenBuild: (String) -> Unit,
     onOpenHunt: (String) -> Unit,
     onOpenListing: (String) -> Unit,
+    photoAsk: WidgetOpen? = null,
+    onPhotoAsked: () -> Unit = {},
     vm: SearchViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -150,6 +153,15 @@ fun SearchScreen(
         onCamera = { camera.launch(vm.cameraUri()) },
         onGallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
     )
+    // Los botones de foto del widget "Pregúntale a Yasui".
+    LaunchedEffect(photoAsk) {
+        when (photoAsk) {
+            WidgetOpen.CAMERA -> photo.onCamera()
+            WidgetOpen.GALLERY -> photo.onGallery()
+            else -> return@LaunchedEffect
+        }
+        onPhotoAsked()
+    }
     val focus = LocalFocusManager.current
     // Anuncio para la hoja "Agregar a presupuesto" (por id: sobrevive a rotar mientras siga en los resultados).
     var budgetFor by rememberSaveable { mutableStateOf<String?>(null) }
