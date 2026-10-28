@@ -66,6 +66,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -244,7 +245,7 @@ private fun Head(l: Listing, d: ItemDetail?, cheaperThan: Int?) {
 @Composable
 private fun deliveryText(d: ItemDetail?): String? {
     val from = d?.deliveryFrom ?: return null
-    val f = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
+    val f = DateTimeFormatter.ofPattern("EEE d MMM", LocalConfiguration.current.locales[0])
     fun day(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate().format(f)
     val to = d.deliveryTo
     return if (to == null || day(to) == day(from)) stringResource(R.string.detail_delivery_on, day(from))
@@ -418,7 +419,7 @@ private fun Trust(l: Listing, d: ItemDetail?) {
             )
             if (d?.topRated == true) InfoLine(Icons.Filled.Verified, stringResource(R.string.detail_top_rated))
             l.locationCountry?.let { c ->
-                InfoLine(Icons.Filled.LocalShipping, stringResource(R.string.detail_ships_from, Locale("", c).getDisplayCountry(Locale.getDefault()).ifBlank { c }))
+                InfoLine(Icons.Filled.LocalShipping, stringResource(R.string.detail_ships_from, Locale("", c).getDisplayCountry(LocalConfiguration.current.locales[0]).ifBlank { c }))
             }
         }
     }
