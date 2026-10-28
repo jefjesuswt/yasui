@@ -378,7 +378,7 @@ private fun FiltersRow(s: SearchUiState, vm: SearchViewModel) {
         listOf(ConditionGroup.NEW, ConditionGroup.REFURBISHED, ConditionGroup.USED).forEach { c ->
             Chip(c in f.conditions, stringResource(c.label)) { vm.toggleCondition(c) }
         }
-        Chip(f.buyNowOnly, stringResource(R.string.filter_buy_now), vm::toggleBuyNow)
+        if (s.showAuctions) Chip(f.buyNowOnly, stringResource(R.string.filter_buy_now), vm::toggleBuyNow)
         Chip(f.freeShipping, stringResource(R.string.filter_free_shipping), vm::toggleFreeShipping)
     }
     if (priceDlg) PriceDialog(f.priceMin, f.priceMax, onDismiss = { priceDlg = false }) { min, max ->

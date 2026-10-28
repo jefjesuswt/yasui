@@ -663,4 +663,6 @@
     <string name="photo_search">Búsqueda por foto</string>
     <string name="photo_take">Tomar foto</string>
     <string name="photo_pick">Elegir de la galería</string>
+    <string name="settings_auctions">Mostrar subastas</string>
+    <string name="settings_auctions_sub">Apagado: solo anuncios de cómpralo ya en el catálogo, Yasui y las búsquedas guardadas</string>
 </resources>

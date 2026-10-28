@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -69,6 +70,7 @@ interface SettingsActions {
     fun setThemeMode(mode: ThemeMode)
     fun setSeed(seed: Seed)
     fun setDynamic(on: Boolean)
+    fun setShowAuctions(on: Boolean)
     fun setLanguage(tag: String)
     fun onEbayClientId(v: String)
     fun onEbayClientSecret(v: String)
@@ -153,6 +155,11 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, onOpenMemo
                 }
                 Group(stringResource(R.string.settings_courier)) {
                     CourierSection(f.courier, actions::onCountry, actions::onZip, actions::saveCourier)
+                    PrefRow(
+                        icon = Icons.Filled.Gavel, title = stringResource(R.string.settings_auctions),
+                        sub = stringResource(R.string.settings_auctions_sub),
+                        trailing = { Switch(state.showAuctions, { actions.setShowAuctions(it) }) },
+                    )
                 }
                 Group(stringResource(R.string.settings_appearance)) {
                     PrefRow(

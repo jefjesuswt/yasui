@@ -626,4 +626,6 @@
     <string name="photo_search">Search by photo</string>
     <string name="photo_take">Take a photo</string>
     <string name="photo_pick">Choose from gallery</string>
+    <string name="settings_auctions">Show auctions</string>
+    <string name="settings_auctions_sub">Off: only Buy It Now listings in the catalog, Yasui and hunts</string>
 </resources>

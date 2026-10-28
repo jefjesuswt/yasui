@@ -23,6 +23,9 @@ data class AgentSettings(
     val notificationsAsked: Boolean = false,
     // La configuración guiada ya se terminó o se saltó.
     val setupDone: Boolean = false,
+    // Subastas en catálogo, agente y búsquedas guardadas. Apagado: solo
+    // "cómpralo ya" (desde algunos países no se pueden pagar subastas).
+    val showAuctions: Boolean = false,
 )
 
 // Validación por país. Solo EE. UU. tiene regla: 5 dígitos o ZIP+4.
@@ -41,6 +44,7 @@ class AgentPrefs @Inject constructor(private val store: DataStore<Preferences>) 
             courierZip = p[ZIP] ?: "",
             notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
             setupDone = p[SETUP_DONE] ?: false,
+            showAuctions = p[SHOW_AUCTIONS] ?: false,
         )
     }
 
@@ -67,6 +71,10 @@ class AgentPrefs @Inject constructor(private val store: DataStore<Preferences>) 
         store.edit { it[NOTIFICATIONS_ASKED] = true }
     }
 
+    suspend fun setShowAuctions(on: Boolean) {
+        store.edit { it[SHOW_AUCTIONS] = on }
+    }
+
     suspend fun markSetupDone() {
         store.edit { it[SETUP_DONE] = true }
     }
@@ -78,5 +86,6 @@ class AgentPrefs @Inject constructor(private val store: DataStore<Preferences>) 
         val ZIP = stringPreferencesKey("courier_zip")
         val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
         val SETUP_DONE = booleanPreferencesKey("setup_done")
+        val SHOW_AUCTIONS = booleanPreferencesKey("show_auctions")
     }
 }

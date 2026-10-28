@@ -8,6 +8,7 @@ import com.yasui.data.net.bytes
 import com.yasui.data.net.call
 import com.yasui.data.secrets.SecretStore
 import com.yasui.domain.ConditionGroup
+import com.yasui.domain.BuyingOption
 import com.yasui.domain.Listing
 import com.yasui.domain.map
 import com.yasui.domain.SearchPage
@@ -75,7 +76,7 @@ class EbayBrowse @Inject constructor(
     private val agent: AgentPrefs,
 ) {
     suspend fun search(query: SearchQuery): ApiResult<SearchPage> =
-        authed(Request.Builder().url(searchUrl(endpoints.ebay, query)).get()) {
+        authed(Request.Builder().url(searchUrl(endpoints.ebay, withAuctionsSetting(query))).get()) {
             json.decodeFromString(SearchResponse.serializer(), it).toPage()
         }
 
@@ -88,7 +89,7 @@ class EbayBrowse @Inject constructor(
 
     // Foto (JPEG/PNG) → anuncios parecidos. Mismos filtros que search (q no aplica).
     suspend fun searchByImage(image: ByteArray, query: SearchQuery): ApiResult<SearchPage> {
-        val url = searchUrl(endpoints.ebay, query, path = "buy/browse/v1/item_summary/search_by_image")
+        val url = searchUrl(endpoints.ebay, withAuctionsSetting(query), path = "buy/browse/v1/item_summary/search_by_image")
         val body = buildJsonObject { put("image", Base64.getEncoder().encodeToString(image)) }.toString()
         return authed(Request.Builder().url(url).post(body.toRequestBody(JSON))) {
             json.decodeFromString(SearchResponse.serializer(), it).toPage()
@@ -151,6 +152,12 @@ class EbayBrowse @Inject constructor(
             ApiResult.Err(ApiError.Parse(e.message))
         }
     }
+
+    // Todas las búsquedas pasan por aquí: sin subastas, solo "cómpralo ya"
+    // (salvo que la consulta ya pida opciones concretas).
+    private suspend fun withAuctionsSetting(q: SearchQuery): SearchQuery =
+        if (q.buyingOptions.isNotEmpty() || agent.settings.first().showAuctions) q
+        else q.copy(buyingOptions = setOf(BuyingOption.FIXED_PRICE))
 
     // Un 401 con token cacheado puede ser caducidad anticipada: se renueva y
     // se reintenta una vez.
