@@ -182,6 +182,31 @@ class EbayBrowseTest {
 
     // Contra eBay real: solo si hay credenciales en el entorno
     // (`set -a; . ~/.config/yasui/ebay.env; set +a` antes de gradlew).
+    // Enlace corto → redirección a /itm/<id> → legacy da 400 (variantes) → grupo.
+    @Test fun sharedShortLinkResolvesAndFallsBackToGroup() = runTest {
+        val seen = mutableListOf<String>()
+        server.dispatcher = object : mockwebserver3.Dispatcher() {
+            override fun dispatch(request: mockwebserver3.RecordedRequest): MockResponse {
+                val path = request.url.encodedPath
+                seen += path + (request.url.query?.let { "?$it" } ?: "")
+                return when {
+                    path.endsWith("/oauth2/token") -> token()
+                    path == "/m/abc" -> MockResponse.Builder().code(302).addHeader("Location", server.url("/itm/Some-Title/123456789012?mkcid=16").toString()).build()
+                    path.startsWith("/itm/") -> ok("<html></html>")
+                    path.endsWith("get_item_by_legacy_id") -> MockResponse.Builder().code(400).body("""{"errors":[{"errorId":11006}]}""").build()
+                    path.endsWith("get_items_by_item_group") -> ok("""{"items":[{"itemId":"v1|123456789012|5","title":"Variant","itemWebUrl":"u","price":{"value":"99.00","currency":"USD"}}]}""")
+                    else -> MockResponse.Builder().code(404).build()
+                }
+            }
+        }
+        val b = browse(backgroundScope, Endpoints(ebay = server.url("/")))
+        val r = b.sharedItem(server.url("/m/abc").toString())
+        assertTrue(r is ApiResult.Ok, "$r")
+        assertEquals("v1|123456789012|5", (r as ApiResult.Ok).value.listing.itemId)
+        assertTrue(seen.any { it.endsWith("get_item_by_legacy_id?legacy_item_id=123456789012") })
+        assertTrue(seen.any { it.endsWith("get_items_by_item_group?item_group_id=123456789012") })
+    }
+
     @Test fun liveSearchAndItem() = runTest {
         val id = System.getenv("EBAY_CLIENT_ID")
         val secret = System.getenv("EBAY_CLIENT_SECRET")

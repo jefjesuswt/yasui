@@ -11,6 +11,7 @@ import com.yasui.domain.Spec
 import com.yasui.domain.Specs
 import com.yasui.domain.cheaperAlternatives
 import com.yasui.domain.priceSpot
+import com.yasui.domain.relevantTo
 import com.yasui.domain.unitPrices
 import java.math.BigDecimal
 import kotlin.test.assertEquals
@@ -69,5 +70,12 @@ class ListingStatsTest {
         assertEquals(1_793_865_600_000, d.deliveryFrom)
         assertNull(d.importCharges, "0 no es un cargo")
         assertTrue(d.topRated)
+    }
+
+    @Test fun relevantNeedsTheModelNumbersAndSkipsEmptyBoxes() {
+        val gpus = listOf(l("PowerColor Red Devil RX 5700 XT 8GB", 300), l("PowerColor Red Devil RX 570 4GB", 60),
+            l("BOX ONLY PowerColor Red Devil RX 5700 XT", 40), l("Sapphire Pulse RX 5700 XT", 280), l("Sapphire RX 5700 8GB", 150))
+        assertEquals(listOf("PowerColor Red Devil RX 5700 XT 8GB", "Sapphire Pulse RX 5700 XT"), relevantTo("rx 5700 xt", gpus).map { it.itemId })
+        assertEquals(4, relevantTo(null, gpus).size, "sin búsqueda: solo fuera las cajas")
     }
 }

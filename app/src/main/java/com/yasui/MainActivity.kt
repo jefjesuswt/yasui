@@ -1,6 +1,8 @@
 package com.yasui
 
 import android.content.Intent
+import com.yasui.ui.Shared
+import androidx.compose.runtime.mutableStateOf
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -34,6 +36,8 @@ class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
     // Sube cada vez que un aviso de oferta abre la app.
     private val openSaved = mutableIntStateOf(0)
+    // Lo último compartido a Yasui (un enlace de la app de eBay).
+    private val shared = mutableStateOf<Shared?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,7 +57,7 @@ class MainActivity : ComponentActivity() {
                 when (setup) {
                     null -> Unit
                     true -> SetupScreen(onDone = vm::finishSetup)
-                    false -> YasuiNavHost(openSaved.intValue)
+                    false -> YasuiNavHost(openSaved.intValue, shared.value)
                 }
             }
         }
@@ -66,6 +70,9 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         if (intent?.getBooleanExtra(DealNotifier.EXTRA_OPEN_SAVED, false) == true) openSaved.intValue++
+        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            intent.getStringExtra(Intent.EXTRA_TEXT)?.let { shared.value = Shared(it, (shared.value?.n ?: 0) + 1) }
+        }
     }
 }
 

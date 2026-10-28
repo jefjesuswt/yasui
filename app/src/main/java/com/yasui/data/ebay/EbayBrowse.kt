@@ -12,6 +12,10 @@ import com.yasui.domain.Listing
 import com.yasui.domain.map
 import com.yasui.domain.SearchPage
 import com.yasui.domain.SearchQuery
+import com.yasui.domain.legacyIdIn
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -102,6 +106,37 @@ class EbayBrowse @Inject constructor(
             }
         } ?: search(base.copy(q = listing.title))
         return page.map { p -> p.copy(listings = p.listings.filterNot { it.itemId == listing.itemId }) }
+    }
+
+    // Enlace compartido desde la app de eBay → el anuncio. Los cortos (ebay.us)
+    // se resuelven siguiendo su redirección hasta /itm/<id>.
+    suspend fun sharedItem(link: String): ApiResult<ItemDetail> {
+        val legacy = legacyIdIn(link) ?: when (val r = finalUrl(link)) {
+            is ApiResult.Err -> return r
+            is ApiResult.Ok -> legacyIdIn(r.value) ?: return ApiResult.Err(ApiError.Parse("el enlace no es de un anuncio"))
+        }
+        val byId = endpoints.ebay.newBuilder().addPathSegments("buy/browse/v1/item/get_item_by_legacy_id")
+            .addQueryParameter("legacy_item_id", legacy).build()
+        val item = authed(Request.Builder().url(byId).get()) {
+            json.decodeFromString(ItemDto.serializer(), it).toDetail() ?: error("item sin precio o URL")
+        }
+        // Con variantes eBay pide el grupo: la primera variante sirve de muestra.
+        if (item !is ApiResult.Err || item.error !is ApiError.Http) return item
+        val group = endpoints.ebay.newBuilder().addPathSegments("buy/browse/v1/item/get_items_by_item_group")
+            .addQueryParameter("item_group_id", legacy).build()
+        return authed(Request.Builder().url(group).get()) {
+            json.decodeFromString(ItemGroupResponse.serializer(), it).items.firstNotNullOfOrNull { i -> i.toDetail() } ?: error("grupo sin anuncios")
+        }
+    }
+
+    private suspend fun finalUrl(link: String): ApiResult<String> = withContext(Dispatchers.IO) {
+        try {
+            http.newCall(Request.Builder().url(link).get().build()).execute().use { ApiResult.Ok(it.request.url.toString()) }
+        } catch (e: IOException) {
+            ApiResult.Err(ApiError.Network(e.message))
+        } catch (e: IllegalArgumentException) {
+            ApiResult.Err(ApiError.Parse(e.message))
+        }
     }
 
     // Un 401 con token cacheado puede ser caducidad anticipada: se renueva y
