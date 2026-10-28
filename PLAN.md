@@ -92,6 +92,15 @@
 - ~~Amazon~~: Creators API needs Associates + 10 qualifying sales in 30 days; revisit if that changes
 - ~~AliExpress~~: viable (affiliate API) but parked; eBay only for now
 
+## Stage 11: listing detail and more ways in
+- [x] Listing detail screen in the catalog (getItem): photos, total breakdown and delivery estimate, condition note, aspects, returns, seller rating (no username), auction state; open in eBay, save, add to budget, hunt, ask Yasui, similar
+- [x] Detail stats, live against the current search only (never stored): price position (min, median, max of the same condition), price per unit when specs allow, cheaper listings with equal or better specs, Jev score on demand
+- [ ] Share from the eBay app to Yasui (share intent, `getItemByLegacyId`): opens the listing detail
+- [ ] Search by photo from the catalog (camera in the search field; reuses the chat camera/gallery and `search_by_image`)
+- [ ] Reminder before a saved auction ends (15 min; phone and Telegram like hunts)
+- [ ] Home screen widget with hunt deals (Glance; new dependency)
+- [ ] "Price dropped" on Saved after the 6 h refresh: check against the eBay license first (ADR 0005 avoids price history)
+
 ## Home (later)
 - [x] Catalog showcase (no search yet): sticky search field, quick links, rows for hunt deals, recently viewed and fresh saved, categories, recent searches
 - [ ] Home screen with three blocks, each with its own UI: suggestions, recommendations and history (searches and chats)

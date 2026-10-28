@@ -601,4 +601,61 @@
     <string name="catalog_home_saved">Tus guardados</string>
     <string name="catalog_home_categories">Categorías</string>
     <string name="see_all">Ver todo</string>
+    <string name="detail_condition_note">Nota del vendedor sobre el estado</string>
+    <string name="detail_price_no_ship">Artículo %1$s · envío a tu courier desconocido</string>
+    <string name="detail_price_free_ship">Artículo %1$s · envío gratis</string>
+    <string name="detail_price_breakdown">Artículo %1$s + %2$s de envío</string>
+    <string name="detail_import">Más %1$s de cargos de importación</string>
+    <string name="detail_delivery_on">Llega el %1$s</string>
+    <string name="detail_delivery_between">Llega entre el %1$s y el %2$s</string>
+    <string name="detail_stats_title">¿Está bien de precio?</string>
+    <string name="detail_stats_no_search">Ábrelo desde una búsqueda para compararlo con anuncios parecidos.</string>
+    <string name="detail_stats_few">Hay muy pocos anuncios comparables en esta búsqueda.</string>
+    <string name="detail_score">Puntuar con Jev</string>
+    <string name="detail_scoring">Jev lo está puntuando…</string>
+    <string name="detail_score_done">Para: %1$s</string>
+    <string name="detail_below_median">%1$s bajo la mediana</string>
+    <string name="detail_above_median">%1$s sobre la mediana</string>
+    <string name="detail_at_median">Justo en la mediana</string>
+    <string name="detail_min">Más bajo</string>
+    <string name="detail_median">Mediana</string>
+    <string name="detail_max">Más alto</string>
+    <string name="detail_per_gb_ram">Precio por GB de RAM</string>
+    <string name="detail_per_gb_storage">Precio por GB de almacenamiento</string>
+    <string name="detail_per_gb">%1$s/GB</string>
+    <string name="detail_cheaper">Más baratos con specs iguales o mejores</string>
+    <string name="detail_specs">Características</string>
+    <string name="detail_specs_all">Ver las %1$d</string>
+    <string name="detail_specs_less">Ver menos</string>
+    <string name="detail_trust">Devoluciones y vendedor</string>
+    <string name="detail_returns_no">No acepta devoluciones</string>
+    <string name="detail_returns_yes">Acepta devoluciones</string>
+    <string name="detail_top_rated">Top rated: envío rápido y devolución en 30 días</string>
+    <string name="detail_ships_from">Se envía desde %1$s</string>
+    <string name="detail_open_ebay">Ver en eBay</string>
+    <plurals name="detail_compared">
+        <item quantity="one">Contra %1$d anuncio de esta búsqueda en la misma condición</item>
+        <item quantity="other">Contra %1$d anuncios de esta búsqueda en la misma condición</item>
+        <item quantity="many">Contra %1$d anuncios de esta búsqueda en la misma condición</item>
+    </plurals>
+    <plurals name="detail_per_gb_median">
+        <item quantity="one">mediana %1$s/GB (%2$d anuncio)</item>
+        <item quantity="other">mediana %1$s/GB (%2$d anuncios)</item>
+        <item quantity="many">mediana %1$s/GB (%2$d anuncios)</item>
+    </plurals>
+    <plurals name="detail_returns_free">
+        <item quantity="one">Devolución gratis en %1$d día</item>
+        <item quantity="other">Devolución gratis en %1$d días</item>
+        <item quantity="many">Devolución gratis en %1$d días</item>
+    </plurals>
+    <plurals name="detail_returns_days">
+        <item quantity="one">Devolución en %1$d día, el envío lo pagas tú</item>
+        <item quantity="other">Devolución en %1$d días, el envío lo pagas tú</item>
+        <item quantity="many">Devolución en %1$d días, el envío lo pagas tú</item>
+    </plurals>
+    <plurals name="detail_ratings">
+        <item quantity="one">%1$d valoración</item>
+        <item quantity="other">%1$d valoraciones</item>
+        <item quantity="many">%1$d valoraciones</item>
+    </plurals>
 </resources>

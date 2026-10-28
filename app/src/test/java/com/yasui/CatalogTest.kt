@@ -11,6 +11,7 @@ import com.yasui.data.SearchHistory
 import com.yasui.data.matchRecent
 import com.yasui.data.pushRecent
 import com.yasui.data.chat.ChatDraft
+import com.yasui.data.chat.CatalogResults
 import com.yasui.data.chat.RecentListings
 import com.yasui.data.ebay.Clock
 import com.yasui.data.ebay.EbayAuth
@@ -211,7 +212,7 @@ class SearchViewModelTest {
         val prefs = PreferenceDataStoreFactory.create(scope = scope) { File(dir, "p.preferences_pb") }
         val agent = AgentPrefs(prefs)
         val browse = EbayBrowse(http, json, endpoints, EbayTokens(EbayAuth(http, json, endpoints), secrets, Clock { 0 }), agent)
-        return SearchViewModel(browse, draft, RecentListings(), SearchHistory(prefs), DataStoreAppearanceRepository(prefs),
+        return SearchViewModel(browse, draft, RecentListings(), CatalogResults(), SearchHistory(prefs), DataStoreAppearanceRepository(prefs),
             BuildStore(kotlin.io.path.createTempDirectory("builds").toFile(), Json, { 0L }, browse),
             HuntStore(kotlin.io.path.createTempDirectory("hunts").toFile(), Json) { 0L }, agent, SavedStateHandle())
     }

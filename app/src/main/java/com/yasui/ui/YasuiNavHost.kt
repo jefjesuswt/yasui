@@ -57,11 +57,13 @@ import com.yasui.ui.history.HistoryScreen
 import com.yasui.ui.memory.MemoryScreen
 import com.yasui.ui.results.ResultsScreen
 import com.yasui.ui.search.SearchScreen
+import com.yasui.ui.search.ListingScreen
 import com.yasui.ui.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
 // Rutas tipadas. Los destinos de primer nivel salen en la navbar.
 @Serializable data object SearchDest
+@Serializable data class ListingDest(val id: String)
 @Serializable data object ChatGraph
 @Serializable data object ChatDest
 @Serializable data object HistoryDest
@@ -145,6 +147,19 @@ fun YasuiNavHost(openSaved: Int = 0) {
                         onOpenChat = { nav.navigateTopLevel(ChatGraph) },
                         onOpenSaved = { nav.navigateTopLevel(SavedDest) },
                         onOpenBudgets = { nav.navigateTopLevel(BuildsGraph) },
+                        onOpenBuild = { nav.navigate(BuildDest(it)) },
+                        onOpenHunt = { nav.navigate(HuntDest(it)) },
+                        onOpenListing = { nav.navigate(ListingDest(it)) },
+                    )
+                }
+                composable<ListingDest> {
+                    ListingScreen(
+                        onBack = { nav.popBackStack() },
+                        onOpenListing = { nav.navigate(ListingDest(it)) },
+                        onSimilar = { nav.popBackStack(SearchDest, inclusive = false) },
+                        onOpenSettings = { nav.navigateTopLevel(SettingsGraph) },
+                        onOpenChat = { nav.navigateTopLevel(ChatGraph) },
+                        onOpenSaved = { nav.navigateTopLevel(SavedDest) },
                         onOpenBuild = { nav.navigate(BuildDest(it)) },
                         onOpenHunt = { nav.navigate(HuntDest(it)) },
                     )

@@ -28,6 +28,12 @@ All notable changes to this project are documented here. The format follows
   that matches the rest of the chat.
 
 ### Added
+- Listing detail inside Yasui: all photos, the total broken down with
+  delivery estimate and import charges, condition note, item specifics,
+  returns and seller rating. "Is it a good price?" compares it live with
+  the current search (lowest, median, highest, price per GB, cheaper
+  listings with the same or better specs) and can score it with Jev on
+  demand. Nothing of it is stored.
 - Catalog showcase instead of an empty screen: a sticky search field,
   quick links (Ask Yasui, Saved, Budgets), rows with "See all" for deals
   your hunts found, listings viewed this session and saved listings with
