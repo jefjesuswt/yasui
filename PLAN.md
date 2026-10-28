@@ -95,7 +95,7 @@
 ## Stage 11: listing detail and more ways in
 - [x] Listing detail screen in the catalog (getItem): photos, total breakdown and delivery estimate, condition note, aspects, returns, seller rating (no username), auction state; open in eBay, save, add to budget, hunt, ask Yasui, similar
 - [x] Detail stats, live against the current search only (never stored): price position (min, median, max of the same condition), price per unit when specs allow, cheaper listings with equal or better specs, Jev score on demand
-- [ ] Share from the eBay app to Yasui (share intent, `getItemByLegacyId`): opens the listing detail
+- [x] Share from the eBay app to Yasui (share intent, `getItemByLegacyId`, item group fallback): opens the listing detail; short links resolved hop by hop; compared against a short title search when not from the catalog
 - [ ] Search by photo from the catalog (camera in the search field; reuses the chat camera/gallery and `search_by_image`)
 - [ ] Reminder before a saved auction ends (15 min; phone and Telegram like hunts)
 - [ ] Home screen widget with hunt deals (Glance; new dependency)
